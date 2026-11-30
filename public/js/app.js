@@ -801,10 +801,10 @@ PAGES.start = () => ({
       <ol class="ps-steps">${PLAN_NEXT.map(([ic, t, d], i) => `<li><span class="ic">${icon(ic)}</span><span><small>0${i + 1}</small><b>${esc(t)}</b><span>${esc(d)}</span></span></li>`).join("")}</ol></div>
     <form class="ps-form rv" data-plan-send novalidate>
       <div class="ps-head"><span class="ps-av" aria-hidden="true">${icon("mail")}</span><div><b>Send it to Amy</b><small>Your plan is attached automatically.</small></div></div>
-      <label>Your name<input class="field" name="n" autocomplete="name" required aria-describedby="ps-err-n"><small class="err" id="ps-err-n" hidden>Please add your name.</small></label>
-      <label>Best way to reach you<input class="field" name="c" required placeholder="Phone number or email" aria-describedby="ps-err-c"><small class="err" id="ps-err-c" hidden>Add a phone number or an email, so we can get back to you.</small></label>
+      <label>Your name<input class="field" name="n" autocomplete="name" maxlength="100" required aria-describedby="ps-err-n"><small class="err" id="ps-err-n" hidden>Please add your name.</small></label>
+      <label>Best way to reach you<input class="field" name="c" maxlength="200" required placeholder="Phone number or email" aria-describedby="ps-err-c"><small class="err" id="ps-err-c" hidden>Add a phone number or an email, so we can get back to you.</small></label>
       <label>Best time for a short call<select class="field" name="t">${["Any time", "Mornings", "Afternoons", "Evenings"].map((x) => `<option>${x}</option>`).join("")}</select></label>
-      <label><span>Anything else? <small>(optional)</small></span><textarea class="field" name="m" rows="3" placeholder="What's going on, in your own words"></textarea></label>
+      <label><span>Anything else? <small>(optional)</small></span><textarea class="field" name="m" rows="3" maxlength="4000" placeholder="What's going on, in your own words"></textarea></label>
       <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
       ${btn("Send my plan", null, { v: "neon", size: "l", attrs: 'type="submit"', cls: "btn-block" }).replace('type="button" ', "")}
       <p class="fine" style="margin:0">${BRAND.inbox ? "Opens your own email app with everything filled in. You press send." : "A person reads every plan. We use these details only to get back to you."}</p>
@@ -888,8 +888,9 @@ PAGES.start = () => ({
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const n = form.elements.n.value.trim(); const c = form.elements.c.value.trim();
-      [["n", n], ["c", c]].forEach(([k, v]) => { form.elements[k].setAttribute("aria-invalid", String(!v)); $(`#ps-err-${k}`, form).hidden = !!v; });
-      if (!n || !c) { (n ? form.elements.c : form.elements.n).focus(); return; }
+      const ok = { n: !!n, c: reachOk(c) };
+      Object.entries(ok).forEach(([k, good]) => { form.elements[k].setAttribute("aria-invalid", String(!good)); $(`#ps-err-${k}`, form).hidden = good; });
+      if (!ok.n || !ok.c) { (ok.n ? form.elements.c : form.elements.n).focus(); return; }
       const note = form.elements.m.value.trim();
       const body = [`Name: ${n}`, `Reach me at: ${c}`, `Best time for a call: ${form.elements.t.value}`, ...(note ? [`Note: ${note}`] : []), "", text].join("\n");
       const sent = $("[data-ps-sent]", form);
@@ -918,10 +919,11 @@ PAGES.contact = () => ({
   title: "Contact",
   html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Tell us <span class="hl">what's going on</span></h1><p class="lead">A real person reads this. Tell us the problem in your own words and we'll set up a sit-down.</p></div></section>
   <section class="sec" style="padding-top:20px"><div class="wrap ct-grid"><form class="tool-box" data-contact novalidate>
-    <p class="fine" style="margin:0">Your name and the message are required.</p>
-    <label style="display:grid;gap:6px;font-weight:600">Your name<input class="field" name="n" autocomplete="name" required aria-describedby="err-n"><small class="err" id="err-n" hidden>Please add your name.</small></label>
-    <label style="display:grid;gap:6px;font-weight:600">Business name<input class="field" name="b" autocomplete="organization" value="${esc(plan.name)}"></label>
-    <label style="display:grid;gap:6px;font-weight:600">What's going on?<textarea class="field" name="m" rows="5" required aria-describedby="err-m">${plan.pain.length ? esc("My plan: " + [...new Set(plan.pain.map((p) => (PLAN_MAP[p] ? SVC[PLAN_MAP[p]].name : "A look under the hood")))].join(", ")) : ""}</textarea><small class="err" id="err-m" hidden>Tell us a little about what's going on.</small></label>
+    <p class="fine" style="margin:0">Your name, a way to reach you and the message are required.</p>
+    <label style="display:grid;gap:6px;font-weight:600">Your name<input class="field" name="n" autocomplete="name" maxlength="100" required aria-describedby="err-n"><small class="err" id="err-n" hidden>Please add your name.</small></label>
+    <label style="display:grid;gap:6px;font-weight:600">Best way to reach you<input class="field" name="c" maxlength="200" required placeholder="Phone number or email" aria-describedby="err-c"><small class="err" id="err-c" hidden>Add a phone number or an email, so we can get back to you.</small></label>
+    <label style="display:grid;gap:6px;font-weight:600">Business name<input class="field" name="b" autocomplete="organization" maxlength="120" value="${esc(plan.name)}"></label>
+    <label style="display:grid;gap:6px;font-weight:600">What's going on?<textarea class="field" name="m" rows="5" maxlength="4000" required aria-describedby="err-m">${plan.pain.length ? esc("My plan: " + [...new Set(plan.pain.map((p) => (PLAN_MAP[p] ? SVC[PLAN_MAP[p]].name : "A look under the hood")))].join(", ")) : ""}</textarea><small class="err" id="err-m" hidden>Tell us a little about what's going on.</small></label>
     <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
     ${btn("Send to Amy", null, { v: "neon", size: "l", attrs: 'type="submit"' }).replace('type="button" ', "")}
     <p class="note" data-sent hidden>This is a preview of the site, so nothing was sent. Before launch, this form goes straight to Amy's inbox.</p>
@@ -1261,15 +1263,14 @@ PAGES.privacy = () => ({
       ["Fonts", "Your browser loads our fonts from Google Fonts, which sees your IP address.", "Google", "As Google's own policy sets"],
       ["Motion setting", "If you switch motion off, that choice is saved.", "Your browser only", "Until you clear it"],
       ["Free tools and Build my plan", "What you type stays in this tab while you move around the site.", "Your browser only", "Gone when you close the tab"],
-      ["AI tools and the chat", "When our live AI is on, your text goes to an AI model only to write the draft or reply. When it's off, nothing is sent.", "The AI provider", "[Set before launch]"],
-      ["Send my plan and Contact", "Before launch, nothing is sent and the page says so. Once switched on, your name, how to reach you and your message are emailed to the agency inbox.", "Our email provider, then Amy's inbox", "[Set before launch]"],
+      ["AI tools and the chat", "This site has no live AI right now. The tools use simple rules inside your browser, and the chat gives set answers.", "Your browser only", "Gone when you close the tab"],
+      ["Send my plan and Contact", "When the forms are switched on, your name, how to reach you and your message are emailed to the agency inbox. Until then, nothing is sent, and the page says so. The site itself stores nothing.", "Resend (our email provider), then the agency inbox", "In the inbox until deleted. Ask us to delete it any time."],
       ["Downloads", "Saved plans and quote cards are made in your browser.", "Your device", "Yours to keep"],
-    ].map(([w, h, g, l]) => `<tr><th scope="row" data-label="Where">${esc(w)}</th><td data-label="What happens">${esc(h)}</td><td data-label="Where it goes">${esc(g)}</td><td data-label="How long">${esc(l)}</td></tr>`).join("")}</tbody></table></div>
-    <p class="fine" style="margin-top:12px">Items in [brackets] are set before launch and filled in here.</p></div></section>
+    ].map(([w, h, g, l]) => `<tr><th scope="row" data-label="Where">${esc(w)}</th><td data-label="What happens">${esc(h)}</td><td data-label="Where it goes">${esc(g)}</td><td data-label="How long">${esc(l)}</td></tr>`).join("")}</tbody></table></div></div></section>
   <section class="sec"><div class="wrap pv-two">
     <div class="pv-box rv"><span class="ic">${icon("phone")}</span><h2 class="h-s">If you called a business that uses our AI phone line</h2>${policyList(["The call starts by saying it's an AI, and that the call is recorded.", "The recording and transcript belong to that business, and its own privacy policy applies.", "With that business's OK, we review transcripts each month to fix wrong answers.", "Our AI never calls or texts anyone first."])}</div>
     <div class="pv-box pv-wont rv"><span class="ic">${icon("x")}</span><h2 class="h-s">What we never do</h2>${policyList(["Sell or rent your information.", "Use ad trackers or sell to data brokers.", "Add you to a mailing list you didn't ask for.", "Ask for, or share, anyone's passwords.", "Record a call without telling the caller first."], "x")}</div>
-  </div><div class="wrap"><p class="fine" style="margin-top:18px">Privacy contact: [set before launch]. Changes to this page: ${POLICY_DATE}, first plain-words draft. A full privacy policy will be written with counsel before launch; until then, this page is a summary, not a contract.</p></div></section>
+  </div><div class="wrap"><p class="fine" style="margin-top:18px">Privacy questions go through the contact page, and a person answers. Changes to this page: ${POLICY_DATE}, first plain-words draft. A full privacy policy will be written with counsel before launch; until then, this page is a summary, not a contract.</p></div></section>
   ${policyNext("Questions about your data?", "Ask what we have, ask us to fix it, or ask us to delete it. A person reads every message.")}`,
 });
 
@@ -2625,17 +2626,18 @@ function wireContact(root) {
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
     const bad = [];
-    [["n", "err-n"], ["m", "err-m"]].forEach(([name, errId]) => {
-      const el = f.elements[name]; const err = $(`#${errId}`, f); const empty = !el.value.trim();
-      el.setAttribute("aria-invalid", String(empty)); err.hidden = !empty;
-      if (empty) bad.push(el);
+    [["n", "err-n"], ["c", "err-c"], ["m", "err-m"]].forEach(([name, errId]) => {
+      const el = f.elements[name]; const err = $(`#${errId}`, f); const v = el.value.trim();
+      const wrong = name === "c" ? !reachOk(v) : !v;
+      el.setAttribute("aria-invalid", String(wrong)); err.hidden = !wrong;
+      if (wrong) bad.push(el);
     });
     if (bad.length) { bad[0].focus(); return; }
     const sent = $("[data-sent]", root);
     sent.dataset.preview ??= sent.textContent;
     const submit = $("[type=submit]", f);
     submit.disabled = true;
-    const { state, fields = [] } = await sendInquiry({ kind: "contact", name: f.elements.n.value.trim(), business: f.elements.b.value.trim(), message: f.elements.m.value.trim(), website: f.elements.website?.value || "" });
+    const { state, fields = [] } = await sendInquiry({ kind: "contact", name: f.elements.n.value.trim(), contact: f.elements.c.value.trim(), business: f.elements.b.value.trim(), message: f.elements.m.value.trim(), website: f.elements.website?.value || "" });
     submit.disabled = false;
     if (state === "invalid") markFields(f, fields, { name: "n", contact: "c", message: "m", business: "b" }, "err-");
     sent.textContent = state === "sent" ? "Sent. A person on our team will read it and get back to you." : FORM_TEXT[state] || sent.dataset.preview;
