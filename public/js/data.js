@@ -247,7 +247,7 @@ export const INDUSTRIES = [
     pains: [["Storm calls flood in at night.", "Every call answered, every address logged."], ["People can't see your past work.", "A project gallery that sells for you."], ["Out-of-town storm chasers outrank you.", "Local proof: reviews, press and real projects."], ["Inspection follow-ups slip through.", "A person follows up, with drafts ready to send."]],
     call: [["ai", "Thanks for calling {name}. I'm the after-hours AI assistant, and this call is recorded. What can I help with?"], ["caller", "A branch went through my roof in the storm."], ["ai", "I'm sorry. If water is coming in near lights or outlets, stay clear of them. Can I get your address for the morning crew?"], ["caller", "Sure, it's on Oak Street."], ["ai", "Thank you. The team will call you back first thing about a tarp and an inspection."]],
     services: ["get-found", "websites", "front-desk", "spotlight"] },
-  { slug: "cleaning", name: "Cleaning and exterior", icon: "broom", photo: "lawn-crew", hi: "cleaning crews",
+  { slug: "cleaning", name: "Cleaning and exterior", icon: "broom", photo: "cleaning-crew", hi: "cleaning crews",
     line: "House cleaning, pressure washing, lawns: recurring work starts with one good first call.",
     pains: [["Quote requests come in by text, call and DM.", "One clean form that asks the right questions."], ["One-time jobs never turn into regulars.", "A friendly follow-up, drafted for you to send."], ["Your before-and-afters live in your camera roll.", "A gallery and posts that show the work."], ["Reviews are scattered and thin.", "A review ask after every job."]],
     call: [["ai", "Thanks for calling {name}. I'm the after-hours AI assistant, and this call is recorded. How can I help?"], ["caller", "I need my driveway and patio pressure washed."], ["ai", "Happy to help. About how big is the area, and is there any oil staining?"], ["caller", "Two-car driveway, some oil spots."], ["ai", "Thanks. I've noted that, and the team will call you tomorrow with a quote."]],
@@ -282,12 +282,12 @@ export const INDUSTRIES = [
     pains: [["Your link-in-bio is doing all the work.", "A real artist site with music, shows and press kit."], ["Release day comes and goes quietly.", "A release-week plan and pitches to blogs and playlists."], ["Booking emails get buried.", "A booking assistant that sorts and drafts replies."], ["Press has never heard of you.", "A press kit and a story worth telling."]],
     call: [["ai", "Thanks for reaching out. I'm an AI assistant for the band's booking inbox. How can I help?"], ["caller", "We'd like to book them for a festival in May."], ["ai", "Great. What city and date, and roughly what set length?"], ["caller", "Austin, May 9th, 45 minutes."], ["ai", "Thanks. I've sent this to the band's manager, who will reply personally."]],
     services: ["spotlight", "websites", "content-video", "ai-agents"] },
-  { slug: "tax-offices", name: "Tax prep offices", icon: "briefcase", photo: "laptop-website", hi: "tax offices",
+  { slug: "tax-offices", name: "Tax prep offices", icon: "briefcase", photo: "tax-desk", hi: "tax offices",
     line: "Four months of chaos, eight months of quiet.",
     pains: [["Tax season calls swamp the front desk.", "A chat assistant answers documents, hours and fees you set."], ["Your site breaks and nobody notices.", "Monthly checks, and fixes on us."], ["AI tools say odd things about your business.", "We check what they say and fix the facts behind it."], ["Off-season clients forget you.", "Year-round tips and reminders, drafted for your OK."]],
     call: [["ai", "Thanks for calling {name}. I'm the after-hours AI assistant, and this call is recorded. How can I help?"], ["caller", "What do I need to bring for my appointment?"], ["ai", "Bring your ID, last year's return, and any W-2s or 1099s. Would you like me to book a callback to set a time?"], ["caller", "Yes, please."], ["ai", "Done. The office will call you tomorrow to schedule."]],
     services: ["websites", "care", "get-found", "ai-agents"] },
-  { slug: "property-management", name: "Property management", icon: "home", photo: "austin-sunset", hi: "property managers",
+  { slug: "property-management", name: "Property management", icon: "home", photo: "rental-homes", hi: "property managers",
     line: "Tenants call about leaks at midnight. Owners want updates by morning.",
     pains: [["Maintenance calls come in at all hours.", "Every call answered, logged as a ticket and sent to the on-call person."], ["Requests live in texts, emails and sticky notes.", "One list of requests, each with an owner and a due date."], ["Owners ask what happened this month.", "A plain monthly report you can forward."], ["Vacancies sit on a dated website.", "Fast listing pages that work on a phone."]],
     call: [["ai", "Thanks for calling {name}. I'm the after-hours AI assistant, and this call is recorded. How can I help?"], ["caller", "There's water dripping from my ceiling."], ["ai", "I'm sorry. If water is near lights or outlets, stay clear of them. Which unit are you in?"], ["caller", "Unit 4B."], ["ai", "Thank you. I've opened a maintenance request for 4B and alerted the on-call manager, who will call you back."]],
@@ -3347,4 +3347,11 @@ Object.assign(SERVICE_MEDIA, {
   "content-video": ["social-shoot", "video-shoot", "owner-store", "kitchen-remodel", "email-flow"],
   systems: ["crm-tablet", "phone-workbench", "plumber-under-sink", "morning-callback", "call-at-dusk", "dash-close", "ops-dashboard", "laptop-website"],
   care: ["care-review", "laptop-website", "web-devices", "voice-headset", "dash-close"],
+});
+
+// v21h: trade photos that match the trade (free-license Unsplash photos).
+Object.assign(PHOTOS, {
+  "cleaning-crew": "A cleaner carries a supply caddy and a broom up the stairs of a home",
+  "rental-homes": "Brick apartment buildings with balconies and young trees",
+  "tax-desk": "Tax forms, a pen and a phone calculator on a desk",
 });
