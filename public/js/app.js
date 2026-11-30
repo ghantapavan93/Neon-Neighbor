@@ -101,11 +101,59 @@ const statusTag = (s) => {
 };
 const h1Lines = (lines, hlLast = true) => lines.map((l, i) => (i === lines.length - 1 && hlLast ? `<span class="hl">${esc(l)}</span>` : esc(l))).join("<br>");
 
+// A usable way to reply: an email address, or a phone number with 7 to 15 digits.
+const reachOk = (v) => {
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return true;
+  const digits = (v.match(/\d/g) || []).length;
+  return /^[\d\s()+.-]+$/.test(v) && digits >= 7 && digits <= 15;
+};
+
+// The browser's own speech voices, used when no voice service is on. Null when the browser can't speak.
+function browserVoice() {
+  const synth = window.speechSynthesis;
+  if (!synth || typeof SpeechSynthesisUtterance !== "function") return null;
+  synth.getVoices(); // starts loading the voice list
+  return {
+    speak(text, { voice } = {}) {
+      const voices = synth.getVoices().filter((v) => /^en\b/i.test(v.lang));
+      if (!voices.length) return Promise.reject(Object.assign(new Error("No English voice"), { code: "unavailable" }));
+      return new Promise((resolve, reject) => {
+        const u = new SpeechSynthesisUtterance(text);
+        u.voice = voices[voice === "rounded" && voices.length > 1 ? 1 : 0]; u.lang = u.voice.lang;
+        // If speech never starts, give up on this line so the sample falls back to text.
+        // If it starts but never fires "end" (some browsers), the second guard keeps it moving.
+        let guard = setTimeout(() => { synth.cancel(); reject(Object.assign(new Error("Speech didn't start"), { code: "unavailable" })); }, 2500);
+        u.onstart = () => { clearTimeout(guard); guard = setTimeout(resolve, 2000 + text.length * 80); };
+        u.onend = () => { clearTimeout(guard); resolve(); };
+        u.onerror = (e) => {
+          clearTimeout(guard);
+          if (e.error === "interrupted" || e.error === "canceled") resolve();
+          else reject(Object.assign(new Error(e.error), { code: e.error }));
+        };
+        synth.speak(u);
+      });
+    },
+    stop() { synth.cancel(); },
+  };
+}
+
 // ---------------------------------------------------------------- optional AI and voice
-// This build has no in-page AI or voice service, so both resolve to null and every feature
-// that uses them falls back to its rule-based or written version, and says so.
+// This build has no in-page AI service, so getSample resolves to null and every AI feature falls back
+// to its rule-based version, and says so. Voice uses the browser's own speech voices, where it has any.
 const getSample = () => Promise.resolve(null);
-const getTts = () => Promise.resolve(null);
+const getTts = () => Promise.resolve(browserVoice());
+
+// Labels follow the real AI state. Where no live AI is on, every [data-ai-off] element says so instead.
+const RULES_NOTE = "Rules demo: our live AI is off here, so simple rules read what you typed. Check every word.";
+function aiLabels(root) {
+  getSample().then((smp) => {
+    if (smp) return;
+    $$("[data-ai-off]", root).forEach((el) => {
+      (el.matches(".btn") ? el.firstElementChild : el).textContent = el.dataset.aiOff;
+      el.classList.remove("tag-built");
+    });
+  });
+}
 
 // ---------------------------------------------------------------- UI mocks (all clearly samples)
 const NOTIFY_DEFAULT = [["hot", "Urgent · now", "No AC, elderly caller. Sent to the on-call tech."], ["", "Morning summary", "Two quote requests for the office."], ["quiet", "No alert", "One spam call screened out."]];
@@ -847,12 +895,13 @@ PAGES.start = () => ({
       const sent = $("[data-ps-sent]", form);
       const submit = $("[type=submit]", form);
       submit.disabled = true;
-      const result = await sendInquiry({ kind: "plan", name: n, contact: c, time: form.elements.t.value, message: note, plan: text, website: form.elements.website?.value || "" });
+      const { state, fields = [] } = await sendInquiry({ kind: "plan", name: n, contact: c, time: form.elements.t.value, message: note, plan: text, website: form.elements.website?.value || "" });
       submit.disabled = false;
-      if (result === "sent") {
+      if (state === "sent") {
         sent.textContent = "Sent. A person on our team reads every plan and will get back to you.";
-      } else if (result === "failed") {
-        sent.textContent = "Something went wrong, so nothing was sent. Please try again in a minute.";
+      } else if (state in FORM_TEXT) {
+        if (state === "invalid") markFields(form, fields, { name: "n", contact: "c", message: "m" }, "ps-err-");
+        sent.textContent = FORM_TEXT[state];
       } else if (BRAND.inbox) {
         window.location.href = `mailto:${BRAND.inbox}?subject=${encodeURIComponent(`My plan${plan.name ? " for " + plan.name : ""}`)}&body=${encodeURIComponent(body)}`;
         sent.textContent = "Your email app should open with your plan filled in. Press send there, and Amy will get back to you.";
@@ -886,17 +935,39 @@ PAGES.contact = () => ({
   mount: wireContact,
 });
 
-// Sends a form to /api/inquiry. Resolves "sent", "off" (endpoint missing or not configured) or "failed".
+// Sends a form to /api/inquiry. Resolves { state, fields }: state is "sent", "invalid" (fields lists
+// what the server rejected), "busy" (rate-limited), "off" (no endpoint, or not configured) or "failed".
+// A slow server times out after 12 seconds. The visitor's words stay in the form either way.
 async function sendInquiry(payload) {
   try {
-    const res = await fetch("/api/inquiry", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
-    if (res.ok) return "sent";
+    const res = await fetch("/api/inquiry", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(12000) });
+    if (res.ok) return { state: "sent" };
+    if (res.status === 400) return { state: "invalid", fields: (await res.json().catch(() => ({}))).fields || [] };
+    if (res.status === 429) return { state: "busy" };
     // 503: not configured. 404, 405, 501: a host with no endpoint at all.
-    return [404, 405, 501, 503].includes(res.status) ? "off" : "failed";
+    return { state: [404, 405, 501, 503].includes(res.status) ? "off" : "failed" };
   } catch {
-    return "off";
+    return { state: "failed" };
   }
 }
+
+// Marks the fields the server rejected. The API's field names map to the form's own.
+function markFields(form, fields, names, errPrefix) {
+  let first = null;
+  fields.forEach((f) => {
+    const el = names[f] && form.elements[names[f]]; if (!el) return;
+    el.setAttribute("aria-invalid", "true");
+    const err = form.querySelector(`#${errPrefix}${names[f]}`); if (err) err.hidden = false;
+    first ??= el;
+  });
+  first?.focus();
+}
+
+const FORM_TEXT = {
+  invalid: "Please check the fields marked above. Nothing was sent yet.",
+  busy: "Too many messages from here in a short time, so nothing was sent. Please try again in a few minutes.",
+  failed: "Something went wrong, so nothing was sent. Your words are still here. Please try again in a minute.",
+};
 
 // ---------------------------------------------------------------- free tools
 PAGES.tools = (parts) => {
@@ -906,8 +977,8 @@ PAGES.tools = (parts) => {
   if (!t) return {
     title: "Free AI tools",
     html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Free tools, <span class="hl">no sign-up</span></h1><p class="lead">Small tools we built to show how we work. The AI ones say they're AI and only ever write drafts for you.</p></div></section>
-    <section class="sec" style="padding-top:20px"><div class="wrap"><a class="tool-feature rv" href="#/tools/lit-up"><span class="tf-bg" aria-hidden="true">${photo("neon-maker", { sizes: "100vw", decor: true })}</span><span class="tf-copy"><span class="tag tag-built">Uses AI · Start here</span><b>Your business, lit up</b><small>Type your business name and watch it light up as a sign, with taglines and a sample greeting. Thirty seconds, no sign-up.</small><span class="btn btn-neon"><span>Light it up</span><span class="tile">${icon("arrow")}</span></span></span></a>
-    <div class="svc-chips tool-grid">${TOOLS.filter((x) => x.slug !== "lit-up").map((x) => `<a class="svc-chip rv" href="#/tools/${x.slug}"><span class="ic">${icon(x.icon)}</span>${x.ai ? '<span class="tag tag-built">Uses AI</span>' : '<span class="tag">No AI</span>'}<b>${esc(x.name)}</b><small>${esc(x.menu)}</small></a>`).join("")}</div></div></section>${ctaBlock()}`,
+    <section class="sec" style="padding-top:20px"><div class="wrap"><a class="tool-feature rv" href="#/tools/lit-up"><span class="tf-bg" aria-hidden="true">${photo("neon-maker", { sizes: "100vw", decor: true })}</span><span class="tf-copy"><span class="tag tag-built" data-ai-off="Rules demo · Start here">Uses AI · Start here</span><b>Your business, lit up</b><small>Type your business name and watch it light up as a sign, with taglines and a sample greeting. Thirty seconds, no sign-up.</small><span class="btn btn-neon"><span>Light it up</span><span class="tile">${icon("arrow")}</span></span></span></a>
+    <div class="svc-chips tool-grid">${TOOLS.filter((x) => x.slug !== "lit-up").map((x) => `<a class="svc-chip rv" href="#/tools/${x.slug}"><span class="ic">${icon(x.icon)}</span>${x.ai ? '<span class="tag tag-built" data-ai-off="Rules demo">Uses AI</span>' : '<span class="tag">No AI</span>'}<b>${esc(x.name)}</b><small>${esc(x.menu)}</small></a>`).join("")}</div></div></section>${ctaBlock()}`,
   };
   return { title: t.name, html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/tools">${icon("back")}Free tools</a><h1 class="d-l">${esc(t.name)}</h1><p class="lead">${esc(t.menu)}.</p></div></section><section class="sec" style="padding-top:20px"><div class="wrap">${toolBody(t.slug)}</div></section>${TOOL_NEXT[t.slug] ? `<section class="sec panel p-mist"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">When you'd rather not do it yourself</span><h2 class="d-m">Where we <span class="hl">can help</span></h2></div><div class="ptiles ptiles-wide">${TOOL_NEXT[t.slug].map((s) => productTile(PRD[s])).join("")}</div></div></section>` : ""}${t.slug === "profile-checkup" ? auditBlock() : ""}${ctaBlock()}`, mount: (root) => wireTool(t.slug, root) };
 };
@@ -928,16 +999,16 @@ function toolBody(slug) {
       <p class="fine" style="margin:0">Interactive example. Nothing here is sent to anyone.</p></div>
     <div class="pr-out">
       <div class="pr-card"><p class="label">2 · Check the facts</p><div data-pr-facts>${PR_FACTS.map((f, i) => `<label class="check-row"><input type="checkbox" data-pr-fact="${i}"><span>${esc(f)}</span></label>`).join("")}</div><p class="fine" data-pr-fcount style="margin:0"></p></div>
-      <div class="pr-card"><p class="label">3 · Story angles</p><ol class="pr-angles" data-pr-angles></ol><div class="tool-out" data-t-out aria-live="polite" hidden></div>${btn("Ask our AI for angles", null, { v: "ink", size: "s", attrs: "data-t-go" })}<p class="fine" data-t-note style="margin:0">AI drafts angles. A person picks one and checks every fact.</p></div>
+      <div class="pr-card"><p class="label">3 · Story angles</p><ol class="pr-angles" data-pr-angles></ol><div class="tool-out" data-t-out aria-live="polite" hidden></div>${btn("Ask our AI for angles", null, { v: "ink", size: "s", attrs: 'data-t-go data-ai-off="Our AI is off here"' })}<p class="fine" data-t-note data-ai-off="Our live AI is off here, so the angles above are our templates. A person picks one and checks every fact." style="margin:0">AI drafts angles. A person picks one and checks every fact.</p></div>
       <div class="pr-card"><p class="label">4 · Press kit</p><div data-pr-kit></div></div>
       <div class="pr-card pr-wide"><p class="label">5 · Pitch draft</p><pre class="tool-out" data-pr-pitch></pre><p class="fine" style="margin:0">Demo draft. Amy writes and sends real pitches, one reporter at a time.</p></div>
       <div class="pr-card"><p class="label">6 · Approve</p>${btn("I approve this draft", null, { v: "neon", attrs: "data-pr-approve" })}<p class="note" data-pr-state aria-live="polite">Check all five facts first.</p></div>
       <div class="pr-card"><p class="label">7 · Follow-up plan</p><ul class="pr-follow">${[["Day 0", "Amy sends the pitch to reporters who cover this beat"], ["Day 3", "One polite follow-up, only if there's something new to add"], ["Day 10", "Close the loop and log what happened"]].map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join("")}</ul><p class="fine" style="margin:0">No reporter replies are shown here, because we won't fake them. Editors decide what runs.</p></div>
     </div></div>`;
   if (slug === "lead-leak-check") return `<div class="tool-box"><div>${LEAK_CHECKS.map(([q], i) => `<label class="check-row"><input type="checkbox" data-lk="${i}"><span>${esc(q)}</span></label>`).join("")}</div><div style="display:flex;gap:18px;align-items:center"><span class="score" data-lk-score>8</span><span class="fine">possible leaks. Tick what's true today.</span></div><div data-lk-fixes></div><p class="fine" style="margin:0">A simple checklist. It doesn't measure anything on its own.</p></div>`;
-  if (slug === "blog-ideas") return `<div class="tool-box"><label style="display:grid;gap:6px;font-weight:600">What does your business do?<input class="field" data-t-biz placeholder="Family-run plumbing company in Round Rock"></label><label style="display:grid;gap:6px;font-weight:600">Questions customers ask you<textarea class="field" data-t-in placeholder="How long does a water heater last? Is a tankless heater worth it? Why is my drain slow?"></textarea></label>${btn("Get five post ideas", null, { v: "neon", attrs: "data-t-go" })}<div class="tool-out" data-t-out aria-live="polite">Five post ideas show up here.</div><p class="fine" data-t-note style="margin:0">AI ideas only. A person writes and checks every post, and you approve it.</p></div>`;
-  if (slug === "review-reply") return `<div class="tool-box"><label style="display:grid;gap:6px;font-weight:600">Your business name<input class="field" data-t-biz placeholder="Example Plumbing Co."></label><label style="display:grid;gap:6px;font-weight:600">Paste the review<textarea class="field" data-t-in placeholder="They showed up on time and fixed the leak fast, but the invoice was confusing."></textarea></label>${btn("Draft a reply", null, { v: "neon", attrs: "data-t-go" })}<div class="tool-out" data-t-out aria-live="polite">Your draft shows up here.</div><p class="fine" data-t-note style="margin:0">An AI writes the draft. You read it, change it, and post it yourself.</p></div>`;
-  if (slug === "story-finder") return `<div class="tool-box"><label style="display:grid;gap:6px;font-weight:600">What does your business do?<input class="field" data-t-biz placeholder="Family-run holiday lighting company in Austin"></label><label style="display:grid;gap:6px;font-weight:600">Anything new or unusual lately?<textarea class="field" data-t-in placeholder="We lit up a children's hospital wing for free. Our oldest customer has been with us 15 years."></textarea></label>${btn("Find story ideas", null, { v: "neon", attrs: "data-t-go" })}<div class="tool-out" data-t-out aria-live="polite">Three story ideas show up here.</div><p class="fine" data-t-note style="margin:0">AI ideas only. Every fact has to be true, and editors decide what runs.</p></div>`;
+  if (slug === "blog-ideas") return `<div class="tool-box"><label style="display:grid;gap:6px;font-weight:600">What does your business do?<input class="field" data-t-biz placeholder="Family-run plumbing company in Round Rock"></label><label style="display:grid;gap:6px;font-weight:600">Questions customers ask you<textarea class="field" data-t-in placeholder="How long does a water heater last? Is a tankless heater worth it? Why is my drain slow?"></textarea></label>${btn("Get five post ideas", null, { v: "neon", attrs: "data-t-go" })}<div class="tool-out" data-t-out aria-live="polite">Five post ideas show up here.</div><p class="fine" data-t-note data-ai-off="${RULES_NOTE}" style="margin:0">AI ideas only. A person writes and checks every post, and you approve it.</p></div>`;
+  if (slug === "review-reply") return `<div class="tool-box"><label style="display:grid;gap:6px;font-weight:600">Your business name<input class="field" data-t-biz placeholder="Example Plumbing Co."></label><label style="display:grid;gap:6px;font-weight:600">Paste the review<textarea class="field" data-t-in placeholder="They showed up on time and fixed the leak fast, but the invoice was confusing."></textarea></label>${btn("Draft a reply", null, { v: "neon", attrs: "data-t-go" })}<div class="tool-out" data-t-out aria-live="polite">Your draft shows up here.</div><p class="fine" data-t-note data-ai-off="${RULES_NOTE}" style="margin:0">An AI writes the draft. You read it, change it, and post it yourself.</p></div>`;
+  if (slug === "story-finder") return `<div class="tool-box"><label style="display:grid;gap:6px;font-weight:600">What does your business do?<input class="field" data-t-biz placeholder="Family-run holiday lighting company in Austin"></label><label style="display:grid;gap:6px;font-weight:600">Anything new or unusual lately?<textarea class="field" data-t-in placeholder="We lit up a children's hospital wing for free. Our oldest customer has been with us 15 years."></textarea></label>${btn("Find story ideas", null, { v: "neon", attrs: "data-t-go" })}<div class="tool-out" data-t-out aria-live="polite">Three story ideas show up here.</div><p class="fine" data-t-note data-ai-off="${RULES_NOTE}" style="margin:0">AI ideas only. Every fact has to be true, and editors decide what runs.</p></div>`;
   if (slug === "profile-checkup") return `<div class="tool-box"><div>${PROFILE_CHECKS.map(([q], i) => `<label class="check-row"><input type="checkbox" data-pc="${i}"><span>${esc(q)}</span></label>`).join("")}</div><div style="display:flex;gap:18px;align-items:center"><span class="score" data-score>0</span><span class="fine">out of 100</span></div><div data-fixes></div><p class="fine" style="margin:0">A self-check based only on your answers. It doesn't look at your real profile, and the number isn't a rating of your business.</p></div>`;
   if (slug !== "missed-call-math") return `<div class="tool-box"><p class="note" style="margin:0">This tool isn't built yet.</p>${btn("See every free tool", "#/tools", { v: "ink", size: "s" })}</div>`;
   return `<div class="tool-box"><div class="num-grid"><label>Calls you miss in a typical week<input class="field" type="number" min="0" inputmode="numeric" placeholder="For example, 5" data-n="calls"></label><label>Out of 10 missed callers, how many would have booked?<input class="field" type="number" min="0" max="10" inputmode="numeric" placeholder="For example, 3" data-n="rate"></label><label>Average job value ($)<input class="field" type="number" min="0" inputmode="numeric" placeholder="For example, 300" data-n="value"></label></div><div class="tool-out" data-mc aria-live="polite"></div><p class="fine" style="margin:0">Your numbers, your estimate. This isn't a promise of what any service will do.</p></div>`;
@@ -2039,7 +2110,7 @@ function wireLitSign(root) {
     const b = $("[data-b-hear]", stage); if (!tts || !b) return;
     b.hidden = false;
     b.addEventListener("click", async () => {
-      msg.textContent = "Playing the greeting in an AI voice.";
+      msg.textContent = "Playing the greeting in a computer voice.";
       try { await tts.speak(litDraft(state()).greeting, { voice: "airy" }); msg.textContent = ""; } catch (e) { msg.textContent = e?.code === "rate_limited" ? "One moment, then try again." : ""; }
     });
   });
@@ -2216,7 +2287,7 @@ function litUpPage() {
           <label style="display:grid;gap:6px;font-weight:600">What you do<select class="field" data-lu-trade>${INDUSTRIES.map((i) => `<option value="${i.slug}"${i.slug === lit.trade ? " selected" : ""}>${esc(i.name)}</option>`).join("")}</select></label>
           <label style="display:grid;gap:6px;font-weight:600">Town<input class="field" data-lu-town maxlength="30" value="${esc(lit.town)}" autocomplete="address-level2"></label>
           <fieldset class="lu-goals"><legend>What matters most right now?</legend><div class="opts">${LIT_GOALS.map((g) => `<button type="button" data-lu-goal="${g.key}" aria-pressed="${g.key === lit.goal}">${esc(g.label)}</button>`).join("")}</div></fieldset>
-          <div class="row">${btn("Write it with our AI", null, { v: "neon", attrs: "data-lu-ai" })}${btn("Hear the greeting", null, { v: "ink", attrs: "data-lu-hear" })}</div>
+          <div class="row">${btn("Write it with our AI", null, { v: "neon", attrs: 'data-lu-ai data-ai-off="Our AI is off here"' })}${btn("Hear the greeting", null, { v: "ink", attrs: "data-lu-hear" })}</div>
           <p class="fine" data-lu-note style="margin:0">Starting lines come from simple rules. Our AI can write fresh ones. Check every fact before you use any of it.</p>
         </form>
         <div class="lit-wall lu-wall" aria-hidden="true"><div class="sign" data-lu-sign></div><span class="wall-plug"></span></div>
@@ -2260,7 +2331,7 @@ function wireLitUp(root) {
   $("[data-lu-hear]", f).addEventListener("click", async () => {
     const tts = await getTts();
     if (!tts) { msg.textContent = "Voice isn't available in this view. The greeting is written on the card."; return; }
-    msg.textContent = "Playing the greeting in an AI voice.";
+    msg.textContent = "Playing the greeting in a computer voice.";
     try { await tts.speak(litDraft().greeting, { voice: "airy" }); msg.textContent = ""; }
     catch (e) { msg.textContent = e?.code === "rate_limited" ? "One moment, then try again." : ""; }
   });
@@ -2549,11 +2620,10 @@ function wireContact(root) {
     sent.dataset.preview ??= sent.textContent;
     const submit = $("[type=submit]", f);
     submit.disabled = true;
-    const result = await sendInquiry({ kind: "contact", name: f.elements.n.value.trim(), business: f.elements.b.value.trim(), message: f.elements.m.value.trim(), website: f.elements.website?.value || "" });
+    const { state, fields = [] } = await sendInquiry({ kind: "contact", name: f.elements.n.value.trim(), business: f.elements.b.value.trim(), message: f.elements.m.value.trim(), website: f.elements.website?.value || "" });
     submit.disabled = false;
-    if (result === "sent") sent.textContent = "Sent. A person on our team will read it and get back to you.";
-    else if (result === "failed") sent.textContent = "Something went wrong, so nothing was sent. Please try again in a minute.";
-    else sent.textContent = sent.dataset.preview;
+    if (state === "invalid") markFields(f, fields, { name: "n", contact: "c", message: "m", business: "b" }, "err-");
+    sent.textContent = state === "sent" ? "Sent. A person on our team will read it and get back to you." : FORM_TEXT[state] || sent.dataset.preview;
     sent.hidden = false;
   });
   return null;
@@ -2680,7 +2750,7 @@ function renderShell() {
     <div class="f-cols f-cols-6 f-row2">
       <div class="f-col"><h4>Services</h4>${svcCol}${toggle(SERVICES.reduce((n, s) => n + s.features.length, 0))}</div>
       <div class="f-col"><h4>Who we help</h4>${list(INDUSTRIES.map((i) => [i.name, `#/industries/${i.slug}`]), 8)}${toggle(INDUSTRIES.length)}</div>
-      <div class="f-col"><h4>Free AI tools</h4>${list([...TOOLS.map((t) => [t.name, `#/tools/${t.slug}`]), ["Build my plan", "#/start"], ["See it work", "#/see-it-work"]])}</div>
+      <div class="f-col"><h4>Free tools</h4>${list([...TOOLS.map((t) => [t.name, `#/tools/${t.slug}`]), ["Build my plan", "#/start"], ["See it work", "#/see-it-work"]])}</div>
       <div class="f-col"><h4>Our work</h4>${list(WORK.map((w) => [w.title, `#/work/${w.slug}`]), 5)}${toggle(WORK.length)}</div>
       <div class="f-col"><h4>Resources</h4>${list([["Questions and answers", "#/faq"], ["Guides", "#/guides"], ["Use cases", "#/use-cases"], ["Plain-words glossary", "#/glossary"], ["Lead-leak check", "#/tools/lead-leak-check"], ["Mystery shop", "#/mystery-shop"], ["See it work", "#/see-it-work"], ["Our AI promise", "#/ai-promise"], ["Sitemap", "#/sitemap"]])}</div>
       <div class="f-col"><h4>Company</h4>${list([["About us", "#/about"], ["How we work", "#/how-we-work"], ["Words we work by", "#/credo"], ["Your first year", "#/journey"], ["Pricing", "#/pricing"], ["Contact", "#/contact"], ["Trust center", "#/trust"], ["Our AI promise", "#/ai-promise"], ["Privacy", "#/privacy"], ["Terms", "#/terms"], ["Accessibility", "#/accessibility"], ...(FILM_URL ? [["Austin at 9 p.m. in 3D", FILM_URL, true]] : [])])}</div>
@@ -2805,17 +2875,20 @@ function renderCallDialog() {
     <div class="scen" role="group" aria-label="Pick a scenario">${scen.map((i, k) => `<button type="button" data-scen="${i.slug}" aria-pressed="${k === 0}">${esc(i.name)}</button>`).join("")}</div>
     <div class="row">${btn("Play", null, { v: "neon", attrs: "data-dlg-play" }).replace(icon("arrow"), icon("play"))}<span class="fine" data-dlg-state></span></div>
     <ol class="caps-list" data-caps aria-live="polite"></ol>
-    <p class="fine" style="margin:0">Scripted sample. Not a real call or customer. The voices are AI voices.</p></div>`;
+    <p class="fine" style="margin:0">Scripted sample. Not a real call or customer. The voices are computer voices.</p></div>`;
   document.body.append(d);
-  let slug = scen[0].slug; let run = 0;
-  const stop = async () => { run++; (await getTts())?.stop?.(); $("[data-dlg-state]", d).textContent = ""; };
+  let slug = scen[0].slug; let run = 0; let playing = false;
+  const playBtn = $("[data-dlg-play]", d);
+  const setPlaying = (on) => { playing = on; playBtn.firstElementChild.textContent = on ? "Stop" : "Play"; };
+  const stop = async () => { run++; setPlaying(false); (await getTts())?.stop?.(); $("[data-dlg-state]", d).textContent = ""; };
   // K19: one delegated handler, so scenario buttons added later (from a trade page) behave exactly like the built-in ones.
   $(".scen", d).addEventListener("click", (e) => {
     const b = e.target.closest("[data-scen]"); if (!b) return;
     slug = b.dataset.scen; $$("[data-scen]", d).forEach((x) => x.setAttribute("aria-pressed", String(x === b))); stop(); $("[data-caps]", d).innerHTML = "";
   });
-  $("[data-dlg-play]", d).addEventListener("click", async () => {
-    await stop(); const me = run; const ind = IND[slug];
+  playBtn.addEventListener("click", async () => {
+    if (playing) { await stop(); return; }
+    await stop(); const me = run; const ind = IND[slug]; setPlaying(true);
     const name = $("#dlg-name").value.trim() || `Example ${ind.name.split(" ")[0]} Co.`;
     const caps = $("[data-caps]", d); caps.innerHTML = "";
     const tts = await getTts(); const state = $("[data-dlg-state]", d);
@@ -2824,10 +2897,10 @@ function renderCallDialog() {
       const text = raw.replace("{name}", name);
       const li = document.createElement("li"); li.className = who; li.innerHTML = `<b>${who === "ai" ? "AI ASSISTANT" : "CALLER"}</b>${esc(text)}`; caps.append(li); caps.scrollTop = caps.scrollHeight;
       state.textContent = who === "ai" ? "AI assistant speaking" : "Caller speaking";
-      if (tts) { try { await tts.speak(text, { voice: who === "ai" ? "airy" : "rounded" }); } catch { await wait(700 + text.length * 35); } }
-      else await wait(motionOff() ? 200 : 700 + text.length * 35);
+      if (tts) { try { await tts.speak(text, { voice: who === "ai" ? "airy" : "rounded" }); } catch { state.textContent = "Text only: no voice in this browser"; await wait(700 + text.length * 35); } }
+      else { state.textContent = "Text only: no voice in this browser"; await wait(motionOff() ? 200 : 700 + text.length * 35); }
     }
-    if (me === run) state.textContent = "End of sample";
+    if (me === run) { state.textContent = "End of sample"; setPlaying(false); }
   });
   $("[data-dlg-x]", d).addEventListener("click", () => { stop(); d.close(); });
   d.addEventListener("close", stop);
@@ -2864,7 +2937,7 @@ function render(opts = {}) {
   $$("[data-menu]").forEach((b) => b.toggleAttribute("data-here", b.dataset.menu === top));
   $$("[data-nav]").forEach((a) => (a.dataset.nav === p[0] ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   cleanup = page.mount?.(main) || null;
-  heroArt(main, p); fillRows(main);
+  heroArt(main, p); fillRows(main); aiLabels(main);
   $$("[data-cta-form]", main).forEach((f) => f.addEventListener("submit", (e) => { e.preventDefault(); plan.name = new FormData(f).get("b")?.toString().trim() || plan.name; location.hash = "#/start"; }));
   initReveals(main);
   const target = page.anchor && document.getElementById(page.anchor);
