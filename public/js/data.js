@@ -2407,3 +2407,10 @@ export const WORK_TRADES = {
   "holiday-lights-ai-line": ["lighting"], "clg-quote-site": ["lighting"], "fridge-vending-site": ["vending-retail"], "fridge-commercial": ["vending-retail"],
   "three-business-receptionist": ["outdoor-living", "vending-retail", "lighting"], "artist-press-plan": ["musicians"], "tax-office-rescue": ["tax-offices", "professional-offices"],
 };
+
+// v21d: case pages whose own photo is a client screenshot use a stock photo behind the headline;
+// the screenshot shows below in a browser frame instead.
+export const CASE_HERO = { "fridge-vending-site": "web-devices", "clg-quote-site": "home-dusk", "tax-office-rescue": "austin-sunset" };
+export const CASE_STOCK = { "artist-press-plan": "Stock photo, not the artist." };
+// Who hosts this copy of the site (the privacy page names it).
+export const SITE_HOST = "Vercel, our web host";

@@ -1,6 +1,6 @@
 // Neon Neighbor: hash-routed site. Content lives in n-data.js; this file renders and wires it.
 import {
-  BRAND, FILM_URL, HERO_ART, TRADE_SAMPLES, WORK_TRADES, PHOTOS, SERVICES, SERVICE_PLAN, INDUSTRIES, WORK, OUTCOMES, WAYS, PROMISES, COMPARE,
+  BRAND, FILM_URL, HERO_ART, CASE_HERO, CASE_STOCK, SITE_HOST, TRADE_SAMPLES, WORK_TRADES, PHOTOS, SERVICES, SERVICE_PLAN, INDUSTRIES, WORK, OUTCOMES, WAYS, PROMISES, COMPARE,
   HOME_FAQ, TOOLS, PROFILE_CHECKS, PLAN_STEPS, PLAN_MAP, CHAT_RULES,
   PILLARS, PRODUCTS, SIGNALS, SIGNAL_WHO, SIGNAL_BIZ, PROCESS, LEAK_CHECKS, PR_MOMENTS, PR_FACTS, SOLUTIONS, SOLUTION_NOTES, GLOSSARY,
   PROBLEMS, PILLAR_DEPTH, JOURNEY, TRUST, SEASONS, IND_FAQ, GUIDES, TRY_IT,
@@ -627,15 +627,17 @@ PAGES.work = (parts) => {
 
 function casePage(w) {
   const others = WORK.filter((x) => x !== w).slice(0, 5);
+  const now = LIVE_WORK.filter((x) => x.work === w.slug);
   return {
     title: w.title, dark: true,
-    html: `<section class="panel p-photo page-hero"><div class="bg">${photo(w.photo, { decor: true, eager: true })}</div><div class="wrap"><a class="crumb" href="#/work">${icon("back")}Our work</a><span class="pill" style="justify-self:start">${esc(w.status)}</span><h1 class="d-xl" style="color:#fff">${esc(w.title)}</h1><p class="lead">${esc(w.client)}</p></div></section>
+    html: `<section class="panel p-photo page-hero"><div class="bg">${photo(CASE_HERO[w.slug] || w.photo, { decor: true, eager: true })}</div><div class="wrap"><a class="crumb" href="#/work">${icon("back")}Our work</a><span class="pill" style="justify-self:start">${esc(w.status)}</span><h1 class="d-xl" style="color:#fff">${esc(w.title)}</h1><p class="lead">${esc(w.client)}</p>${CASE_STOCK[w.slug] ? `<p class="fine" style="color:var(--on-ink-mute);margin:0">${esc(CASE_STOCK[w.slug])}</p>` : ""}</div></section>
     <section class="sec"><div class="wrap case">
       <div class="rv"><h2>The problem</h2><p>${esc(w.problem)}</p><h2>What we built</h2><ul class="ticks">${w.built.map((b) => `<li>${icon("check")}<span>${esc(b)}</span></li>`).join("")}</ul><h2>What's next</h2><p>${esc(w.next)}</p></div>
       <aside class="case-box rv"><p class="label">Status</p><div>${statusTag(w.status)}</div>${w.permission ? `<p class="label" style="margin-top:8px">Permission</p><div><span class="tag tag-concept">${esc(w.permission)}</span></div>` : ""}<p class="label" style="margin-top:8px">Services</p><div class="row">${w.tags.map((t) => `<a class="tag" href="#/services/${t}" style="text-decoration:none">${esc(SVC[t].name)}</a>`).join("")}</div>
         ${w.tel ? btn("Call and test it yourself", `tel:${w.tel}`, { v: "neon" }) : ""}${w.link ? btn(w.linkLabel || "See the live site", w.link, { v: "ink", attrs: EXT }) : ""}${w.film && FILM_URL ? btn("Open the 3D film", FILM_URL, { v: "ink", attrs: EXT }) : ""}
         ${w.permission ? '<p class="fine" style="margin:6px 0 0">Shown while the client\'s OK is pending. Details may change.</p>' : ""}</aside>
     </div></section>
+    ${now.length ? liveSection(now, { title: `What it looks like <span class="hl">right now</span>`, lead: "Open it yourself. It's the real thing, labelled honestly.", pill: now[0].status }) : ""}
     <section class="sec" style="padding-top:0"><div class="wrap head center rv"><h2 class="d-m">More work</h2></div><div class="strip" data-strip style="margin-top:32px">${others.map((x) => workCard(x)).join("")}</div></section>
     ${ctaBlock()}`,
     mount: (root) => wireStrip(root),
@@ -667,8 +669,8 @@ PAGES.about = () => ({
   title: "About us",
   html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Your neighbors who <span class="hl">build the internet stuff</span></h1><p class="lead">${esc(BRAND.name)} is a small Austin crew. One of us has spent years getting local businesses into the news. One of us builds websites, AI tools and the systems behind them. Together we do the parts of running a business that nobody has time for.</p></div></section>
   <section class="sec"><div class="wrap"><div class="people">
-    <article class="person rv"><div class="ph" role="img" aria-label="Photo of Amy coming soon">Photo coming soon</div><div><span class="pill" style="justify-self:start">Marketing and press</span><h3>Amy Reilly</h3><p>Amy runs McMurrough &amp; Associates, an Austin marketing and public relations practice with a public record going back to at least 2004. Amy finds the real story, writes it straight, and gets it in front of the reporters who cover it, and sets every price and reads every plan.</p></div></article>
-    <article class="person rv"><div class="ph" role="img" aria-label="Photo of Pavan coming soon">Photo coming soon</div><div><span class="pill" style="justify-self:start">Websites, AI and systems</span><h3>Pavan</h3><p>Pavan builds the websites, AI phone lines and assistants, lead capture, dashboards and automations, and the tests that keep them working. Everything is built in front of you, tested with you, and kept running after launch.</p></div></article>
+    <article class="person rv"><div class="ph ph-mono" role="img" aria-label="Photo of Amy coming soon"><span>A</span><small>Photo coming soon</small></div><div><span class="pill" style="justify-self:start">Marketing and press</span><h3>Amy Reilly</h3><p>Amy runs McMurrough &amp; Associates, an Austin marketing and public relations practice with a public record going back to at least 2004. Amy finds the real story, writes it straight, and gets it in front of the reporters who cover it, and sets every price and reads every plan.</p></div></article>
+    <article class="person rv"><div class="ph ph-mono" role="img" aria-label="Photo of Pavan coming soon"><span>P</span><small>Photo coming soon</small></div><div><span class="pill" style="justify-self:start">Websites, AI and systems</span><h3>Pavan</h3><p>Pavan builds the websites, AI phone lines and assistants, lead capture, dashboards and automations, and the tests that keep them working. Everything is built in front of you, tested with you, and kept running after launch.</p></div></article>
   </div><p class="fine" style="margin-top:14px">Bios are drafts awaiting approval. Real photos are on the way.</p></div></section>
   ${brandLinesBlock()}
   <section class="sec panel p-mist"><div class="wrap roots">
@@ -684,9 +686,11 @@ PAGES.about = () => ({
 PAGES.pricing = () => ({
   title: "Pricing",
   html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Priced for <span class="hl">your problem</span>, not a package</h1><p class="lead">We don't post prices, because a one-truck plumber and a three-location venue need different things. After a first conversation, Amy sets the price and puts it in writing before any work starts.</p><div class="row">${btn("Build my plan", "#/start", { v: "neon", size: "l" })}${btn("Ask our AI", null, { v: "ink", size: "l", attrs: "data-open-chat" })}</div></div></section>
+  <section class="sec panel p-ink"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">How a price gets set</span><h2 class="d-m" style="color:#fff">One honest number, <span class="neon-word">in writing</span></h2></div>
+    <ol class="pr-flow">${[["chat", "You tell us the problem", "In your own words, on the contact page or in Build my plan."], ["users", "A short sit-down", "Amy or Pavan asks a few questions. No sales deck."], ["layers", "One written plan", "What we'd build first, what it costs, and what we need from you."], ["check", "You say yes or no", "Nothing starts, and nothing is billed, until you say yes."]].map(([ic, t, dd], i) => `<li class="rv"><span class="ic">${icon(ic)}</span><small>0${i + 1}</small><b>${esc(t)}</b><span>${esc(dd)}</span></li>`).join("")}</ol></div></section>
   <section class="sec"><div class="wrap"><div class="head rv"><h2 class="d-m">What shapes your price</h2></div><div class="steps">${[["Which services", "Start with one. Add more when it's working."], ["How big", "Pages, locations, phone lines, how many calls."], ["How hands-on", "Done for you, built together, or taught to you."], ["How long", "One-time builds, or month-to-month care."]].map(([t, d], i) => `<div class="step rv"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join("")}</div></div></section>
   <section class="sec panel p-mist"><div class="wrap callbox"><div class="rv"><span class="pill">Always included</span><h2 class="d-m" style="margin:16px 0">Every plan, every price</h2><ul class="ticks">${["A sit-down before anything is sold", "A written plan with the price on it", "You approve every word and post", "Every AI says it's an AI", "You own your website and domain", "If something we built breaks, we fix it, on the terms in your written plan"].map((t) => `<li>${icon("check")}<span>${t}</span></li>`).join("")}</ul></div><div class="rv" style="display:grid;place-items:center">${mocks.care()}</div></div></section>
-  ${faqBlock([["Why no prices on the site?", "Because we'd be guessing. We'd rather understand the problem and give you one honest number in writing."], ["Do you lock me into a contract?", "We'll agree the terms in writing before we start. Care after launch runs month to month."], ["Is the first conversation free?", "Yes. If we can't help, we'll tell you who can."]])}
+  ${faqBlock([["Why no prices on the site?", "Because we'd be guessing. We'd rather understand the problem and give you one honest number in writing."], ["Do you lock me into a contract?", "We'll agree the terms in writing before we start. Care after launch runs month to month."], ["Is the first conversation free?", "Yes. If we can't help, we'll tell you who can."], ["Can I start small?", "Yes. Start with one service and add more when it's working."], ["Can I stop care after launch?", "Care after launch runs month to month, on the terms in your written plan."]])}
   ${ctaBlock()}`,
 });
 
@@ -824,7 +828,7 @@ PAGES.start = () => ({
 PAGES.contact = () => ({
   title: "Contact",
   html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Tell us <span class="hl">what's going on</span></h1><p class="lead">A real person reads this. Tell us the problem in your own words and we'll set up a sit-down.</p></div></section>
-  <section class="sec" style="padding-top:20px"><div class="wrap"><form class="tool-box" data-contact novalidate>
+  <section class="sec" style="padding-top:20px"><div class="wrap ct-grid"><form class="tool-box" data-contact novalidate>
     <p class="fine" style="margin:0">Your name and the message are required.</p>
     <label style="display:grid;gap:6px;font-weight:600">Your name<input class="field" name="n" autocomplete="name" required aria-describedby="err-n"><small class="err" id="err-n" hidden>Please add your name.</small></label>
     <label style="display:grid;gap:6px;font-weight:600">Business name<input class="field" name="b" autocomplete="organization" value="${esc(plan.name)}"></label>
@@ -833,7 +837,12 @@ PAGES.contact = () => ({
     ${btn("Send to Amy", null, { v: "neon", size: "l", attrs: 'type="submit"' }).replace('type="button" ', "")}
     <p class="note" data-sent hidden>This is a preview of the site, so nothing was sent. Before launch, this form goes straight to Amy's inbox.</p>
   </form>
-  <div class="reach rv">${[["users", "Who reads this", "A person on our team. Not a bot, and not a ticket queue."], ["phone", "Phone", "Shown here once it's approved."], ["mail", "Email", "Shown here once it's approved."], ["home", "Where we work", "Austin and Central Texas. Ask us about elsewhere."]].map(([ic, t, d]) => `<div><span class="ic">${icon(ic)}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div></div></section>`,
+  <aside class="ct-side">
+    <div class="ct-next rv"><span class="pill">What happens next</span><h2 class="h-s">After you send it</h2><ol>${PLAN_NEXT.map(([ic, t, dd], i) => `<li><span class="ic">${icon(ic)}</span><span><small>0${i + 1}</small><b>${esc(i === 0 ? "You send your message" : t)}</b><span>${esc(i === 0 ? "It lands with Amy. No account, no sales funnel." : dd)}</span></span></li>`).join("")}</ol></div>
+    <div class="ct-routes rv"><p class="label">Not ready to write?</p>${[["spark", "Build my plan in four taps", "#/start", ""], ["chat", "Ask our AI. It says it's an AI.", null, "data-open-chat"], ["phone", "Hear a sample call", null, 'data-open-call="plumbing"']].map(([ic, t, h, at]) => h ? `<a class="ct-route" href="${h}"><span class="ic">${icon(ic)}</span><b>${esc(t)}</b>${icon("arrow")}</a>` : `<button type="button" class="ct-route" ${at}><span class="ic">${icon(ic)}</span><b>${esc(t)}</b>${icon("arrow")}</button>`).join("")}</div>
+    <div class="reach ct-reach rv">${[["users", "Who reads this", "A person on our team. Not a bot, and not a ticket queue."], ["phone", "Phone", "Shown here once it's approved."], ["mail", "Email", "Shown here once it's approved."], ["home", "Where we work", "Austin and Central Texas. Ask us about elsewhere."]].map(([ic, t, d]) => `<div><span class="ic">${icon(ic)}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>
+  </aside></div></section>
+  ${faqBlock([["Who reads my message?", "A person on our team. Not a bot, and not a ticket queue."], ["Is the first conversation free?", "Yes. If we can't help, we'll tell you who can."], ["Do I need to know what I want?", "No. Tell us the problem in your own words. Working out the fix is our job."]], { title: "Before you write", photoName: "phone-workbench" })}`,
   mount: wireContact,
 });
 
@@ -1086,16 +1095,77 @@ PAGES["see-it-work"] = () => {
   };
 };
 
+// ---------------------------------------------------------------- policy pages (v21d)
+// Plain-words pages: a dated draft note, the short version as cards, then the detail. Counsel writes the final terms.
+const POLICY_DATE = "30 November 2026";
+const policyMeta = () => `<div class="pv-meta">${statusTag("Plain-words draft")}<span class="tag">${icon("calendar")} Updated ${POLICY_DATE}</span><span class="tag">${icon("shield")} Counsel reviews before launch</span></div>`;
+const policyCards = (pill, title, cards) => `<section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">${esc(pill)}</span><h2 class="d-m">${title}</h2></div>
+  <div class="pv-cards">${cards.map(([ic, t, dd]) => `<article class="pv-card rv"><span class="ic">${icon(ic)}</span><h3>${esc(t)}</h3><p>${esc(dd)}</p></article>`).join("")}</div></div></section>`;
+const policyList = (items, mark = "check") => `<ul class="ticks">${items.map((t) => `<li>${icon(mark)}<span>${esc(t)}</span></li>`).join("")}</ul>`;
+const policyNext = (title, body) => `<section class="sec panel p-ink"><div class="wrap pv-next rv"><div><span class="pill">A person answers</span><h2 class="d-m" style="color:#fff;margin-top:14px">${title}</h2><p class="lead">${esc(body)}</p></div><div class="row">${btn("Ask a person", "#/contact", { v: "neon", size: "l" })}${btn("Trust center", "#/trust", { v: "ghost", size: "l", tile: false })}</div></div></section>`;
+
+PAGES.privacy = () => ({
+  title: "Privacy",
+  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/trust">${icon("back")}Trust center</a><h1 class="d-xl">Privacy, <span class="hl">in plain words</span></h1><p class="lead">What this site does with what you type, where it goes, and how long it stays. No legal fog.</p>${policyMeta()}</div></section>
+  ${policyCards("The short version", `Four things <span class="hl">to know</span>`, [
+    ["search", "What we collect", "Only what you type into a form or the chat, plus the basic request logs every web host keeps."],
+    ["x", "What we never do", "We don't sell your data, use ad trackers or put you on a mailing list you didn't ask for."],
+    ["users", "Who sees it", "Amy and Pavan, when you send us something. What you type into the free tools stays in your browser."],
+    ["mail", "Ask or delete", "Ask what we have about you, or ask us to delete it. A person replies."],
+  ])}
+  <section class="sec panel p-mist"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Where it goes</span><h2 class="d-m">Every place this site <span class="hl">touches your data</span></h2></div>
+    <div class="pv-table rv"><table><thead><tr><th scope="col">Where on the site</th><th scope="col">What happens</th><th scope="col">Where it goes</th><th scope="col">How long</th></tr></thead><tbody>${[
+      ["Any page", "The host records each page request (IP address, browser, time), as every web host does.", SITE_HOST, "As the host's own policy sets"],
+      ["Fonts", "Your browser loads our fonts from Google Fonts, which sees your IP address.", "Google", "As Google's own policy sets"],
+      ["Motion setting", "If you switch motion off, that choice is saved.", "Your browser only", "Until you clear it"],
+      ["Free tools and Build my plan", "What you type stays in this tab while you move around the site.", "Your browser only", "Gone when you close the tab"],
+      ["AI tools and the chat", "When our live AI is on, your text goes to an AI model only to write the draft or reply. When it's off, nothing is sent.", "The AI provider", "[Set before launch]"],
+      ["Send my plan and Contact", "Before launch, nothing is sent and the page says so. Once switched on, your name, how to reach you and your message are emailed to the agency inbox.", "Our email provider, then Amy's inbox", "[Set before launch]"],
+      ["Downloads", "Saved plans and quote cards are made in your browser.", "Your device", "Yours to keep"],
+    ].map(([w, h, g, l]) => `<tr><th scope="row" data-label="Where">${esc(w)}</th><td data-label="What happens">${esc(h)}</td><td data-label="Where it goes">${esc(g)}</td><td data-label="How long">${esc(l)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="fine" style="margin-top:12px">Items in [brackets] are set before launch and filled in here.</p></div></section>
+  <section class="sec"><div class="wrap pv-two">
+    <div class="pv-box rv"><span class="ic">${icon("phone")}</span><h2 class="h-s">If you called a business that uses our AI phone line</h2>${policyList(["The call starts by saying it's an AI, and that the call is recorded.", "The recording and transcript belong to that business, and its own privacy policy applies.", "With that business's OK, we review transcripts each month to fix wrong answers.", "Our AI never calls or texts anyone first."])}</div>
+    <div class="pv-box pv-wont rv"><span class="ic">${icon("x")}</span><h2 class="h-s">What we never do</h2>${policyList(["Sell or rent your information.", "Use ad trackers or sell to data brokers.", "Add you to a mailing list you didn't ask for.", "Ask for, or share, anyone's passwords.", "Record a call without telling the caller first."], "x")}</div>
+  </div><div class="wrap"><p class="fine" style="margin-top:18px">Privacy contact: [set before launch]. Changes to this page: ${POLICY_DATE}, first plain-words draft. A full privacy policy will be written with counsel before launch; until then, this page is a summary, not a contract.</p></div></section>
+  ${policyNext("Questions about your data?", "Ask what we have, ask us to fix it, or ask us to delete it. A person reads every message.")}`,
+});
+
 PAGES.terms = () => ({
   title: "Terms",
-  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-l">Terms, coming soon</h1><p class="lead">This is a preview site. Real terms will be written with counsel before launch. Until then: nothing on this site is an offer, a quote or a promise of results, and every project starts with a written agreement.</p></div></section>`,
+  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/trust">${icon("back")}Trust center</a><h1 class="d-xl">Terms, <span class="hl">in plain words</span></h1><p class="lead">The promises behind every project, in eight lines. The full agreement is written with counsel, and every project starts with one, in writing.</p>${policyMeta()}</div></section>
+  ${policyCards("The short version", `Eight things <span class="hl">we'll put in writing</span>`, [
+    ["x", "No offers on this site", "Nothing here is an offer, a quote or a promise of results."],
+    ["check", "Prices in writing", "Amy sets every price after a first conversation, in writing, before any work starts."],
+    ["home", "You own it", "Your website, domain, words and accounts stay in your name."],
+    ["shield", "Drafts only", "Nothing goes out in your name without your OK."],
+    ["spark", "AI says it's AI", "Every AI we build says it's an AI, at the start of every call and chat."],
+    ["search", "No promised results", "Nobody can promise rankings, AI answers or press coverage, so we don't."],
+    ["layers", "Free tools make drafts", "Check every fact before you use what a free tool writes."],
+    ["star", "Real reviews only", "Quote cards use real reviews, shared with the customer's OK."],
+  ])}
+  <section class="sec panel p-mist"><div class="wrap pv-two">
+    <div class="pv-box rv"><span class="ic">${icon("layers")}</span><h2 class="h-s">What the written agreement will cover</h2>${policyList(["What we build, and what you'll see when", "The price and how it's paid, set by Amy", "What we need from you, and by when", "Who owns what, and how we hand it over", "What access we need, and how you remove it", "Changes, pausing and cancelling", "Care after launch, month to month", "Limits of liability [with counsel]"])}</div>
+    <div class="pv-box rv"><span class="ic">${icon("check")}</span><h2 class="h-s">Before you sign anything</h2><p>Run the agency scorecard. It's twelve questions to ask any agency, us included, and every answer should end up in writing.</p><div class="row">${btn("Open the scorecard", "#/tools/agency-scorecard", { v: "ink" })}</div></div>
+  </div><div class="wrap"><p class="fine" style="margin-top:18px">This page is a plain-words summary, not a contract. Real terms will be written with counsel before launch.</p></div></section>
+  ${policyNext("Want it in writing?", "Tell us what's going on. Amy sends a written plan with the price on it before anything starts.")}`,
 });
 
 PAGES.accessibility = () => ({
   title: "Accessibility",
-  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-l">Accessibility</h1><p class="lead">We aim for WCAG 2.2 AA. We test with a keyboard, zoom and reduced motion, and we fix what we find. A screen-reader pass is planned before launch. We haven't had an outside audit yet, so we don't claim full conformance. If something on this site doesn't work for you, tell us on the contact page and a person will fix it.</p><div class="row">${btn("Tell us", "#/contact", { v: "neon" })}</div></div></section>`,
+  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/trust">${icon("back")}Trust center</a><h1 class="d-xl">Accessibility, <span class="hl">honestly</span></h1><p class="lead">We aim for WCAG 2.2 AA. We test what we can, we list what we haven't done yet, and we don't claim full conformance until an outside audit says so.</p>${policyMeta()}</div></section>
+  ${policyCards("What we've tested", `Checked on <span class="hl">every release</span>`, [
+    ["arrow", "Keyboard only", "Menus, dialogs, forms and tools work without a mouse."],
+    ["search", "Zoom", "Pages hold together when you zoom in."],
+    ["pause", "Reduced motion", "Motion stops when your device asks, or when you use the switch in the footer."],
+    ["phone", "Phone widths", "Every page is checked at phone width, down to 390 pixels."],
+  ])}
+  <section class="sec panel p-mist"><div class="wrap pv-two">
+    <div class="pv-box rv"><span class="ic">${icon("check")}</span><h2 class="h-s">Built in</h2>${policyList(["Sample screens are read out as one described image, not a jumble of parts.", "A switch in the footer turns motion off and remembers it.", "Every demo is labelled for what it is: sample, staged, rule-based or live.", "Forms say what's required and point to what's missing."])}</div>
+    <div class="pv-box pv-wont rv"><span class="ic">${icon("x")}</span><h2 class="h-s">Not done yet</h2>${policyList(["A full screen-reader pass, planned before launch.", "An outside audit.", "Sites we link to belong to their owners, and we can't vouch for them."], "x")}</div>
+  </div></section>
+  ${policyNext("Something doesn't work for you?", "Tell us what happened and where. A person reads it and replies [reply time set before launch].")}`,
 });
-
 
 // ---------------------------------------------------------------- resources: glossary, use cases, mystery shop, sitemap
 PAGES.glossary = (parts) => ({
@@ -1122,6 +1192,15 @@ PAGES["mystery-shop"] = () => ({
   html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/see-it-work">${icon("back")}See it work</a><span class="tag tag-progress">On request</span><h1 class="d-xl">A mystery shop, <span class="hl">done by a person</span></h1><p class="lead">With your OK, someone on our team contacts your business the way a customer would: a call, a form, a text you'd normally get. Then we tell you plainly what happened and what we'd fix first.</p><div class="row">${btn("Ask for a mystery shop", "#/contact", { v: "neon", size: "l" })}${btn("Run the lead-leak check", "#/tools/lead-leak-check", { v: "ink", size: "l" })}</div></div></section>
   <section class="sec"><div class="wrap"><div class="steps steps-3">${[["You say yes first", "We only mystery-shop a business whose owner has asked us to."], ["A person reaches out", "Not an AI. We take notes and don't record anyone."], ["You get a one-page report", "How fast you answered, what the customer heard, and the first three fixes."]].map(([t, d], i) => `<div class="step rv"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join("")}</div>
   <p class="fine" style="margin-top:14px">Amy sets the price, if any, after a first conversation.</p></div></section>
+  <section class="sec panel p-mist"><div class="wrap ms-grid">
+    <div><div class="head rv"><span class="pill" style="justify-self:start">What we test</span><h2 class="d-m">Four ways a customer <span class="hl">reaches you</span></h2></div>
+      <div class="pv-cards pv-cards-2">${[["phone", "A call in business hours", "How long it rang, who answered, and whether the caller got what they needed."], ["bolt", "A call after hours", "What the caller hears: voicemail, an AI that says it's an AI, or nothing."], ["layers", "Your website form", "How long until a reply, and whether the reply answered the question."], ["chat", "A text", "Whether anyone replies, and how fast."]].map(([ic, t, dd]) => `<article class="pv-card rv"><span class="ic">${icon(ic)}</span><h3>${esc(t)}</h3><p>${esc(dd)}</p></article>`).join("")}</div></div>
+    <figure class="ms-report rv" role="img" aria-label="Sample screen: a one-page mystery shop report"><div class="mock mkit" aria-hidden="true">${mkH("Mystery shop report", "Sample")}<b class="mk-title">Example Plumbing Co.</b>${mkR("Call, 2:10 p.m.", mkT("Answered", "ok"), "Rang five times")}${mkR("Call, 8:40 p.m.", mkT("Voicemail", "hot"), "Full mailbox")}${mkR("Website form", mkT("Next morning", "wait"), "Answered the question")}${mkR("Text", mkT("No reply", "hot"))}<b class="mk-title">Fix first</b><ul class="mk-ul"><li>Empty the voicemail box</li><li>Answer after-hours calls</li><li>Reply to texts the same day</li></ul></div><figcaption>A sample report. Yours shows what really happened.</figcaption></figure>
+  </div></section>
+  <section class="sec"><div class="wrap pv-two">
+    <div class="pv-box pv-wont rv"><span class="ic">${icon("x")}</span><h2 class="h-s">What we won't do</h2>${policyList(["Shop any business whose owner hasn't asked us to.", "Use an AI to pose as a customer.", "Record anyone.", "Leave a review, or post about what we found."], "x")}</div>
+    <div class="pv-box rv"><span class="ic">${icon("check")}</span><h2 class="h-s">What you get</h2>${policyList(["A one-page report in plain words.", "The first three fixes, in order.", "A short call to walk through it, if you want one."])}<div class="row">${btn("Ask for a mystery shop", "#/contact", { v: "neon" })}</div></div>
+  </div></section>
   ${ctaBlock()}`,
 });
 
@@ -1139,19 +1218,26 @@ PAGES.sitemap = () => {
       ${grp("Free tools", TOOLS.map((t) => [t.name, `#/tools/${t.slug}`]))}
       ${grp("Guides", GUIDES.map((g) => [g.title, `#/guides/${g.slug}`]))}
 
-    </div></section>`,
+    </div></section>
+    ${ctaBlock()}`,
   };
 };
 
 PAGES["ai-promise"] = () => ({
   title: "Our AI promise",
-  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Our AI <span class="hl">promise</span></h1><p class="lead">The rules every AI we build follows, for every client.</p></div></section>
-  <section class="sec" style="padding-top:20px"><div class="wrap"><ul class="ticks" style="max-width:760px;font-size:1.1rem">${["It says it's an AI, at the start of every call and chat.", "It says when a call is recorded.", "It never calls or texts anyone first.", "Anything it writes for your customers is a draft a person approves.", "It doesn't make up prices, promises or facts. When it's not sure, it hands off to a person.", "It tells people to call 911 in an emergency.", "We read what it says every month and fix what's wrong.", "We don't offer our AI phone line to medical, dental or therapy offices."].map((t) => `<li>${icon("check")}<span>${t}</span></li>`).join("")}</ul></div></section>${ctaBlock()}`,
-});
-
-PAGES.privacy = () => ({
-  title: "Privacy",
-  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-l">Privacy, in plain words</h1><p class="lead">This is a preview site. The plan builder and forms don't send anything anywhere. The chat assistant sends your messages to an AI model only to write a reply, and doesn't ask for personal details. A full privacy policy will be written with counsel before launch.</p></div></section>`,
+  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/trust">${icon("back")}Trust center</a><h1 class="d-xl">Our AI <span class="hl">promise</span></h1><p class="lead">The rules every AI we build follows, for every client. They're in your written plan, and you can hold us to every one.</p></div></section>
+  <section class="sec"><div class="wrap"><div class="ap-cards">${[["spark", "It says it's an AI", "At the start of every call and chat."], ["volume", "It says when a call is recorded", "Before anything else is said."], ["x", "It never calls or texts first", "It only answers people who reached out."], ["shield", "It writes drafts", "Anything for your customers waits for a person's OK."], ["check", "It doesn't make things up", "No invented prices, promises or facts. Not sure? It hands off to a person."], ["phone", "It points to 911", "In an emergency, it tells people to call 911."], ["calendar", "We check it every month", "We read what it says and fix what's wrong."], ["users", "Not for health offices", "We don't offer our AI phone line to medical, dental or therapy offices."]].map(([ic, t, dd], i) => `<article class="ap-card rv"><span class="ic">${icon(ic)}</span><small>${pad2(i + 1)}</small><h3>${esc(t)}</h3><p>${esc(dd)}</p></article>`).join("")}</div></div></section>
+  <section class="sec tr-hear-sec"><div class="wrap"><div class="tr-hear rv">
+    <div><span class="pill" style="justify-self:start">Hear it for yourself</span><h2 class="d-m" style="color:#fff">The first thing every call hears</h2><p class="lead">Your business's name goes where the example is, and you approve the words.</p><div class="row">${btn("Play the sample call", null, { v: "neon", attrs: "data-open-call" })}${btn("See the Front Desk service", "#/services/front-desk", { v: "ghost", tile: false })}</div></div>
+    <figure class="tr-line"><span class="tr-badge">${icon("phone")} Sample greeting</span><blockquote>“Thanks for calling Example Plumbing Co. I'm the after-hours AI assistant, and this call is recorded. How can I help?”</blockquote><figcaption>A sample. Not a real business or caller.</figcaption></figure>
+  </div></div></section>
+  <section class="sec panel p-mist"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">When it isn't sure</span><h2 class="d-m">A person makes <span class="hl">every promise</span></h2></div>
+    <ol class="ap-flow">${[["phone", "Someone calls", "After hours, or while you're on a job."], ["spark", "It says it's an AI", "And that the call is recorded."], ["chat", "It takes the details", "Name, what's going on, where, and a good time."], ["mail", "Your team gets a summary", "With the recording and transcript."], ["users", "A person calls back", "And makes every promise."]].map(([ic, t, dd], i) => `<li class="rv"><span class="ic">${icon(ic)}</span><small>0${i + 1}</small><b>${esc(t)}</b><span>${esc(dd)}</span></li>`).join("")}</ol></div></section>
+  <section class="sec"><div class="wrap pv-two">
+    <div class="pv-box pv-wont rv"><span class="ic">${icon("x")}</span><h2 class="h-s">Lines it won't cross</h2>${policyList(PRODUCT_DEEP["ai-phone"].wont, "x")}</div>
+    <div class="pv-box rv"><span class="ic">${icon("calendar")}</span><h2 class="h-s">How we keep it honest</h2><p>Every month we read what it said, fix wrong answers and show you what changed.</p>${mocks.care()}</div>
+  </div></section>
+  ${ctaBlock()}`,
 });
 
 PAGES["404"] = () => ({ title: "Not found", html: `<section class="panel p-grain page-hero"><div class="wrap"><h1 class="d-l">That page wandered off.</h1><p class="lead">Try the home page or ask our AI.</p><div class="row">${btn("Go home", "#/", { v: "neon" })}${btn("Search the site", null, { v: "ink", attrs: "data-open-search" })}${btn("Ask our AI", null, { v: "ink", attrs: "data-open-chat" })}</div></div></section>` });
