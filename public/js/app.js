@@ -1,6 +1,6 @@
 // Neon Neighbor: hash-routed site. Content lives in n-data.js; this file renders and wires it.
 import {
-  BRAND, FILM_URL, HERO_ART, ABOUT_OWNS, PRODUCT_MORE, CASE_HERO, CASE_STOCK, SITE_HOST, TRADE_SAMPLES, WORK_TRADES, PHOTOS, SERVICES, SERVICE_PLAN, INDUSTRIES, WORK, OUTCOMES, PROMISES, COMPARE,
+  BRAND, FILM_URL, HERO_ART, ABOUT_OWNS, PATHWAYS, STATUS_MEANING, CASE_LEDGER, PRODUCT_MORE, CASE_HERO, CASE_STOCK, SITE_HOST, TRADE_SAMPLES, WORK_TRADES, PHOTOS, SERVICES, SERVICE_PLAN, INDUSTRIES, WORK, OUTCOMES, PROMISES, COMPARE,
   HOME_FAQ, TOOLS, PROFILE_CHECKS, PLAN_STEPS, PLAN_MAP, CHAT_RULES,
   PILLARS, PRODUCTS, SIGNALS, SIGNAL_WHO, SIGNAL_BIZ, PROCESS, LEAK_CHECKS, PR_MOMENTS, PR_FACTS, SOLUTIONS, SOLUTION_NOTES, GLOSSARY,
   PROBLEMS, PILLAR_DEPTH, JOURNEY, TRUST, SEASONS, IND_FAQ, GUIDES, TRY_IT,
@@ -477,6 +477,8 @@ PAGES.home = () => ({
     <div class="wrap">${workDisclaimer}</div>
   </section>
 
+  ${pathwaysBlock()}
+
   ${litSignBlock()}
 
   ${nightStory()}
@@ -516,6 +518,8 @@ PAGES.home = () => ({
 
   ${scorecardTeaser()}
 
+  ${peopleBand()}
+
   <section class="sec panel p-ink promise" aria-labelledby="pr-h"><div class="wrap">
     <span class="pill">What you can hold us to</span>
     <h2 class="d-m" id="pr-h" style="margin-top:18px;color:#fff">Our promises, in plain words</h2>
@@ -546,6 +550,7 @@ function servicesHub(anchorPillar) {
     title: "Services", anchor: anchorPillar ? `p-${anchorPillar}` : null, mount: (root) => wireCrew(root),
     html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Five kinds of work. <span class="hl">One crew.</span></h1><p class="lead">Story and press, search and growth, websites, AI agents and follow-through: ${PRODUCTS.length} things we build, across ${SERVICES.length} services. Start with one problem, add the rest when it's working. Every piece is built with you and looked after once it's live.</p><div class="row">${btn("Build my plan", "#/start", { v: "neon", size: "l" })}${btn("See it work", "#/see-it-work", { v: "ink", size: "l" })}</div>
       <nav class="pil-index" aria-label="Jump to a kind of work">${PILLARS.map((p, i) => `<a href="#/products/${p.slug}"><span class="n">0${i + 1}</span><span class="ic">${icon(p.icon)}</span><span><small>${esc(p.verb)}</small><b>${esc(p.name)}</b></span><span class="ct">${productsOf(p.slug).length}</span></a>`).join("")}</nav></div></section>
+    ${pathwaysBlock({ title: `Start with your problem. <span class="hl">Browse the rest after.</span>`, lead: `Three ways in, each with real work to open. All ${PRODUCTS.length} things we build are below, by kind of work.`, tone: " panel p-mist" })}
     ${crewBlock()}
     ${PILLARS.map((pl, i) => `<section class="sec pil${i % 2 ? " panel p-mist" : ""}" id="p-${pl.slug}" aria-labelledby="ph-${pl.slug}"><div class="wrap">
       <div class="head-split rv"><div class="head"><span class="pill" style="justify-self:start">0${i + 1} · ${esc(pl.verb)}</span><h2 class="d-m" id="ph-${pl.slug}">${esc(pl.name)}</h2></div><p class="lead">${esc(pl.problem)}</p></div>
@@ -673,18 +678,25 @@ function industryPageBody(ind, anchor) {
 
 PAGES.work = (parts) => {
   if (parts[1]) return WRK[parts[1]] ? casePage(WRK[parts[1]]) : PAGES["404"]();
-  const filters = [["all", "All"], ...SERVICES.map((s) => [s.slug, s.name])].filter(([k]) => k === "all" || WORK.some((w) => w.tags.includes(k)));
+  const filters = [["all", "All work"], ...SERVICES.map((s) => [s.slug, s.name])].filter(([k]) => k === "all" || WORK.some((w) => w.tags.includes(k)));
   return {
     title: "Our work",
     html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Work we've built, <span class="hl">honestly labelled</span></h1><p class="lead">Websites, AI phone lines, receptionists, commercials and press plans for people we know. Some are live, some are built and waiting, some are plans. We tell you which.</p></div></section>
-    <section class="sec" style="padding-top:10px"><div class="wrap"><div class="work-filters" role="group" aria-label="Filter work">${filters.map(([k, l], i) => `<button type="button" data-f="${k}" aria-pressed="${i === 0}">${esc(l)}</button>`).join("")}</div>
-    <div class="work-grid" data-wgrid>${WORK.map((w) => `<div data-tags="${w.tags.join(" ")}">${workCard(w, "(max-width: 640px) 100vw, 33vw")}</div>`).join("")}</div>${workDisclaimer}</div></section>
+    <section class="sec" style="padding-top:10px"><div class="wrap"><div class="wf-groups">
+      <div class="wf-row"><span class="label">By problem</span><div class="work-filters" role="group" aria-label="Filter work by problem">${filters.slice(0, 1).map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="true">${esc(l)}</button>`).join("")}${PATHWAYS.map((p) => `<button type="button" data-f="path:${p.key}" aria-pressed="false">${esc(p.label)}</button>`).join("")}</div></div>
+      <div class="wf-row"><span class="label">By service</span><div class="work-filters" role="group" aria-label="Filter work by service">${filters.slice(1).map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="false">${esc(l)}</button>`).join("")}</div></div></div>
+    <p class="fine wf-count" data-wf-count aria-live="polite">Showing all ${WORK.length}.</p>
+    <div class="work-grid" data-wgrid>${WORK.map((w) => `<div data-tags="${w.tags.join(" ")}" data-paths="${PATHWAYS.filter((p) => p.work.includes(w.slug)).map((p) => p.key).join(" ")}">${workCard(w, "(max-width: 640px) 100vw, 33vw")}</div>`).join("")}</div>${workDisclaimer}</div></section>
     ${ctaBlock()}`,
     mount: (root) => {
       const btns = $$("[data-f]", root);
       btns.forEach((b) => b.addEventListener("click", () => {
         btns.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-        $$("[data-tags]", root).forEach((c) => { c.hidden = b.dataset.f !== "all" && !c.dataset.tags.split(" ").includes(b.dataset.f); });
+        const f = b.dataset.f; const [kind, key] = f.startsWith("path:") ? ["paths", f.slice(5)] : ["tags", f];
+        const cards = $$("[data-tags]", root);
+        cards.forEach((c) => { c.hidden = f !== "all" && !c.dataset[kind].split(" ").includes(key); });
+        const shown = cards.filter((c) => !c.hidden).length;
+        $("[data-wf-count]", root).textContent = f === "all" ? `Showing all ${cards.length}.` : `Showing ${shown} of ${cards.length}: ${b.textContent}.`;
       }));
     },
   };
@@ -709,6 +721,26 @@ const CASE_EXTRA = {
     <div class="cx-tiles">${[["play", "See it work", "Every demo, honestly labelled", "#/see-it-work"], ["chat", "Ask our AI", "It says it's an AI", null], ["spark", "Free tools", "No sign-up", "#/tools"], ["check", "Build my plan", "Four taps to a draft plan", "#/start"], ["phone", "Austin at 9 p.m.", "One customer, three points of view", "#/nine-pm"], ["layers", "A plain-words guide", "Nine questions before you buy an AI phone line", "#/guides/ai-phone-questions"]].map(([ic, t, dd, h]) => h ? `<a class="cx-tile rv" href="${h}"><span class="ic">${icon(ic)}</span><b>${esc(t)}</b><small>${esc(dd)}</small></a>` : `<button type="button" class="cx-tile rv" data-open-chat><span class="ic">${icon(ic)}</span><b>${esc(t)}</b><small>${esc(dd)}</small></button>`).join("")}</div></div></section>`,
 };
 
+// Proof ledger: the same seven lines on every case. Results stay "Not measured yet" without a baseline, dates and the client's OK.
+function ledgerBlock(w) {
+  const L = CASE_LEDGER[w.slug]; if (!L) return "";
+  const open = w.tel ? btn("Call the line", `tel:${w.tel}`, { v: "neon", size: "s" }) : w.link ? btn("Open it", w.link, { v: "neon", size: "s", attrs: EXT }) : "";
+  const checked = L.checked ? `Link opened and working, ${esc(L.checked)}` : w.tel ? "A phone line: call it any time to check it yourself" : "No public link to check yet";
+  const rows = [
+    ["check", "Status", `${statusTag(w.status)}<span>${esc(STATUS_MEANING[w.status] || "")}</span>`],
+    ["search", "What you can check", `<span>${esc(L.see)}</span>${open}`],
+    ["users", "Who did what", `<ul class="lg-who">${L.who.map(([n, x]) => `<li><b>${esc(n)}</b><span>${esc(x)}</span></li>`).join("")}</ul>`],
+    ["chart", "Measured result", `<span><b>Not measured yet.</b> We show a number only with a starting point, a date range and the client's OK.</span>`],
+    ["layers", "Where the facts come from", `<span>${esc(L.source)}</span>`],
+    ["calendar", "Last checked", `<span>${checked}</span>`],
+    ["shield", "What we don't claim", `<span>${esc(L.limits)}</span>`],
+  ];
+  return `<section class="sec panel p-mist ledger-sec" aria-labelledby="lg-h"><div class="wrap">
+    <div class="head-split rv"><div class="head"><span class="pill" style="justify-self:start">${icon("shield")} Proof ledger</span><h2 class="d-m" id="lg-h">What this case can show, <span class="hl">and what it can't</span></h2></div><p class="lead">The same seven lines on every case, so you can compare them fairly.</p></div>
+    <dl class="ledger rv">${rows.map(([ic, k, v]) => `<div class="lg-row"><dt><span class="ic" aria-hidden="true">${icon(ic)}</span>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>
+  </div></section>`;
+}
+
 function casePage(w) {
   const others = WORK.filter((x) => x !== w).slice(0, 5);
   const now = LIVE_WORK.filter((x) => x.work === w.slug);
@@ -721,6 +753,7 @@ function casePage(w) {
         ${w.tel ? btn("Call and test it yourself", `tel:${w.tel}`, { v: "neon" }) : ""}${w.link ? btn(w.linkLabel || "See the live site", w.link, { v: "ink", attrs: EXT }) : ""}${w.film && FILM_URL ? btn("Open the 3D film", FILM_URL, { v: "ink", attrs: EXT }) : ""}
         ${w.permission ? '<p class="fine" style="margin:6px 0 0">Shown while the client\'s OK is pending. Details may change.</p>' : ""}</aside>
     </div></section>
+    ${ledgerBlock(w)}
     ${CASE_EXTRA[w.slug]?.() || ""}
     ${now.length ? liveSection(now, { title: `What it looks like <span class="hl">right now</span>`, lead: "Open it yourself. It's the real thing, labelled honestly.", pill: now[0].status }) : ""}
     <section class="sec" style="padding-top:0"><div class="wrap head center rv"><h2 class="d-m">More work</h2></div><div class="strip" data-strip style="margin-top:32px">${others.map((x) => workCard(x)).join("")}</div></section>
@@ -781,7 +814,14 @@ PAGES.pricing = () => ({
 });
 
 // ---------------------------------------------------------------- plan builder
-const plan = { name: "", kind: null, pain: [], have: [], pace: null };
+const plan = { name: "", kind: null, pain: [], have: [], pace: null, skip: [] };
+// Pathway cards preload Build my plan with the matching answers.
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-path-plan]"); if (!b) return;
+  const p = PATHWAYS.find((x) => x.key === b.dataset.pathPlan); if (!p) return;
+  plan.pain = [...p.plan]; plan.skip = [];
+  if (location.hash === "#/start") render(); else location.hash = "#/start";
+});
 PAGES.start = () => ({
   title: "Build my plan", dark: true,
   html: `<section class="panel p-photo page-hero plan-hero"><div class="bg">${photo("meeting-notes", { decor: true, eager: true })}</div><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><span class="pill" style="justify-self:start">${icon("spark")} Free · no email needed to see it</span><h1 class="d-xl" style="color:#fff">Build my plan <span class="neon-word">in four taps</span></h1><p class="lead">Answer four quick questions and your plan builds itself as you tap. Like what you see? Send it to us. All it takes to get started is a short conversation.</p>
@@ -2629,6 +2669,35 @@ function wireContact(root) {
     sent.hidden = false;
   });
   return null;
+}
+
+// ---------------------------------------------------------------- three ways to start
+// Each card names a problem, what we'd do first, the products behind it, and real work to open. It preloads Build my plan.
+function pathwaysBlock({ title = `Three ways to start. <span class="hl">Pick your problem.</span>`, lead = "Most owners come to us with one of three problems. Start with yours. The rest can wait until it's working.", tone = "" } = {}) {
+  return `<section class="sec paths-sec${tone}" aria-labelledby="paths-h"><div class="wrap">
+    <div class="head-split rv"><div class="head"><span class="pill" style="justify-self:start">Where to start</span><h2 class="d-m" id="paths-h">${title}</h2></div><p class="lead">${esc(lead)}</p></div>
+    <div class="paths">${PATHWAYS.map((p, i) => `<article class="path rv">
+      <div class="path-top"><span class="path-n" aria-hidden="true">${pad2(i + 1)}</span><span class="ic" aria-hidden="true">${icon(p.icon)}</span></div>
+      <h3>${esc(p.label)}</h3>
+      <p class="path-q"><small>Sounds like you?</small>${esc(p.problem)}</p>
+      <div class="path-first"><p class="label">What we'd do first</p><p>${esc(p.first)}</p></div>
+      <div class="tchips">${p.products.filter((x) => PRD[x]).map((x) => `<a href="#/products/${x}">${icon(PRD[x].icon)}${esc(PRD[x].name)}</a>`).join("")}</div>
+      <div class="path-proof"><p class="label">Proof you can open</p><ul>${p.work.filter((s) => WRK[s]).map((s) => `<li><a href="#/work/${s}">${statusTag(WRK[s].status)}<span>${esc(WRK[s].title)}</span>${icon("arrow")}</a></li>`).join("")}</ul></div>
+      ${btn("Start my plan here", null, { v: "neon", cls: "path-go", attrs: `data-path-plan="${p.key}"` })}
+    </article>`).join("")}</div>
+    <p class="fine paths-more">Not sure which? <a href="#/start">Build my plan</a> asks four quick questions, or <a href="#/services">browse all ${PRODUCTS.length} things we build</a>.</p>
+  </div></section>`;
+}
+
+// Home: the two people a client works with. Same facts as the About page.
+function peopleBand() {
+  const ppl = [["A", "Amy Reilly", "Marketing and press", "Finds the story, gets it to the reporters who cover it, sets every price and reads every plan.", ABOUT_OWNS.amy],
+    ["P", "Pavan", "Websites, AI and systems", "Builds it in front of you, tests it, and keeps it running after launch.", ABOUT_OWNS.pavan]];
+  return `<section class="sec people-sec" aria-labelledby="ppl-h"><div class="wrap">
+    <div class="head-split rv"><div class="head"><span class="pill" style="justify-self:start">Who you'll work with</span><h2 class="d-m" id="ppl-h">Two people. <span class="hl">Clear jobs.</span></h2></div><p class="lead">No account managers in between. You'll know who owns each part of the work.</p></div>
+    <div class="ppl">${ppl.map(([m, n, role, line, own]) => `<article class="ppl-card rv"><span class="ppl-mono" aria-hidden="true">${m}</span><div><span class="pill">${esc(role)}</span><h3>${esc(n)}</h3><p>${esc(line)}</p><ul class="owns" aria-label="What ${esc(n.split(" ")[0])} owns">${own.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></article>`).join("")}</div>
+    <div class="row" style="margin-top:20px">${btn("More about us", "#/about", { v: "ink" })}</div>
+  </div></section>`;
 }
 
 // ---------------------------------------------------------------- home interactions

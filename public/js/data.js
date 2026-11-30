@@ -3361,3 +3361,43 @@ Object.assign(PHOTOS, {
   "rental-homes": "Brick apartment buildings with balconies and young trees",
   "tax-desk": "Tax forms, a pen and a phone calculator on a desk",
 });
+
+// ---------------------------------------------------------------- v23: buyer pathways, proof ledger, handoff sandbox
+// Three ways to start, named by the problem an owner has. Each points at real work and the products behind it.
+// `plan` preloads Build my plan with the matching answers.
+export const PATHWAYS = [
+  { key: "trust", icon: "mic", label: "Earn attention and trust", problem: "Nobody knows us, or our story never gets out.",
+    first: "We find the true story, tidy your Google profile, and make the site say plainly who you are.",
+    products: ["messaging", "press-releases", "google-profile", "media-kit"], work: ["press-record", "artist-press-plan"], plan: ["story", "found"] },
+  { key: "inquiries", icon: "globe", label: "Turn visits into inquiries", problem: "People find us, look around, and leave without asking.",
+    first: "A fast site that works on any phone, one clear way to ask, and the search basics done right.",
+    products: ["redesign", "landing-pages", "smart-forms", "local-seo"], work: ["clg-quote-site", "fridge-vending-site", "tax-office-rescue"], plan: ["site", "found"] },
+  { key: "follow", icon: "phone", label: "Answer and follow through", problem: "Calls and leads come in, then slip away.",
+    first: "Every call answered, every lead written down, and a named person who owns each callback.",
+    products: ["ai-phone", "call-capture", "ai-crm", "calendar"], work: ["holiday-lights-ai-line", "three-business-receptionist"], plan: ["calls", "leads"] },
+];
+
+// What each status means, in a sentence a client would agree with.
+export const STATUS_MEANING = {
+  "Live": "Running for real customers today.",
+  "Live pilot": "Taking real calls, and still being tuned.",
+  "Built": "Built and tested. Not switched on yet.",
+  "In progress": "Being made now.",
+  "Concept": "A plan, shared with permission. Not delivered.",
+  "Needs Amy's OK": "Waiting for Amy to confirm what can be shown.",
+};
+
+// Proof ledger: what each case can show today, who did what, and what it doesn't claim.
+// Results stay "Not measured yet" until there's a baseline, a date range and the client's OK.
+// `checked` is the date the public link was last opened and worked.
+export const CASE_LEDGER = {
+  "holiday-lights-ai-line": { see: "Call the line and hear it say it's an AI.", who: [["Pavan", "Built the line, the safety rules and the owner console"], ["The owner", "Set the safety lines, and tunes answers with us each week"]], source: "The live line and the owner's console", limits: "A pilot. One good call doesn't prove every call, so answers are tuned from real calls each week." },
+  "clg-quote-site": { see: "Open the site on your phone and start an estimate request.", who: [["Pavan", "Designed and built the site and the estimate request"]], source: "The live site", checked: "30 Nov 2026", limits: "No before-and-after count of requests yet, so we claim no lift." },
+  "fridge-vending-site": { see: "Open the site and read the story a location owner sees.", who: [["Pavan", "Designed and built the site"]], source: "The live site", checked: "30 Nov 2026", limits: "Sales depend on much more than a website. We don't credit the site with them." },
+  "three-business-receptionist": { see: "Nothing public yet. The lines wait on the owner's go-ahead.", who: [["Pavan", "Built the assistant and tested it in simulated calls"], ["The owner", "Decides when each line goes live"]], source: "Our simulated test calls", limits: "Built, not live. Simulated calls aren't real callers." },
+  "fridge-commercial": { see: "Not yet. The final cut is still being made.", who: [["The owner", "Approved the script and the shot list"], ["Our team", "Making the scenes with AI tools from real product photos"]], source: "The approved script", limits: "Unfinished work. AI-made scenes will be labelled where it matters." },
+  "artist-press-plan": { see: "A concept document, shared with the artist's permission.", who: [["Amy", "The press plan and the pitch list"], ["Pavan", "The artist site and press kit plan"]], source: "The plan itself", limits: "A plan, not a campaign. Editors decide what runs." },
+  "tax-office-rescue": { see: "Open the site: both offices' phone numbers are back in the header.", who: [["Pavan", "Traced the failed plugin update and brought the site back"]], source: "The live site", checked: "30 Nov 2026", limits: "No call counts from before and after, so we claim no lift in calls." },
+  "this-site": { see: "You're on it. Every demo here is labelled.", who: [["Pavan", "Designed and built it"], ["Amy", "Reviews the words before they're final, and sets every price"]], source: "This site", checked: "30 Nov 2026", limits: "Our own site, so it's proof of craft, not of client results." },
+  "press-record": { see: "Clippings, once Amy confirms which stories can be shown.", who: [["Amy", "Found, wrote and pitched the stories"]], source: "Amy's own records", limits: "Nothing is shown until Amy confirms it. Editors decided what ran." },
+};
