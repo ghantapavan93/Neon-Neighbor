@@ -199,7 +199,7 @@ export const SERVICES = [
     mock: "care",
     features: [
       { id: "monthly-check", title: "Monthly check-in", body: "A short call or message: what's working, what's not, what's next.", bullets: ["A real person", "Plain-language report", "Your questions answered"] },
-      { id: "fixes", title: "Fixes on us", body: "If something we built breaks, we fix it.", bullets: ["Site, forms, AI helpers", "Fast reply", "No surprise bills for our mistakes"] },
+      { id: "fixes", title: "Fixes on us", body: "If something we built breaks, we fix it, on the terms in your written plan.", bullets: ["Site, forms, AI helpers", "Fast reply", "No surprise bills for our mistakes"] },
       { id: "changes", title: "Small changes", body: "New hours, new photos, a new service. Send it, we handle it.", bullets: ["Text or email us", "Done by a person", "Shown to you before it's live"] },
       { id: "ai-tuning", title: "AI tuning", body: "We read what your AI helpers said and tighten the answers with you.", bullets: ["Real transcripts reviewed", "Wrong answers fixed", "New questions added"] },
       { id: "security", title: "Updates and backups", body: "Software updates, backups and certificate renewals, done quietly.", bullets: ["Backups kept", "Updates tested first", "Alerts if something's off"] },
@@ -773,7 +773,7 @@ export const OUTCOMES = [
 export const WAYS = [
   { title: "We sit with you", body: "First we listen. Your problems, your customers, your busy season. No pitch deck, no jargon.", icon: "users", tone: "indigo", link: ["How we work", "#/how-we-work"] },
   { title: "We build it in front of you", body: "You see the site or the AI helper working on your screen, and we change it right there until it feels like you.", icon: "layers", tone: "blue", link: ["See our work", "#/work"] },
-  { title: "We stay after launch", body: "Six months later, a year later, we're still checking in. If something we built breaks, we fix it.", icon: "heart", tone: "coral", link: ["Care after launch", "#/services/care"] },
+  { title: "We stay after launch", body: "Six months later, a year later, we're still checking in. If something we built breaks, we fix it, on the terms in your written plan.", icon: "heart", tone: "coral", link: ["Care after launch", "#/services/care"] },
 ];
 
 export const PROMISES = [
@@ -917,7 +917,7 @@ export const JOURNEY = [
   { t: "Build it with you", d: "We build the first thing on your screen, so you see every change as it happens.", you: "Approve the words, scripts and pages", us: "Build, test and explain", ai: "Speeds up drafts and checks", mock: "site" },
   { t: "Launch day", d: "It goes live when you say so. We test it with you first: calls, forms, links and alerts.", you: "Give the final yes", us: "Test everything, then switch it on", ai: "Starts answering what you approved", mock: "calls" },
   { t: "First month check", d: "We read the month with you: what came in, what got answered, what slipped.", you: "Tell us what felt off", us: "Fix it and explain what changed", ai: "Sorts and summarises the month", mock: "dash" },
-  { t: "Every month after", d: "Small changes when you need them and a plain report. If something we built breaks, we fix it.", you: "Approve anything new", us: "Check, fix and improve", ai: "Watches for broken forms, listings and lines", mock: "care" },
+  { t: "Every month after", d: "Small changes when you need them and a plain report. If something we built breaks, we fix it, on the terms in your written plan.", you: "Approve anything new", us: "Check, fix and improve", ai: "Watches for broken forms, listings and lines", mock: "care" },
   { t: "A year later", d: "We sit down again, look at the whole year, and decide what's next together.", you: "Decide what's next", us: "Show what changed over the year", ai: "Pulls the year into one page", mock: "insight" },
 ];
 
@@ -1814,3 +1814,42 @@ export const PLAN_NEXT = [
   ["phone", "A short conversation", "Amy or Pavan gets back to you to ask a few questions and hear what's going on, in plain words."],
   ["check", "We get started", "A first draft you can see, built with you. Nothing goes live and nothing is billed without your OK."],
 ];
+
+// v21: a photo panel beside every paper hero that has nothing there. Each line repeats something the page already promises.
+export const HERO_ART = {
+  "see-it-work": ["night-storefront", "play", "Every demo is labelled: sample, staged, rule-based or live"],
+  contact: ["phone-workbench", "users", "A person reads every message"],
+  pricing: ["press-desk", "check", "Amy sets every price, in writing, before work starts"],
+  about: ["austin-sunset", "home", "Austin and Central Texas"],
+  "how-we-work": ["voice-headset", "users", "People decide. AI helps."],
+  journey: ["morning-callback", "calendar", "From hello to a year later"],
+  credo: ["neon-maker", "spark", "Twelve lines we hold ourselves to"],
+  "ai-promise": ["sink-at-nine", "shield", "Every AI we build says it's an AI, first"],
+  "use-cases": ["owner-store", "briefcase", "Real problems, and what we'd build"],
+  services: ["web-devices", "layers", "Five kinds of work, one crew"],
+  products: ["web-devices", "layers", "Every product, with a sample screen"],
+  industries: ["home-dusk", "users", "Trades, shops, venues and artists"],
+  work: ["austin-night", "star", "Live, built, in progress or concept: we say which"],
+  tools: ["dash-close", "spark", "Small tools, no sign-up. The AI ones say so."],
+  "tools/review-reply": ["review-phone", "star", "It drafts the reply. You post it."],
+  "tools/story-finder": ["newspapers-table", "mic", "Finds the angle. Editors decide what runs."],
+  "tools/profile-checkup": ["maps-street", "store", "Ten checks, no sign-up"],
+  "tools/missed-call-math": ["sink-at-nine", "phone", "Your numbers, your math"],
+  "tools/press-room": ["press-desk", "mic", "Facts first, then the pitch"],
+  "tools/lead-leak-check": ["call-at-dusk", "bolt", "Where calls, forms and quotes slip away"],
+  "tools/blog-ideas": ["web-cafe", "layers", "Post ideas from your customers' own questions"],
+  "tools/agency-scorecard": ["owner-store", "check", "What to ask any agency, us included"],
+  "tools/quote-card": ["social-shoot", "star", "Real reviews only, with the customer's OK"],
+  guides: ["web-cafe", "layers", "Short guides, free to keep"],
+  "guides/ai-phone-questions": ["voice-headset", "phone", "Questions to ask before any AI answers your phone"],
+  "guides/google-profile-afternoon": ["maps-street", "store", "One afternoon, one profile, done right"],
+  "guides/pitch-local-news": ["interview", "mic", "How to pitch a story editors can use"],
+  "guides/asking-for-reviews": ["review-phone", "star", "Ask every customer, not just the happy ones"],
+  "guides/plug-lead-leaks": ["call-at-dusk", "bolt", "Find where calls slip away"],
+  glossary: ["web-cafe", "layers", "Tech words, in plain English"],
+  sitemap: ["austin-sunset", "globe", "Every page, in one place"],
+  "mystery-shop": ["front-counter", "phone", "With your OK, we contact you like a customer would"],
+  privacy: ["web-devices", "shield", "What this site does with what you type"],
+  terms: ["crm-tablet", "layers", "Every project starts with a written agreement"],
+  accessibility: ["web-cafe", "users", "Tested with a keyboard, zoom and reduced motion"],
+};

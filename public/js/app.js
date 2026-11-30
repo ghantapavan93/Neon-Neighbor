@@ -1,6 +1,6 @@
 // Neon Neighbor: hash-routed site. Content lives in n-data.js; this file renders and wires it.
 import {
-  BRAND, FILM_URL, PHOTOS, SERVICES, SERVICE_PLAN, INDUSTRIES, WORK, OUTCOMES, WAYS, PROMISES, COMPARE,
+  BRAND, FILM_URL, HERO_ART, PHOTOS, SERVICES, SERVICE_PLAN, INDUSTRIES, WORK, OUTCOMES, WAYS, PROMISES, COMPARE,
   HOME_FAQ, TOOLS, PROFILE_CHECKS, PLAN_STEPS, PLAN_MAP, CHAT_RULES,
   PILLARS, PRODUCTS, SIGNALS, SIGNAL_WHO, SIGNAL_BIZ, PROCESS, LEAK_CHECKS, PR_MOMENTS, PR_FACTS, SOLUTIONS, SOLUTION_NOTES, GLOSSARY,
   PROBLEMS, PILLAR_DEPTH, JOURNEY, TRUST, SEASONS, IND_FAQ, GUIDES, TRY_IT,
@@ -83,6 +83,8 @@ const ICONS = {
   chart: "M4 20V11M10 20V5M16 20v-8M21 20H3",
   mail: "M3.5 6h17v12h-17zM4 7l8 6 8-6",
 };
+// A name at the end of a sentence: "Example Plumbing Co." + "." must not print two periods.
+const endName = (n) => String(n).replace(/\.$/, "");
 const icon = (name, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name] || ICONS.spark}"/></svg>`;
 const photo = (name, { sizes = "100vw", decor = false, eager = false } = {}) =>
   `<img src="img/${name}-1600.webp" srcset="img/${name}-800.webp 800w, img/${name}-1600.webp 1600w" sizes="${sizes}" alt="${decor ? "" : esc(PHOTOS[name] || "")}" loading="${eager ? "eager" : "lazy"}" decoding="async">${AI_PHOTOS.includes(name) ? '<span class="ai-img">AI image</span>' : ""}`;
@@ -134,14 +136,14 @@ Object.assign(mocks, {
   post: (name = "Example Plumbing Co.") => mk("m-post", `<div class="mk-who"><span class="av">${esc(name[0] || "E")}</span><span><b>${esc(name)}</b><small>Draft · waiting for your OK</small></span></div><div class="mk-img"></div><div class="m-lines"><i></i><i></i></div><div class="mk-acts"><span class="mk-b">Approve</span><span class="mk-b soft">Edit</span></div>`),
   profile: (name = "Example Plumbing Co.") => mk("m-profile", `<div class="mk-img"></div><b class="mk-title">${esc(name)}</b><span class="mk-sub"><span class="open">Open</span> · Closes 6 p.m. · Plumber</span><span class="stars"><small>Your real reviews show here</small></span><div class="mk-acts">${["Call", "Directions", "Website"].map((t) => `<span class="mk-b soft">${t}</span>`).join("")}</div>`),
   serp: (name = "Example Plumbing Co.") => mk("m-serp", `<div class="m-q">${icon("search")} water heater repair round rock</div><div class="res hit"><small>${esc(name.toLowerCase().replace(/[^a-z]+/g, ""))}.com › round-rock</small><b>Water heater repair in Round Rock</b><span class="m-lines"><i></i></span></div><div class="res"><small>example.com</small><b>Water heaters: what to know</b><span class="m-lines"><i></i></span></div>${mkF("Sample results. Rankings can't be promised.")}`),
-  review: (name = "Example Plumbing Co.") => mk("m-review", `${mkH("Review ask", "Email")}<b class="mk-title">How did we do?</b><p class="mk-p">Thanks for choosing ${esc(name)}. Would you share a quick review? It helps neighbors find us.</p><span class="mk-b">Leave a review</span>${mkF("Sent by your team to every customer, not just the happy ones.")}`),
+  review: (name = "Example Plumbing Co.") => mk("m-review", `${mkH("Review ask", "Email")}<b class="mk-title">How did we do?</b><p class="mk-p">Thanks for choosing ${esc(endName(name))}. Would you share a quick review? It helps neighbors find us.</p><span class="mk-b">Leave a review</span>${mkF("Sent by your team to every customer, not just the happy ones.")}`),
   blog: () => mk("m-blog", `${mkH("Blog post", "Draft")}<b class="mk-title">How long should a water heater last?</b><div class="m-lines"><i></i><i></i><i></i></div><div class="mk-acts">${mkT("From a real job", "ok")}${mkT("Your photos")}${mkT("Waiting for your OK", "wait")}</div>`),
   ad: (name = "Example Plumbing Co.") => mk("m-ad", `<small class="spon">Sponsored · sample</small><b class="mk-title">${esc(name)}: Same-week water heater repair</b><p class="mk-p">Licensed local plumbers. Upfront quotes after a quick look.</p><div class="mk-acts">${mkT("Water heaters")}${mkT("Leaks")}${mkT("Drains")}</div>${mkR("Daily spend", mkT("You set it", "wait"))}`),
   form: () => mk("m-form", `${mkH("Quote request")}<label>What's going on?<span class="fld">Water heater leaking at the base</span></label><label>Photos<span class="thumbs"><i></i><i></i><i class="add">+</i></span></label><label>Address<span class="fld">Oak Street, Round Rock</span></label><span class="mk-b">Send to the team</span>${mkF("Goes straight to your phone and your CRM.")}`),
   gallery: () => mk("m-gallery", `${mkH("Project gallery")}<div class="g-grid"><i class="p1"><span>Covered patio</span></i><i class="p2"><span>Night lighting</span></i><i class="p3"><span>Shop build-out</span></i><i class="p4"><span>${icon("play")}</span></i></div>`),
   audit: () => mk("m-audit", `${mkH("Site check")}${mkR("Menu on phones", mkT("Broken", "hot"))}${mkR("Phone number", mkT("Hidden", "hot"))}${mkR("Contact form", mkT("Broken", "hot"))}${mkR("Domain and email", mkT("OK", "ok"))}${mkF("Example report. Not a real client.")}`),
   route: () => mk("m-route", `<div class="rt-in">${icon("phone")} Incoming call</div><div class="rt-lines">${[["Patio question", "Patio team"], ["Vending question", "Vending owner"], ["Lights question", "Lights crew"]].map(([a, b]) => `<div class="rt"><span>${a}</span>${icon("arrow")}<b>${b}</b></div>`).join("")}</div>${mkF("Each business has its own facts and its own person.")}`, true),
-  sms: (name = "Example Plumbing Co.") => mk("m-sms", `${mkH("Text messages", name)}<span class="bub me">Do you have anything open Saturday?</span><span class="bub ai">Hi, I'm the AI assistant for ${esc(name)}. The team has Saturday morning callbacks. Want one?</span><span class="bub me">Yes please</span><span class="bub ai">Done. A person will call you to confirm.</span>${mkF("Replies only to people who texted first. Reply STOP to opt out.")}`),
+  sms: (name = "Example Plumbing Co.") => mk("m-sms", `${mkH("Text messages", name)}<span class="bub me">Do you have anything open Saturday?</span><span class="bub ai">Hi, I'm the AI assistant for ${esc(endName(name))}. The team has Saturday morning callbacks. Want one?</span><span class="bub me">Yes please</span><span class="bub ai">Done. A person will call you to confirm.</span>${mkF("Replies only to people who texted first. Reply STOP to opt out.")}`),
   email: () => mk("m-email", `${mkH("Inbox")}${mkR("Quote request: water heater", mkT("Lead", "ok"), "From a customer")}${mkR("Do you work weekends?", mkT("Question"), "From a customer")}${mkR("Cheap SEO services!!!", mkT("Spam", "hot"))}<div class="mk-draft"><b>Draft reply</b><div class="m-lines"><i></i><i></i></div><span class="mk-b">A person sends</span></div>`),
   notes: () => mk("m-notes", `${mkH("Site visit notes")}${mkR("Everyone agreed to recording", mkT("Yes", "ok"))}<b class="mk-title">Summary</b><ul class="mk-ul"><li>Wants a covered patio, about 20 by 15</li><li>Prefers stone over wood</li><li>Decision by end of month</li></ul><b class="mk-title">To-do</b><ul class="mk-ul todo"><li>Send two design options</li><li>Call back Friday</li></ul>`),
   calls: () => mk("m-calls", `${mkH("Call log")}${mkR("9:04 p.m.", mkT("Callback 8 a.m.", "wait"), "Google profile")}${mkR("11:20 a.m.", mkT("Booked", "ok"), "Yard sign")}${mkR("2:45 p.m.", mkT("Quote sent", "ok"), "Website")}${mkR("4:10 p.m.", mkT("Spam", "hot"), "Unknown")}${mkF("Sample log. Callers hear when a call is recorded.")}`),
@@ -152,9 +154,9 @@ Object.assign(mocks, {
   // Generic callers (mockAny) pass a business name here, so anything that isn't a list of rows gets the default.
   notify: (rows) => mk("m-notify", (Array.isArray(rows) ? rows : NOTIFY_DEFAULT).map(([k, t, l]) => `<div class="nt${k ? ` ${k}` : ""}"><b>${esc(t)}</b><span>${esc(l)}</span></div>`).join(""), true),
   dash: () => mk("m-dash", `${mkH("This month", "Sample numbers")}<div class="tiles"><div><b>42</b><small>Calls answered</small></div><div><b>39</b><small>Called back</small></div><div><b>17</b><small>Booked</small></div></div><div class="bars">${[38, 62, 45, 80, 56, 70, 90].map((h) => `<i style="height:${h}%"></i>`).join("")}</div>${mkF("Example screen. Not a real client.")}`),
-  insight: () => mk("m-insight", `${mkH("What callers ask most", "Sample")}${[["Do you work weekends?", 34], ["How soon can you come?", 26], ["Do you cover my area?", 18], ["Are you licensed?", 11]].map(([q, n]) => `<div class="iq"><span>${q}</span><i style="--w:${n * 2.4}%"></i><b>${n}%</b></div>`).join("")}`),
+  insight: () => mk("m-insight", `${mkH("What callers ask most", "Sample")}${[["Do you work weekends?", 34], ["How soon can you come?", 26], ["Do you cover my area?", 18], ["Are you licensed?", 11]].map(([q, n]) => `<div class="iq"><span>${q}</span><i style="--w:${n * 2.4}%"></i></div>`).join("")}`),
   flow: () => mk("m-flow", `${mkH("Automation", "Logged")}${[["check", "New quote form"], ["users", "Customer record updated"], ["layers", "Ticket opened"], ["bolt", "On-call tech alerted"]].map(([ic, t], i) => `<div class="fl"><span class="ic">${icon(ic)}</span><span>${t}</span>${i < 3 ? "" : mkT("Done", "ok")}</div>`).join("")}`),
-  voice: (name = "Example Plumbing Co.") => mk("m-voice", `${mkH("Website voice assistant", "Sample")}<div class="vz"><span class="mic">${icon("mic")}</span><span class="wave">${"<i></i>".repeat(11)}</span></div><p class="vq">"Hi, I'm an AI assistant for ${esc(name)}. What can I help with?"</p><span class="mk-b soft">Prefer to type?</span>`, true),
+  voice: (name = "Example Plumbing Co.") => mk("m-voice", `${mkH("Website voice assistant", "Sample")}<div class="vz"><span class="mic">${icon("mic")}</span><span class="wave">${"<i></i>".repeat(11)}</span></div><p class="vq">"Hi, I'm an AI assistant for ${esc(endName(name))}. What can I help with?"</p><span class="mk-b soft">Prefer to type?</span>`, true),
   drip: () => mk("m-drip", `${mkH("Welcome series", "Opt-in only")}${mkR("Day 0 · Welcome", mkT("Approved", "ok"), "Thanks, and what happens next")}${mkR("Day 3 · Tips", mkT("Approved", "ok"), "Three things to know about your system")}${mkR("Day 30 · Check-in", mkT("Draft", "wait"), "A seasonal reminder")}${mkF("Only to people who signed up. Unsubscribe in every email.")}`),
 });
 // mockFor keeps the old meaning of "call" (the recorded-call card); mockAny renders any mock by key.
@@ -518,8 +520,7 @@ function productPage(p) {
   const more = productsOf(p.pillar).filter((x) => x !== p);
   return {
     title: p.name,
-    html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/products/${pl.slug}">${icon("back")}${esc(pl.name)}</a><div class="row"><span class="tag">${icon(pl.icon)} ${esc(pl.verb)}</span>${proof ? statusTag(proof.status) : ""}</div><h1 class="d-xl">${esc(p.name)}</h1><hr class="rule"><p class="lead" style="font-size:clamp(1.2rem,1.6vw,1.5rem);color:var(--ink)">${esc(p.line)}</p><p class="prob">${icon("x")}<span><b>The problem:</b> ${esc(p.problem)}</span></p><div class="row">${btn("Build my plan", "#/start", { v: "neon", size: "l" })}${tryButton(p)}${btn("Ask our AI about this", null, { v: "ink", size: "l", attrs: "data-open-chat" })}</div></div></section>
-    <div class="show-panel sp-photo rv" ${mockLabel(p.mock)}>${PRODUCT_PHOTO[p.slug] ? `<span class="ph-bg" aria-hidden="true">${photo(PRODUCT_PHOTO[p.slug], { sizes: "100vw", decor: true })}</span>` : ""}<span class="dotgrid"></span>${mockAny(p.mock)}<span class="sp-cap" aria-hidden="true">${icon("play")}Sample screen · ${esc(p.name)}</span></div>
+    html: `<section class="panel p-grain page-hero ph-hero"><div class="wrap ph-split"><div class="ph-copy"><a class="crumb" href="#/products/${pl.slug}">${icon("back")}${esc(pl.name)}</a><div class="row"><span class="tag">${icon(pl.icon)} ${esc(pl.verb)}</span>${proof ? statusTag(proof.status) : ""}</div><h1 class="d-xl">${esc(p.name)}</h1><hr class="rule"><p class="lead" style="font-size:clamp(1.2rem,1.6vw,1.5rem);color:var(--ink)">${esc(p.line)}</p><p class="prob">${icon("x")}<span><b>The problem:</b> ${esc(p.problem)}</span></p><div class="row">${btn("Build my plan", "#/start", { v: "neon", size: "l" })}${tryButton(p)}${btn("Ask our AI about this", null, { v: "ink", size: "l", attrs: "data-open-chat" })}</div></div><div class="show-panel sp-photo ph-show" ${mockLabel(p.mock)}>${PRODUCT_PHOTO[p.slug] ? `<span class="ph-bg" aria-hidden="true">${photo(PRODUCT_PHOTO[p.slug], { sizes: "100vw", decor: true })}</span>` : ""}<span class="dotgrid"></span>${mockAny(p.mock)}<span class="sp-cap" aria-hidden="true">${icon("play")}Sample screen · ${esc(p.name)}</span></div></div></section>
     <section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">How it works</span><h2 class="d-m">Three steps, in plain words</h2></div>
       <div class="steps steps-3">${(PRODUCT_DEEP[p.slug]?.steps || p.how.map((t) => [t, ""])).map(([t, dd], i) => `<div class="step step-big rv"><span class="n">0${i + 1}</span><h3>${esc(t)}</h3>${dd ? `<p>${esc(dd)}</p>` : ""}</div>`).join("")}</div></div></section>
     <section class="sec panel p-ink"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Who does what</span><h2 class="d-m" style="color:#fff">People decide. AI helps.</h2></div>
@@ -550,8 +551,7 @@ function servicePage(s, anchor) {
   const media = [...(SERVICE_MEDIA[s.slug] || []), "plumber-water-heater", "electrician-panel", "salon-stylist", "roofer-drill", "musician-stage", "hvac-thermostat"];
   return {
     title: s.name, anchor: anchor ? `f-${anchor}` : null,
-    html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/services">${icon("back")}All services</a><div class="row">${statusTag(s.status)}</div><h1 class="d-xl">${h1Lines(s.h1)}</h1><hr class="rule"><p class="lead">${esc(s.lead)}</p><div class="row">${btn("Build my plan", "#/start", { v: "neon", size: "l" })}${btn("Ask our AI about " + s.name, null, { v: "ink", size: "l", attrs: "data-open-chat" })}</div></div></section>
-    <div class="show-panel rv" ${mockLabel(s.mock)}><span class="dotgrid"></span>${s.mock === "call" ? mocks.call() : mockFor(s.mock)}</div>
+    html: `<section class="panel p-grain page-hero ph-hero"><div class="wrap ph-split"><div class="ph-copy"><a class="crumb" href="#/services">${icon("back")}All services</a><div class="row">${statusTag(s.status)}</div><h1 class="d-xl">${h1Lines(s.h1)}</h1><hr class="rule"><p class="lead">${esc(s.lead)}</p><div class="row">${btn("Build my plan", "#/start", { v: "neon", size: "l" })}${btn("Ask our AI about " + s.name, null, { v: "ink", size: "l", attrs: "data-open-chat" })}</div></div><div class="show-panel ph-show" ${mockLabel(s.mock)}><span class="dotgrid"></span>${s.mock === "call" ? mocks.call() : mockFor(s.mock)}</div></div></section>
     <section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">What's included</span><h2 class="d-m">Everything in ${esc(s.name)}</h2></div>
       <div class="splits">${s.features.map((f, i) => `<div class="split${i % 2 ? " flip" : ""} rv" id="f-${f.id}"><div><span class="kick"><span class="ic">${icon(s.icon)}</span>0${i + 1}</span><h2 class="h-s">${esc(f.title)}</h2><p class="lead">${esc(f.body)}</p></div>
         <div class="split-media">${photo(media[i % media.length], { sizes: "(max-width: 860px) 100vw, 50vw", decor: true })}<div class="glass-card" style="color:#fff;width:min(360px,100%)"><p class="label" style="color:var(--on-ink-mute)">${esc(f.title)}</p><ul class="ticks" style="margin:0">${f.bullets.map((b) => `<li>${icon("check")}<span>${esc(b)}</span></li>`).join("")}</ul></div></div></div>`).join("")}</div></div></section>
@@ -624,7 +624,7 @@ function casePage(w) {
       <div class="rv"><h2>The problem</h2><p>${esc(w.problem)}</p><h2>What we built</h2><ul class="ticks">${w.built.map((b) => `<li>${icon("check")}<span>${esc(b)}</span></li>`).join("")}</ul><h2>What's next</h2><p>${esc(w.next)}</p></div>
       <aside class="case-box rv"><p class="label">Status</p><div>${statusTag(w.status)}</div>${w.permission ? `<p class="label" style="margin-top:8px">Permission</p><div><span class="tag tag-concept">${esc(w.permission)}</span></div>` : ""}<p class="label" style="margin-top:8px">Services</p><div class="row">${w.tags.map((t) => `<a class="tag" href="#/services/${t}" style="text-decoration:none">${esc(SVC[t].name)}</a>`).join("")}</div>
         ${w.tel ? btn("Call and test it yourself", `tel:${w.tel}`, { v: "neon" }) : ""}${w.link ? btn(w.linkLabel || "See the live site", w.link, { v: "ink", attrs: EXT }) : ""}${w.film && FILM_URL ? btn("Open the 3D film", FILM_URL, { v: "ink", attrs: EXT }) : ""}
-        <p class="fine" style="margin:6px 0 0">The client signs off on this page before the site goes public.</p></aside>
+        ${w.permission ? '<p class="fine" style="margin:6px 0 0">Shown while the client\'s OK is pending. Details may change.</p>' : ""}</aside>
     </div></section>
     <section class="sec" style="padding-top:0"><div class="wrap head center rv"><h2 class="d-m">More work</h2></div><div class="strip" data-strip style="margin-top:32px">${others.map((x) => workCard(x)).join("")}</div></section>
     ${ctaBlock()}`,
@@ -675,7 +675,7 @@ PAGES.pricing = () => ({
   title: "Pricing",
   html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Priced for <span class="hl">your problem</span>, not a package</h1><p class="lead">We don't post prices, because a one-truck plumber and a three-location venue need different things. After a first conversation, Amy sets the price and puts it in writing before any work starts.</p><div class="row">${btn("Build my plan", "#/start", { v: "neon", size: "l" })}${btn("Ask our AI", null, { v: "ink", size: "l", attrs: "data-open-chat" })}</div></div></section>
   <section class="sec"><div class="wrap"><div class="head rv"><h2 class="d-m">What shapes your price</h2></div><div class="steps">${[["Which services", "Start with one. Add more when it's working."], ["How big", "Pages, locations, phone lines, how many calls."], ["How hands-on", "Done for you, built together, or taught to you."], ["How long", "One-time builds, or month-to-month care."]].map(([t, d], i) => `<div class="step rv"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join("")}</div></div></section>
-  <section class="sec panel p-mist"><div class="wrap callbox"><div class="rv"><span class="pill">Always included</span><h2 class="d-m" style="margin:16px 0">Every plan, every price</h2><ul class="ticks">${["A sit-down before anything is sold", "A written plan with the price on it", "You approve every word and post", "Every AI says it's an AI", "You own your website and domain", "If something we built breaks, we fix it"].map((t) => `<li>${icon("check")}<span>${t}</span></li>`).join("")}</ul></div><div class="rv" style="display:grid;place-items:center">${mocks.care()}</div></div></section>
+  <section class="sec panel p-mist"><div class="wrap callbox"><div class="rv"><span class="pill">Always included</span><h2 class="d-m" style="margin:16px 0">Every plan, every price</h2><ul class="ticks">${["A sit-down before anything is sold", "A written plan with the price on it", "You approve every word and post", "Every AI says it's an AI", "You own your website and domain", "If something we built breaks, we fix it, on the terms in your written plan"].map((t) => `<li>${icon("check")}<span>${t}</span></li>`).join("")}</ul></div><div class="rv" style="display:grid;place-items:center">${mocks.care()}</div></div></section>
   ${faqBlock([["Why no prices on the site?", "Because we'd be guessing. We'd rather understand the problem and give you one honest number in writing."], ["Do you lock me into a contract?", "We'll agree the terms in writing before we start. Care after launch runs month to month."], ["Is the first conversation free?", "Yes. If we can't help, we'll tell you who can."]])}
   ${ctaBlock()}`,
 });
@@ -1008,7 +1008,7 @@ PAGES["see-it-work"] = () => {
   ];
   return {
     title: "See it work",
-    html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">See it work <span class="hl">before you buy anything</span></h1><p class="lead">Call a live AI phone line, open two live websites, follow a customer through everything we build, or build a draft plan. Every demo says exactly what it is.</p>
+    html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">See it work <span class="hl">before you buy anything</span></h1><p class="lead">Call a live AI phone line, open three live websites, follow a customer through everything we build, or build a draft plan. Every demo says exactly what it is.</p>
       <ul class="truth">${[["Interactive example", "Works on this page with sample data."], ["Staged sample", "Scripted. Not a real call or customer."], ["Rule-based", "Simple rules, no AI pretending."], ["Working demo", "Uses AI when our live assistant is on, and says so when it's off."], ["Client work", "Real, shown only with permission."]].map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join("")}</ul></div></section>
     ${liveSection(LIVE_WORK, { title: `Real work you can try <span class="hl">right now</span>`, lead: "A live AI phone line you can call and test yourself, and three live websites we built or brought back. Open them and look around." })}
     ${signalBlock()}
@@ -2157,7 +2157,7 @@ lit.goal ??= "calls";
 // "Austin at 9 p.m.": one fictional customer, three points of view. #/nine-pm/lab jumps to the call lab.
 PAGES["nine-pm"] = (parts) => ({
   title: "Austin at 9 p.m.", dark: true, anchor: parts[1] === "lab" ? "call-lab" : null,
-  html: `<section class="panel p-photo page-hero np-hero"><div class="bg">${photo("night-storefront", { decor: true, eager: true })}</div><div class="wrap"><a class="crumb" href="#/see-it-work">${icon("back")}See it work</a><span class="pill" style="justify-self:start">${icon("play")} Fictional scenario</span><h1 class="d-xl" style="color:#fff">Austin at <span class="neon">9 p.m.</span></h1><p class="lead">One customer. One problem. One connected business. Follow the same night from three points of view.</p><div class="row">${btn("Hear the sample call", null, { v: "neon", attrs: 'data-open-call="plumbing"' })}${btn("Watch the 3D film", FILM_URL, { v: "ink", attrs: EXT })}</div></div></section>
+  html: `<section class="panel p-photo page-hero np-hero"><div class="bg">${photo("night-storefront", { decor: true, eager: true })}</div><div class="wrap"><a class="crumb" href="#/see-it-work">${icon("back")}See it work</a><span class="pill" style="justify-self:start">${icon("play")} Fictional scenario</span><h1 class="d-xl" style="color:#fff">Austin at <span class="neon">9 p.m.</span></h1><p class="lead">One customer. One problem. One connected business. Follow the same night from three points of view.</p><div class="row">${btn("Hear the sample call", null, { v: "neon", attrs: 'data-open-call="plumbing"' })}${FILM_URL ? btn("Watch the 3D film", FILM_URL, { v: "ink", attrs: EXT }) : ""}</div></div></section>
   <section class="sec np"><div class="wrap">
     <div class="head rv"><span class="pill" style="justify-self:start">Choose a point of view</span><h2 class="d-m">Same night, <span class="hl">three stories</span></h2><p class="lead">Switch views to see what the homeowner feels, what the owner sees, and what we built to make each step work.</p></div>
     <div class="np-views" role="group" aria-label="Point of view">${NINE_PM.views.map(([k, l, ic], i) => `<button type="button" data-np-view="${k}" aria-pressed="${i === 0}">${icon(ic)}${esc(l)}</button>`).join("")}</div>
@@ -2418,20 +2418,25 @@ function renderShell() {
     <div class="f-cols f-cols-5" aria-label="Everything we build">
       ${PILLARS.map((pl) => `<div class="f-col"><h4><a href="#/products/${pl.slug}">${esc(pl.name)}</a></h4>${list(productsOf(pl.slug).map((p) => [p.name, `#/products/${p.slug}`]))}</div>`).join("")}
     </div>
-    <div class="f-cols f-cols-5 f-row2">
+    <div class="f-cols f-cols-6 f-row2">
       <div class="f-col"><h4>Services</h4>${svcCol}${toggle(SERVICES.reduce((n, s) => n + s.features.length, 0))}</div>
       <div class="f-col"><h4>Who we help</h4>${list(INDUSTRIES.map((i) => [i.name, `#/industries/${i.slug}`]), 8)}${toggle(INDUSTRIES.length)}</div>
       <div class="f-col"><h4>Free AI tools</h4>${list([...TOOLS.map((t) => [t.name, `#/tools/${t.slug}`]), ["Build my plan", "#/start"], ["See it work", "#/see-it-work"]])}</div>
       <div class="f-col"><h4>Our work</h4>${list(WORK.map((w) => [w.title, `#/work/${w.slug}`]), 5)}${toggle(WORK.length)}</div>
-      <div class="f-col"><h4>Company</h4>${list([["About us", "#/about"], ["How we work", "#/how-we-work"], ["Words we work by", "#/credo"], ["Your first year", "#/journey"], ["Pricing", "#/pricing"], ["Contact", "#/contact"], ["Trust center", "#/trust"], ["Our AI promise", "#/ai-promise"], ["Privacy", "#/privacy"], ["Terms", "#/terms"], ["Accessibility", "#/accessibility"], ...(FILM_URL ? [["Austin at 9 p.m. in 3D", FILM_URL, true]] : [])])}</div>
-    </div>
-    <div class="f-cols f-cols-5 f-row2">
-      ${["property-management", "vending-retail", "professional-offices"].map((k) => `<div class="f-col"><h4><a href="#/industries/${k}">${esc(IND[k].name)}</a></h4>${list(SOLUTIONS[k].map(([n], i) => [n, `#/industries/${k}/s-${i}`]))}</div>`).join("")}
       <div class="f-col"><h4>Resources</h4>${list([["Questions and answers", "#/faq"], ["Guides", "#/guides"], ["Use cases", "#/use-cases"], ["Plain-words glossary", "#/glossary"], ["Lead-leak check", "#/tools/lead-leak-check"], ["Mystery shop", "#/mystery-shop"], ["See it work", "#/see-it-work"], ["Our AI promise", "#/ai-promise"], ["Sitemap", "#/sitemap"]])}</div>
-      <div class="f-col"><h4><a href="#/glossary">Plain-words glossary</a></h4>${list(GLOSSARY.map((g) => [g.term, `#/glossary/${g.slug}`]), 8)}${toggle(GLOSSARY.length)}</div>
+      <div class="f-col"><h4>Company</h4>${list([["About us", "#/about"], ["How we work", "#/how-we-work"], ["Words we work by", "#/credo"], ["Your first year", "#/journey"], ["Pricing", "#/pricing"], ["Contact", "#/contact"], ["Trust center", "#/trust"], ["Our AI promise", "#/ai-promise"], ["Privacy", "#/privacy"], ["Terms", "#/terms"], ["Accessibility", "#/accessibility"], ...(FILM_URL ? [["Austin at 9 p.m. in 3D", FILM_URL, true]] : [])])}</div>
     </div>
     <div class="f-base"><span>© 2026 ${esc(BRAND.name)} · ${esc(BRAND.city)}</span><span>${esc(BRAND.note)}</span><button type="button" class="f-srch" data-open-search>${icon("search")}Search the site<kbd aria-hidden="true">/</kbd></button><button type="button" id="motionToggle" aria-pressed="${motionOff()}">${motionOff() ? "Allow motion" : "Reduce motion"}</button></div>
   </div>`;
+  // Phones: each footer column folds behind its heading, so the footer doesn't bury the page.
+  $$(".f-col", $("#footer")).forEach((col) => {
+    const h = col.querySelector("h4"); if (!h) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "f-acc"; b.setAttribute("aria-expanded", "false");
+    b.innerHTML = `<span class="sr">${esc(h.textContent)}: show or hide links</span>${icon("chevron")}`;
+    b.addEventListener("click", () => b.setAttribute("aria-expanded", String(col.classList.toggle("open"))));
+    h.append(b);
+  });
   $$("[data-ftoggle]", $("#footer")).forEach((b) => b.addEventListener("click", () => {
     // Each footer column has at most one collapsible group, so the toggle owns every .f-more in its column.
     const open = b.getAttribute("aria-expanded") !== "true";
@@ -2600,6 +2605,7 @@ function render(opts = {}) {
   $$("[data-menu]").forEach((b) => b.toggleAttribute("data-here", b.dataset.menu === top));
   $$("[data-nav]").forEach((a) => (a.dataset.nav === p[0] ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   cleanup = page.mount?.(main) || null;
+  heroArt(main, p); fillRows(main);
   $$("[data-cta-form]", main).forEach((f) => f.addEventListener("submit", (e) => { e.preventDefault(); plan.name = new FormData(f).get("b")?.toString().trim() || plan.name; location.hash = "#/start"; }));
   initReveals(main);
   const target = page.anchor && document.getElementById(page.anchor);
@@ -2614,6 +2620,52 @@ function render(opts = {}) {
   main.dataset.route = location.hash || "#/";
   window.__chrome?.();
 }
+
+// Paper heroes with nothing beside the headline get a photo panel and one true line from HERO_ART.
+function heroArt(main, parts) {
+  const hero = main.querySelector(":scope > .page-hero.p-grain");
+  const wrap = hero?.querySelector(":scope > .wrap");
+  if (!wrap || wrap.classList.contains("ph-split")) return;
+  // Own keys only: a route like #/constructor must not find Object.prototype.constructor.
+  const own = (k) => (Object.hasOwn(HERO_ART, k) ? HERO_ART[k] : null);
+  const art = own(parts.filter(Boolean).join("/")) || own(parts[0]);
+  if (!art) return;
+  const [name, ic, line] = art;
+  const copy = document.createElement("div");
+  copy.className = "ph-copy";
+  copy.append(...wrap.childNodes);
+  wrap.append(copy);
+  wrap.classList.add("ph-split"); hero.classList.add("ph-hero");
+  wrap.insertAdjacentHTML("beforeend", `<figure class="ph-art">${photo(name, { sizes: "(max-width: 1099px) 100vw, 44vw", decor: true, eager: true })}<figcaption><span class="ic">${icon(ic)}</span><span>${esc(line)}</span></figcaption></figure>`);
+}
+
+// No card grid ends in a hole: when the last row is short, its last card stretches across the gap.
+// Only even grids of alike cards are touched; grids that place their own spans are left alone.
+const FILL_SKIP = ".mock, .rec, .f-cols, .ph-split, form, [aria-hidden='true']";
+function fillRows(root = $("#main")) {
+  if (!root) return;
+  $$(".rf-fill", root).forEach((el) => { el.classList.remove("rf-fill"); el.style.removeProperty("grid-column"); });
+  for (const g of root.querySelectorAll("div, ul, ol")) {
+    if (g.children.length < 3 || g.closest(FILL_SKIP)) continue;
+    const cs = getComputedStyle(g);
+    if (cs.display !== "grid") continue;
+    const tracks = cs.gridTemplateColumns.split(" ").filter(Boolean).map((x) => Math.round(parseFloat(x)));
+    if (tracks.length < 2 || Math.max(...tracks) - Math.min(...tracks) > 2) continue;
+    const kids = [...g.children].filter((k) => !k.hidden && k.offsetParent !== null);
+    const first = kids[0];
+    if (!first || !kids.every((k) => k.tagName === first.tagName && k.classList[0] === first.classList[0])) continue;
+    if (kids.some((k) => getComputedStyle(k).gridColumnEnd !== "auto")) continue;
+    const rem = kids.length % tracks.length;
+    if (!rem) continue;
+    const last = kids[kids.length - 1];
+    last.classList.add("rf-fill");
+    last.style.gridColumn = `span ${tracks.length - rem + 1}`;
+  }
+}
+let fillTimer = 0;
+const refill = () => { clearTimeout(fillTimer); fillTimer = setTimeout(() => fillRows(), 120); };
+addEventListener("resize", refill);
+document.addEventListener("click", (e) => { if (e.target.closest("#main button")) refill(); });
 
 // K23: one reveal observer per page, plus a watcher that hands it any .rv element added later
 // (swapped panels, tool output), so nothing can stay invisible because a caller forgot to register it.
