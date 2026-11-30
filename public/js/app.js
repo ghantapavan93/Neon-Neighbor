@@ -1,6 +1,6 @@
 // Neon Neighbor: hash-routed site. Content lives in n-data.js; this file renders and wires it.
 import {
-  BRAND, FILM_URL, HERO_ART, PRODUCT_MORE, CASE_HERO, CASE_STOCK, SITE_HOST, TRADE_SAMPLES, WORK_TRADES, PHOTOS, SERVICES, SERVICE_PLAN, INDUSTRIES, WORK, OUTCOMES, WAYS, PROMISES, COMPARE,
+  BRAND, FILM_URL, HERO_ART, ABOUT_OWNS, PRODUCT_MORE, CASE_HERO, CASE_STOCK, SITE_HOST, TRADE_SAMPLES, WORK_TRADES, PHOTOS, SERVICES, SERVICE_PLAN, INDUSTRIES, WORK, OUTCOMES, PROMISES, COMPARE,
   HOME_FAQ, TOOLS, PROFILE_CHECKS, PLAN_STEPS, PLAN_MAP, CHAT_RULES,
   PILLARS, PRODUCTS, SIGNALS, SIGNAL_WHO, SIGNAL_BIZ, PROCESS, LEAK_CHECKS, PR_MOMENTS, PR_FACTS, SOLUTIONS, SOLUTION_NOTES, GLOSSARY,
   PROBLEMS, PILLAR_DEPTH, JOURNEY, TRUST, SEASONS, IND_FAQ, GUIDES, TRY_IT,
@@ -469,12 +469,6 @@ PAGES.home = () => ({
     <div class="marquee" aria-label="Who we help"><div class="marquee-track">${[...INDUSTRIES, ...INDUSTRIES].map((i, k) => `<a class="mq" href="#/industries/${i.slug}"${k >= INDUSTRIES.length ? ' tabindex="-1" aria-hidden="true"' : ""}><span class="ic">${icon(i.icon)}</span>${esc(i.name)}</a>`).join("")}</div></div>
   </section>
 
-  ${litSignBlock()}
-
-  ${nightStory()}
-
-  ${problemBlock()}
-
   <section class="sec" aria-labelledby="work-h" style="padding-top:clamp(40px,5vw,80px)">
     <div class="wrap head center rv"><span class="pill">Real work, honestly labelled</span><h2 class="d-m" id="work-h">Work we've built for people we know</h2><p class="lead">Live websites, a live AI phone line, and work in progress. Hover to pause, or open any card for the whole story.</p>${btn("All our work", "#/work", { v: "ink" })}</div>
     <div class="strip" data-strip data-drift style="margin-top:clamp(28px,4vw,48px)">${WORK.map((w) => workCard(w)).join("")}</div>
@@ -482,6 +476,13 @@ PAGES.home = () => ({
     ${tryRow()}
     <div class="wrap">${workDisclaimer}</div>
   </section>
+
+  ${litSignBlock()}
+
+  ${nightStory()}
+
+  ${problemBlock()}
+
 
   ${signalBlock()}
 
@@ -506,12 +507,7 @@ PAGES.home = () => ({
 
   ${crewBlock()}
 
-  <section class="sec" aria-labelledby="ways-h"><div class="wrap">
-    <div class="head center rv"><h2 class="d-m" id="ways-h">Humans do the thinking. <span class="hl">AI does the heavy lifting.</span></h2><p class="lead">The best local businesses run on trust. AI should make that faster, never replace it.</p></div>
-    <div class="ways">${WAYS.map((w) => `<article class="grad ${w.tone} rv"><span class="diamond" aria-hidden="true"></span><span class="gi" aria-hidden="true">${icon(w.icon)}</span><h3>${esc(w.title)}</h3><p>${esc(w.body)}</p>${arrowLink(w.link[0], w.link[1])}</article>`).join("")}</div>
-  </div></section>
 
-  ${wallBlock()}
 
   <section class="sec p-mist panel" aria-labelledby="ind-h"><div class="wrap">
     <div class="head-split rv"><h2 class="d-m" id="ind-h">Who we help</h2><p class="lead">Trades, shops, venues and artists. If your phone rings and your name matters, we can help. (Our AI phone line isn't offered to medical or dental offices.)</p></div>
@@ -532,7 +528,7 @@ PAGES.home = () => ({
   mount: (root) => {
     const stops = [heroField($("[data-hero-fx]", root), { motionOff }), deviceRise($("[data-rise]", root), { motionOff }), wireAustinNow(root),
       letterGlow($("#hero-h", root), { motionOff }), wireNight(root),
-      wireStrip(root), wireDrift(root), wireSignal(root), wireXcards(root), wireTabs(root), wireWall(root), wireLitSign(root), wireCredoBand(root), wireCrew(root)];
+      wireStrip(root), wireDrift(root), wireSignal(root), wireXcards(root), wireTabs(root), wireLitSign(root), wireCredoBand(root), wireCrew(root)];
     return () => stops.forEach((s) => s?.());
   },
 });
@@ -753,13 +749,15 @@ PAGES["how-we-work"] = () => ({
   ${ctaBlock()}`,
 });
 
+// Who owns what, so a visitor knows who they'll work with on each part.
+const owns = (who, list) => `<p class="label owns-h">What ${esc(who)} owns</p><ul class="owns">${list.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
 PAGES.about = () => ({
   title: "About us",
   html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Your neighbors who <span class="hl">build the internet stuff</span></h1><p class="lead">${esc(BRAND.name)} is a small Austin crew. One of us has spent years getting local businesses into the news. One of us builds websites, AI tools and the systems behind them. Together we do the parts of running a business that nobody has time for.</p></div></section>
-  <section class="sec"><div class="wrap"><div class="people">
-    <article class="person rv"><div class="ph ph-mono" role="img" aria-label="Photo of Amy coming soon"><span>A</span><small>Photo coming soon</small></div><div><span class="pill" style="justify-self:start">Marketing and press</span><h3>Amy Reilly</h3><p>Amy runs McMurrough &amp; Associates, an Austin marketing and public relations practice with a public record going back to at least 2004. Amy finds the real story, writes it straight, and gets it in front of the reporters who cover it, and sets every price and reads every plan.</p></div></article>
-    <article class="person rv"><div class="ph ph-mono" role="img" aria-label="Photo of Pavan coming soon"><span>P</span><small>Photo coming soon</small></div><div><span class="pill" style="justify-self:start">Websites, AI and systems</span><h3>Pavan</h3><p>Pavan builds the websites, AI phone lines and assistants, lead capture, dashboards and automations, and the tests that keep them working. Everything is built in front of you, tested with you, and kept running after launch.</p></div></article>
-  </div><p class="fine" style="margin-top:14px">Bios are drafts awaiting approval. Real photos are on the way.</p></div></section>
+  <section class="sec" aria-labelledby="who-h"><div class="wrap"><h2 class="sr" id="who-h">Who we are</h2><div class="people">
+    <article class="person rv"><div class="ph ph-mono" aria-hidden="true"><span>A</span></div><div><span class="pill" style="justify-self:start">Marketing and press</span><h3>Amy Reilly</h3><p>Amy runs McMurrough &amp; Associates, an Austin marketing and public relations practice with a public record going back to at least 2004. Amy finds the real story, writes it straight and gets it in front of the reporters who cover it. Amy also sets every price and reads every plan.</p>${owns("Amy", ABOUT_OWNS.amy)}</div></article>
+    <article class="person rv"><div class="ph ph-mono" aria-hidden="true"><span>P</span></div><div><span class="pill" style="justify-self:start">Websites, AI and systems</span><h3>Pavan</h3><p>Pavan builds the websites, AI phone lines and assistants, lead capture, dashboards and automations, and the tests that keep them working. Everything is built in front of you, tested with you, and kept running after launch.</p>${owns("Pavan", ABOUT_OWNS.pavan)}</div></article>
+  </div><p class="fine" style="margin-top:14px">Bios are drafts awaiting approval.</p></div></section>
   ${brandLinesBlock()}
   <section class="sec panel p-mist"><div class="wrap roots">
     <div class="rv"><span class="pill" style="justify-self:start">Our roots</span><h2 class="d-m" style="margin-top:16px">The method is older <span class="hl">than the tools</span></h2>
@@ -1395,22 +1393,6 @@ function problemBlock() {
 }
 
 // Two rows of every product's sample screen, drifting in opposite directions. The second copy of each row is decorative.
-function wallBlock() {
-  const half = Math.ceil(PRODUCTS.length / 2);
-  const tile = (p, dup) => `<a class="wtile" href="#/products/${p.slug}"${dup ? ' tabindex="-1" aria-hidden="true"' : ""}><span class="wt-thumb" aria-hidden="true"><span class="pt-scale">${mockAny(p.mock)}</span></span><span class="wt-name"><span class="ic">${icon(p.icon)}</span>${esc(p.name)}</span></a>`;
-  const row = (list, rev) => `<div class="wall-row${rev ? " rev" : ""}"><div class="wall-track">${list.map((p) => tile(p, false)).join("")}${list.map((p) => tile(p, true)).join("")}</div></div>`;
-  return `<section class="panel p-ink wall-sec" aria-labelledby="wall-h"><div class="wrap head center rv"><span class="pill">Everything we build</span><h2 class="d-m" id="wall-h" style="color:#fff">${PRODUCTS.length} things. <span class="neon-word">One crew.</span></h2><p class="lead">Every screen here is a sample of something we build. Tap one to see how it works and who does what.</p></div>
-    <div class="wall" data-wall>${row(PRODUCTS.slice(0, half), false)}${row(PRODUCTS.slice(half), true)}</div>
-    <div class="row center" style="margin-top:22px"><button type="button" class="pause-chip" data-wall-pause>${icon("pause")}<span>Pause</span></button>${btn("Browse all of it", "#/services", { v: "neon", size: "s" })}</div>
-  </section>`;
-}
-function wireWall(root) {
-  const wall = $("[data-wall]", root); const b = $("[data-wall-pause]", root); if (!wall || !b) return null;
-  const set = (p) => { wall.classList.toggle("paused", p); b.innerHTML = `${icon(p ? "play" : "pause")}<span>${p ? "Play" : "Pause"}</span>`; b.setAttribute("aria-label", p ? "Start the moving wall" : "Pause the moving wall"); };
-  b.addEventListener("click", () => set(!wall.classList.contains("paused")));
-  set(motionOff());
-  return null;
-}
 
 // What usually comes next after each kind of work.
 const NEXT_PILLAR = { story: "visibility", visibility: "web", web: "ai", ai: "systems", systems: "ai" };

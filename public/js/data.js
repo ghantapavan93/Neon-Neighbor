@@ -2413,6 +2413,12 @@ export const WORK_TRADES = {
 export const CASE_HERO = { "fridge-vending-site": "web-devices", "clg-quote-site": "home-dusk", "tax-office-rescue": "austin-sunset" };
 export const CASE_STOCK = { "artist-press-plan": "Stock photo, not the artist." };
 // Who hosts this copy of the site (the privacy page names it).
+// About page: each person's part of the work, from their bios.
+export const ABOUT_OWNS = {
+  amy: ["Press and story", "Marketing", "Plans and prices"],
+  pavan: ["Websites", "AI phone lines and assistants", "Systems and care after launch"],
+};
+
 export const SITE_HOST = "Vercel, our web host";
 
 // v21e: per-product depth (what you get, what we need, questions). Drafted from each product's own data.
