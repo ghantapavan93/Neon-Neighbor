@@ -305,33 +305,33 @@ export const INDUSTRIES = [
 ];
 
 // ---------------------------------------------------------------- Work
-// status is honest: Live, Built (not live yet), In progress, Concept. Every client signs off before launch.
+// status is honest: Live, Built (not live yet), In progress, Concept.
 export const WORK = [
-  { slug: "holiday-lights-ai-line", permission: "Pending client approval", title: "An AI phone line that says it's AI", client: "Christmas Light Guys · Austin", status: "Live pilot", tags: ["front-desk", "ai-agents"], photo: "home-dusk", tel: "+17373398333",
+  { slug: "holiday-lights-ai-line", title: "An AI phone line that says it's AI", client: "Christmas Light Guys · Austin", status: "Live pilot", tags: ["front-desk", "ai-agents"], photo: "home-dusk", tel: "+17373398333",
     problem: "A holiday lighting company gets most of its calls in six busy weeks, often at dinner time, when nobody can pick up.",
     built: ["After-hours AI line in the company's name", "Says it's an AI and the call is recorded, on every call", "Takes the details, notes a good time to call back, and sends the team a summary", "Spam screening and safety lines set with the owner", "A stock AI voice, not a clone of anyone", "Voicemail fallback and transfer to a person", "An owner console with transcripts and leads"],
     next: "Tuning answers from real calls with the owner each week." },
-  { slug: "clg-quote-site", permission: "Pending client approval", title: "A holiday-lights site with a two-minute estimate request", client: "Christmas Light Guys · Austin", status: "Live", tags: ["websites"], photo: "work-clg-site", link: "https://the-christmas-light-guys.vercel.app/",
+  { slug: "clg-quote-site", title: "A holiday-lights site with a two-minute estimate request", client: "Christmas Light Guys · Austin", status: "Live", tags: ["websites"], photo: "work-clg-site", link: "https://the-christmas-light-guys.vercel.app/",
     problem: "Most holiday-lighting requests come in a six-week rush, often from a phone, and the old site wasn't built for phones.",
     built: ["A fast site that works on every phone", "A step-by-step estimate request: property, areas, style, photos, contact", "Requests land in the owner's inbox", "Links from the old site, so returning customers find the new one"],
     next: "Season-by-season updates with the owner." },
-  { slug: "fridge-vending-site", permission: "Pending client approval", title: "A website that sells smart coolers", client: "The Fridge Vending · Austin", status: "Live", tags: ["websites"], photo: "work-fridge-site", link: "https://thefridgevending.com",
+  { slug: "fridge-vending-site", title: "A website that sells smart coolers", client: "The Fridge Vending · Austin", status: "Live", tags: ["websites"], photo: "work-fridge-site", link: "https://thefridgevending.com",
     problem: "A smart-vending company needed office managers to understand a new idea in seconds: a cooler that costs the location nothing.",
     built: ["Fast, animated site built from scratch", "Clear story for location owners", "Works on every phone", "Contact path straight to the owner"],
     next: "A short AI-made commercial is in production." },
-  { slug: "three-business-receptionist", permission: "Pending client approval", title: "One receptionist, three businesses", client: "Sublime Patio · The Fridge · Christmas Light Guys", status: "Built", tags: ["ai-agents", "front-desk"], photo: "call-at-dusk",
+  { slug: "three-business-receptionist", title: "One receptionist, three businesses", client: "Sublime Patio · The Fridge · Christmas Light Guys", status: "Built", tags: ["ai-agents", "front-desk"], photo: "call-at-dusk",
     problem: "One owner runs three businesses that share a phone line. Callers need the right answers for the right business.",
     built: ["Each business has its own facts and answers", "The assistant works out which business the caller wants", "Same rules everywhere: says it's AI, never calls first", "Summaries go to the right person", "Tested in simulated calls before any line goes live"],
     next: "Waiting on the owner's go-ahead to switch on the patio and vending lines." },
-  { slug: "fridge-commercial", permission: "Pending client approval", title: "A 30-second AI-made commercial", client: "The Fridge Vending", status: "In progress", tags: ["content-video"], photo: "laptop-website",
+  { slug: "fridge-commercial", title: "A 30-second AI-made commercial", client: "The Fridge Vending", status: "In progress", tags: ["content-video"], photo: "laptop-website",
     problem: "A small company wanted a TV-style spot without a TV-style budget.",
     built: ["Script and shot list approved by the owner", "Video made with AI tools from real product photos", "Labelled honestly where it matters"],
     next: "Final cut, then a version for social." },
-  { slug: "artist-press-plan", permission: "Pending client approval", title: "A press plan for a Nashville singer", client: "Singer-songwriter · Nashville", status: "Concept", tags: ["spotlight", "websites"], photo: "musician-stage",
+  { slug: "artist-press-plan", title: "A press plan for a Nashville singer", client: "Singer-songwriter · Nashville", status: "Concept", tags: ["spotlight", "websites"], photo: "musician-stage",
     problem: "Great songs, a loyal crowd, and no one telling the story to press, playlists or venues.",
     built: ["Audit of streaming, social and press presence", "Release-week plan and pitch list", "Artist site and press kit plan", "Booking inbox assistant idea"],
     next: "Shared with the artist's permission as a concept. Waiting on a go-ahead." },
-  { slug: "tax-office-rescue", permission: "Pending client approval", title: "A tax office website, back online", client: "Premier Tax Service · Austin and San Antonio", status: "Live", tags: ["websites", "care", "get-found"], photo: "work-ptax-site", link: "https://premiertaxservice.com/",
+  { slug: "tax-office-rescue", title: "A tax office website, back online", client: "Premier Tax Service · Austin and San Antonio", status: "Live", tags: ["websites", "care", "get-found"], photo: "work-ptax-site", link: "https://premiertaxservice.com/",
     problem: "After tax season, a long-time office's website lost its design, its menu and every phone number. Someone holding an IRS letter had no number to tap.",
     built: ["Traced the cause: a plugin update had failed on the server", "Brought back the design, the menu and both offices' phone numbers", "Tap-to-call for Austin and San Antonio in the header again, with Se habla español"],
     next: "Next, with the office's OK: their credentials up front and plain pages for the IRS letters people search for." },
@@ -1697,7 +1697,7 @@ export const NIGHT_STORY = {
 };
 
 // ---------------------------------------------------------------- v20: photo problems, live work you can try, deeper product pages, plan hand-off
-// Screenshots of two live client sites (taken 2026-11-28). Client work stays "Pending client approval" until each owner signs off.
+// Screenshots of the live client sites (taken 2026-11-28).
 Object.assign(PHOTOS, {
   "work-fridge-site": "Screenshot of The Fridge Vending website's home page",
   "work-clg-site": "Screenshot of The Christmas Light Guys website's home page",

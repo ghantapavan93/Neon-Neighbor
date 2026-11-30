@@ -189,7 +189,7 @@ function workCard(w, sizes = "(max-width: 860px) 82vw, 30vw") {
   const href = `#/work/${w.slug}`;
   return `<a class="wcard${/^work-/.test(w.photo) ? " is-shot" : ""}" href="${href}">${photo(w.photo, { sizes, decor: true })}<span class="pill">${esc(w.status)}</span><h3>${esc(w.title)}</h3><span class="who"><span><b>${esc(w.client)}</b><small>${w.tags.map((t) => SVC[t]?.name).filter(Boolean).join(" · ")}</small>${w.permission ? `<small class="perm">${esc(w.permission)}</small>` : ""}</span><span class="go" aria-hidden="true">${icon("arrow")}</span></span></a>`;
 }
-const workDisclaimer = `<p class="fine center" style="margin-top:14px">Status labels are honest: Live, Built, In progress or Concept. Client names, screenshots and details stay marked "Pending client approval" until each client signs off.</p>`;
+const workDisclaimer = `<p class="fine center" style="margin-top:14px">Status labels are honest: Live, Built, In progress or Concept.</p>`;
 function stepsBlock() {
   return `<div class="steps steps-6">${PROCESS.map(([t, d], i) => `<div class="step rv"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join("")}</div><p class="fine" style="margin-top:14px">How we propose to work. Scope, price and support terms are agreed in writing before anything starts.</p>`;
 }
@@ -261,10 +261,10 @@ function wireSignal(root) {
 }
 
 // ---------------------------------------------------------------- v20: live work, deeper product pages, drifting work strip, call-capture sample
-// One live example: a phone line you can call, or a live site in a browser frame. Labels stay honest and pending client approval.
+// One live example: a phone line you can call, or a live site in a browser frame.
 function liveCard(x) {
-  const w = WRK[x.work]; const perm = w?.permission || "Pending client approval";
-  const head = `<div class="lv-tags">${statusTag(x.status)}<span class="lv-perm">${esc(perm)}</span></div>`;
+  const w = WRK[x.work]; const perm = w?.permission || "";
+  const head = `<div class="lv-tags">${statusTag(x.status)}${perm ? `<span class="lv-perm">${esc(perm)}</span>` : ""}</div>`;
   if (x.kind === "call") {
     return `<article class="lv lv-call rv"><div class="lv-bg" aria-hidden="true">${photo(x.photo, { sizes: "(max-width: 860px) 100vw, 34vw", decor: true })}</div>
       <div class="lv-phone" aria-hidden="true"><span class="lv-ring"></span><span class="lv-ring"></span>${icon("phone")}</div>
@@ -285,7 +285,7 @@ function liveSection(list, { title = "Real work you can try right now", lead = "
   return `<section class="sec lv-sec ${tone}" aria-labelledby="lv-h"><div class="wrap">
     <div class="head-split rv"><div class="head"><span class="pill" style="justify-self:start">${esc(pill)}</span><h2 class="d-m" id="lv-h">${title}</h2></div>${lead ? `<p class="lead">${esc(lead)}</p>` : ""}</div>
     <div class="lv-grid lv-n${list.length}">${list.map(liveCard).join("")}</div>
-    <p class="fine" style="margin-top:14px">Real client work, shown while each owner reviews it. Labels stay "Pending client approval" until they sign off.</p>
+    <p class="fine" style="margin-top:14px">Real client work, live today. Open it and look around.</p>
   </div></section>`;
 }
 
