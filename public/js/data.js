@@ -1066,7 +1066,7 @@ export const GUIDES = [
       ["Will it ever call or text anyone first?", "Ours never does. Automated calls and texts to people who didn't ask come with strict rules and real penalties. Talk to a lawyer before buying anything that does."],
       ["What happens when it doesn't know?", "The right answer: it says so, takes a message and hands off to a person. If it guesses, sooner or later it guesses wrong in your name."],
       ["Who hears about urgent calls, and how?", "Ask how it decides what's urgent and who gets woken up. You should set those rules, not the vendor."],
-      ["Can it quote prices or promise times?", "It shouldn't, unless you wrote the exact words. Made-up prices and promises turn into angry customers."],
+      ["Can it quote prices or promise times?", "It shouldn't, unless you wrote the exact words. Made-up prices and promises turn into angry customers."], ["Can you read every script before it goes live?", "You should. You approve the greeting and every answer it gives. If a vendor won't show you the words, don't sign."], ["Can you switch it off yourself?", "You should be able to, any time, without waiting on the vendor. Ask how, and try it before launch."], ["Who can hear the recordings?", "Recordings should belong to your business. Ask who else can listen, where they're kept and for how long."],
     ],
     check: ["It says it's an AI at the start", "It says when a call is recorded", "It never calls or texts first", "It hands off when it isn't sure", "You set what counts as urgent", "It never makes up prices or times", "You read every script before it goes live", "You can switch it off yourself", "You know who can hear the recordings"],
     note: "Medical, dental and therapy offices have extra privacy rules. We don't offer our AI phone line to them.",
@@ -3336,3 +3336,15 @@ export const PRODUCT_MORE = {
   },
 };
 for (const [slug, m] of Object.entries(PRODUCT_MORE)) if (m.deep && !PRODUCT_DEEP[slug]) PRODUCT_DEEP[slug] = m.deep;
+
+// v21f: a photo per "Everything in" row, matched to what the row is about.
+Object.assign(SERVICE_MEDIA, {
+  websites: ["web-cafe", "laptop-website", "phone-workbench", "night-storefront", "maps-street", "web-devices", "dash-close"],
+  "ai-agents": ["chat-phone", "crm-tablet", "email-flow", "phone-workbench", "porch-handoff", "front-counter", "morning-callback", "ai-desk"],
+  "get-found": ["maps-street", "night-storefront", "review-phone", "chat-phone", "home-dusk", "web-cafe", "ads-desk"],
+  "front-desk": ["call-at-dusk", "voice-headset", "morning-callback", "sink-at-nine", "front-counter", "owner-phone-counter"],
+  spotlight: ["press-desk", "newspapers-table", "printing-press", "interview", "owner-store", "laptop-website", "night-storefront", "musician-stage"],
+  "content-video": ["social-shoot", "video-shoot", "owner-store", "kitchen-remodel", "email-flow"],
+  systems: ["crm-tablet", "phone-workbench", "plumber-under-sink", "morning-callback", "call-at-dusk", "dash-close", "ops-dashboard", "laptop-website"],
+  care: ["care-review", "laptop-website", "web-devices", "voice-headset", "dash-close"],
+});

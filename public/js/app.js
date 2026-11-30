@@ -561,9 +561,9 @@ function servicePage(s, anchor) {
     <section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">What's included</span><h2 class="d-m">Everything in ${esc(s.name)}</h2></div>
       <div class="splits">${s.features.map((f, i) => `<div class="split${i % 2 ? " flip" : ""} rv" id="f-${f.id}"><div><span class="kick"><span class="ic">${icon(s.icon)}</span>0${i + 1}</span><h2 class="h-s">${esc(f.title)}</h2><p class="lead">${esc(f.body)}</p></div>
         <div class="split-media">${photo(media[i % media.length], { sizes: "(max-width: 860px) 100vw, 50vw", decor: true })}<div class="glass-card" style="color:#fff;width:min(360px,100%)"><p class="label" style="color:var(--on-ink-mute)">${esc(f.title)}</p><ul class="ticks" style="margin:0">${f.bullets.map((b) => `<li>${icon("check")}<span>${esc(b)}</span></li>`).join("")}</ul></div></div></div>`).join("")}</div></div></section>
-    ${PRODUCTS.some((p) => p.service === s.slug) ? `<section class="sec panel p-ink"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">See each one</span><h2 class="d-m" style="color:#fff">What ${esc(s.name)} looks like on screen</h2></div><div class="ptiles ptiles-wide">${PRODUCTS.filter((p) => p.service === s.slug).map((p) => productTile(p)).join("")}</div></div></section>` : ""}
+    ${PRODUCTS.some((p) => p.service === s.slug) ? `<section class="sec panel p-ink"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">See each one</span><h2 class="d-m" style="color:#fff">${esc(s.name)}, <span class="neon-word">on screen</span></h2></div><div class="ptiles ptiles-wide">${PRODUCTS.filter((p) => p.service === s.slug).map((p) => productTile(p)).join("")}</div></div></section>` : ""}
     <section class="sec panel p-mist"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">How we build it with you</span><h2 class="d-m">You're in the room for every step</h2></div>${stepsBlock()}</div></section>
-    ${related.length ? `<section class="sec"><div class="wrap head center rv"><h2 class="d-m">${esc(s.name)} we've built</h2></div><div class="strip" data-strip style="margin-top:32px">${related.map((w) => workCard(w)).join("")}</div><div class="wrap">${workDisclaimer}</div></section>` : ""}
+    ${related.length ? `<section class="sec"><div class="wrap head center rv"><h2 class="d-m">${esc(s.name)}: <span class="hl">work so far</span></h2></div><div class="strip" data-strip style="margin-top:32px">${related.map((w) => workCard(w)).join("")}</div><div class="wrap">${workDisclaimer}</div></section>` : ""}
     ${faqBlock(s.faq, { title: `${s.name} FAQs` })}
     ${ctaBlock()}`,
     mount: (root) => wireStrip(root),
@@ -600,7 +600,7 @@ function industryPageBody(ind, anchor) {
     ${SOLUTIONS[ind.slug] ? `<section class="sec panel p-mist" style="scroll-margin-top:var(--nav-h)"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Solutions</span><h2 class="d-m">Built for ${esc(ind.hi)}</h2></div>${solutionGrid(ind)}</div></section>` : ""}
     <section class="sec panel p-ink"><div class="wrap callbox"><div class="rv"><span class="pill">Hear it</span><h2 class="d-m" style="margin:16px 0;color:#fff">${esc(tx().callTitle)}</h2><ul class="ticks"><li>${icon("check")}<span>It says it's an AI at the start, and that it's recorded</span></li><li>${icon("check")}<span>It takes the details and notes a good time to call back</span></li><li>${icon("check")}<span>A person from your team follows up</span></li><li>${icon("check")}<span>It never calls or texts anyone first</span></li></ul><div class="row" style="margin-top:24px">${btn("Play the sample", null, { v: "neon", attrs: `data-open-call="${ind.slug}"` })}</div><p class="fine" style="margin-top:14px">Scripted sample. Not a real call or customer.</p></div><div class="rv" style="display:grid;place-items:center">${mocks.call(isArtist ? "Booking inbox" : "Example " + ind.name.split(" ")[0] + " Co.")}</div></div></section>
     <section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Where we'd start</span><h2 class="d-m">Services for ${esc(ind.hi)}</h2></div><div class="svc-chips">${ind.services.map((k) => SVC[k]).map((s) => `<a class="svc-chip rv" href="#/services/${s.slug}"><span class="ic">${icon(s.icon)}</span><b>${esc(s.name)}</b><small>${esc(s.menu)}</small></a>`).join("")}</div></div></section>
-    ${related.length ? `<section class="sec" style="padding-top:0"><div class="wrap head center rv"><h2 class="d-m">Related work</h2></div><div class="strip" data-strip style="margin-top:32px">${related.map((w) => workCard(w)).join("")}</div><div class="wrap">${workDisclaimer}</div></section>` : ""}
+    ${related.length ? `<section class="sec panel p-ink ind-work"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Related work</span><h2 class="d-m" style="color:#fff">Work we've done, <span class="neon-word">labelled honestly</span></h2></div></div><div class="strip" data-strip style="margin-top:32px">${related.map((w) => workCard(w)).join("")}</div><div class="wrap">${workDisclaimer}</div></section>` : ""}
     ${guidesBlock(guidesFor([...(SOLUTIONS[ind.slug] || []).map(([, , prod]) => prod), ...PRODUCTS.filter((x) => ind.services.includes(x.service)).map((x) => x.slug)]).slice(0, 3), `Guides for ${ind.hi}`)}
     ${faqBlock([...(IND_FAQ[ind.slug] || []), HOME_FAQ[3], HOME_FAQ[8]], { photoName: ind.photo, title: `${ind.name}: questions owners ask` })}
     ${ctaBlock()}`,
@@ -627,6 +627,25 @@ PAGES.work = (parts) => {
   };
 };
 
+// Case studies with nothing to open get a band that shows how the work works. Every screen is a labelled sample.
+const caseBand = (pill, title, lead, left, right) => `<section class="sec panel p-ink"><div class="wrap cx-grid">
+  <div class="rv"><span class="pill" style="justify-self:start">${esc(pill)}</span><h2 class="d-m" style="color:#fff;margin-top:14px">${title}</h2><p class="lead">${esc(lead)}</p>${left}</div>
+  <div class="cx-media rv">${right}</div></div></section>`;
+const cxSteps = (steps) => `<ol class="cx-steps">${steps.map(([t, dd], i) => `<li><span class="n">${pad2(i + 1)}</span><span><b>${esc(t)}</b>${dd ? `<small>${esc(dd)}</small>` : ""}</span></li>`).join("")}</ol>`;
+const CASE_EXTRA = {
+  "three-business-receptionist": () => caseBand("How it works", `One line, <span class="neon-word">three businesses</span>`, "The assistant works out which business the caller wants, answers from that business's own facts, and sends the summary to the right person.",
+    cxSteps([["A call comes in", "On the shared line."], ["It says it's an AI", "And that the call is recorded."], ["It finds the right business", "Patio, vending or lights, from what the caller says."], ["It answers from that business's facts", "Each business has its own."], ["The right person gets the summary", "And calls back."]]),
+    `${mocks.route()}<p class="cx-cap">Sample routing. Tested in simulated calls before any line goes live.</p>`),
+  "fridge-commercial": () => caseBand("How it's made", `A commercial, <span class="neon-word">labelled honestly</span>`, "A script the owner approved, scenes made with AI tools from real product photos, and nothing runs until the owner approves the cut.",
+    cxSteps([["Script and shot list", "Approved by the owner first."], ["Scenes from real photos", "Made with AI tools, checked by a person."], ["Labelled where it matters", "AI-made work says so."], ["The owner approves the cut", "Then a version for social."]]),
+    `${mocks.video()}<p class="cx-cap">Sample frame. The finished spot is still in progress.</p>`),
+  "artist-press-plan": () => caseBand("The plan, week by week", `A release week, <span class="neon-word">planned out</span>`, "A concept plan shared with the artist's permission: who hears about the release, and when.",
+    cxSteps([["Audit first", "Streaming, social and press, as they stand today."], ["Pitch list", "Press, playlists and venues that fit the music."], ["Release week", "Pitches go out. Editors decide what runs."], ["Site and press kit", "One place for bookers and reporters."]]),
+    `${mocks.launch()}<p class="cx-cap">Sample timeline. A concept, not a booked campaign.</p>`),
+  "this-site": () => `<section class="sec panel p-ink"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Try it here</span><h2 class="d-m" style="color:#fff">This site is <span class="neon-word">the sample</span></h2></div>
+    <div class="cx-tiles">${[["play", "See it work", "Every demo, honestly labelled", "#/see-it-work"], ["chat", "Ask our AI", "It says it's an AI", null], ["spark", "Free tools", "No sign-up", "#/tools"], ["check", "Build my plan", "Four taps to a draft plan", "#/start"], ["phone", "Austin at 9 p.m.", "One customer, three points of view", "#/nine-pm"], ["layers", "A plain-words guide", "Nine questions before you buy an AI phone line", "#/guides/ai-phone-questions"]].map(([ic, t, dd, h]) => h ? `<a class="cx-tile rv" href="${h}"><span class="ic">${icon(ic)}</span><b>${esc(t)}</b><small>${esc(dd)}</small></a>` : `<button type="button" class="cx-tile rv" data-open-chat><span class="ic">${icon(ic)}</span><b>${esc(t)}</b><small>${esc(dd)}</small></button>`).join("")}</div></div></section>`,
+};
+
 function casePage(w) {
   const others = WORK.filter((x) => x !== w).slice(0, 5);
   const now = LIVE_WORK.filter((x) => x.work === w.slug);
@@ -639,6 +658,7 @@ function casePage(w) {
         ${w.tel ? btn("Call and test it yourself", `tel:${w.tel}`, { v: "neon" }) : ""}${w.link ? btn(w.linkLabel || "See the live site", w.link, { v: "ink", attrs: EXT }) : ""}${w.film && FILM_URL ? btn("Open the 3D film", FILM_URL, { v: "ink", attrs: EXT }) : ""}
         ${w.permission ? '<p class="fine" style="margin:6px 0 0">Shown while the client\'s OK is pending. Details may change.</p>' : ""}</aside>
     </div></section>
+    ${CASE_EXTRA[w.slug]?.() || ""}
     ${now.length ? liveSection(now, { title: `What it looks like <span class="hl">right now</span>`, lead: "Open it yourself. It's the real thing, labelled honestly.", pill: now[0].status }) : ""}
     <section class="sec" style="padding-top:0"><div class="wrap head center rv"><h2 class="d-m">More work</h2></div><div class="strip" data-strip style="margin-top:32px">${others.map((x) => workCard(x)).join("")}</div></section>
     ${ctaBlock()}`,
@@ -1009,6 +1029,15 @@ function wireTool(slug, root) {
   if (slug === "press-room") return wirePressRoom(root);
   if (!AI_DRAFT_TOOLS.includes(slug)) return null;
   const out = $("[data-t-out]", root); const note = $("[data-t-note]", root); let ctl = null;
+  const empty = out.textContent;
+  const copy = Object.assign(document.createElement("button"), { type: "button", className: "btn btn-ink btn-s tool-copy", hidden: true, innerHTML: `<span>Copy the draft</span><span class="tile">${icon("check")}</span>` });
+  out.after(copy);
+  copy.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(out.textContent); copy.firstChild.textContent = "Copied"; }
+    catch { getSelection().selectAllChildren(out); copy.firstChild.textContent = "Selected: press Ctrl+C"; }
+    setTimeout(() => { copy.firstChild.textContent = "Copy the draft"; }, 2200);
+  });
+  new MutationObserver(() => { copy.hidden = !out.textContent.trim() || out.textContent === empty || /first\.$|^Thinking/.test(out.textContent); }).observe(out, { childList: true, characterData: true, subtree: true });
   $("[data-t-go]", root).addEventListener("click", async () => {
     const biz = $("[data-t-biz]", root).value.trim() || "our business"; const txt = $("[data-t-in]", root).value.trim();
     if (!txt) { out.textContent = slug === "review-reply" ? "Paste a review first." : slug === "blog-ideas" ? "Add a few questions customers ask first." : "Tell us a little about what's new first."; return; }
@@ -2809,7 +2838,7 @@ const FILL_SKIP = ".mock, .rec, .f-cols, .ph-split, form, [aria-hidden='true']";
 function fillRows(root = $("#main")) {
   if (!root) return;
   $$(".rf-fill", root).forEach((el) => { el.classList.remove("rf-fill"); el.style.removeProperty("grid-column"); });
-  for (const g of root.querySelectorAll("div, ul, ol")) {
+  for (const g of root.querySelectorAll("div, ul, ol, dl")) {
     if (g.children.length < 3 || g.closest(FILL_SKIP)) continue;
     const cs = getComputedStyle(g);
     if (cs.display !== "grid") continue;
