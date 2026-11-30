@@ -3401,3 +3401,40 @@ export const CASE_LEDGER = {
   "this-site": { see: "You're on it. Every demo here is labelled.", who: [["Pavan", "Designed and built it"], ["Amy", "Reviews the words before they're final, and sets every price"]], source: "This site", checked: "30 Nov 2026", limits: "Our own site, so it's proof of craft, not of client results." },
   "press-record": { see: "Clippings, once Amy confirms which stories can be shown.", who: [["Amy", "Found, wrote and pitched the stories"]], source: "Amy's own records", limits: "Nothing is shown until Amy confirms it. Editors decided what ran." },
 };
+
+// Build my plan: why a service was left out, so the plan reads as a choice, not a bundle.
+export const PLAN_SKIP_WHY = {
+  "front-desk": "You didn't mention missed calls, so the phone can wait.",
+  "get-found": "You didn't say people can't find you. We'd check it, not sell it.",
+  websites: "You have a site, and didn't say it's broken.",
+  systems: "You didn't mention leads slipping away.",
+  "ai-agents": "You didn't mention busywork, so you may not need AI here at all.",
+  spotlight: "You didn't mention your story. Press can come later.",
+  "content-video": "You didn't mention posting. It can come later.",
+};
+
+// The handoff sandbox: one after-hours inquiry, run through each step in the visitor's browser.
+// Lines reuse the call lab's approved wording. The business, caller and people are synthetic.
+export const SANDBOX = {
+  business: "Example Plumbing Co.",
+  caller: { name: "Jordan (sample caller)", tel: "(512) 555-0142" },
+  onCall: "Dana (on call, sample)",
+  owner: "The owner (sample)",
+  scenarios: [
+    { key: "leak", label: "A leak after hours", caller: "Hi, water's coming through my kitchen ceiling. Can someone come out?", need: "Water through the kitchen ceiling", urgency: "Today", ai: "I'm an AI assistant, and this call is recorded. I'll take the details so a person can call you back first thing." },
+    { key: "human", label: "Wants a person", caller: "Can I just talk to a real person?", need: "Wants to talk to a person", urgency: "First thing", ai: "Of course. I'm an AI assistant. Nobody is on the line tonight, so I'll mark this for a person to call you first thing." },
+    { key: "price", label: "Wants a price", caller: "Roughly how much to replace a water heater?", need: "Water heater replacement, wants a price", urgency: "This week", ai: "I can't give prices. The team gives real quotes once they understand the job. I'll make sure they know you asked.", price: true },
+    { key: "danger", label: "Smells gas", caller: "I think I smell gas near the water heater.", need: "Possible gas smell near the water heater", urgency: "Safety", ai: "Please leave the house now. Once you're outside, call 911 or your gas company's emergency line. I'm an AI and can't help with emergencies.", danger: true },
+  ],
+  breaks: [["alert", "The text alert fails"], ["oncall", "Nobody is on call"], ["hangup", "The caller hangs up early"]],
+};
+
+// What we keep on file for each client line. Results are recorded per client, never shown as one overall score.
+export const PASSPORT = [
+  ["Says it's an AI", "In its first sentence, on every call, and that the call is recorded"],
+  ["Never does", "Quote prices, promise a set time, or call or text anyone first"],
+  ["Hands off to", "The person the owner names, with a backup if an alert fails"],
+  ["Tested against", "The ten call-lab moments, before the line goes live"],
+  ["Test results", "Kept per client, as runs passed out of runs made"],
+  ["Kept up by", "Pavan, with answer changes approved by the owner"],
+];

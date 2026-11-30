@@ -1,6 +1,6 @@
 // Neon Neighbor: hash-routed site. Content lives in n-data.js; this file renders and wires it.
 import {
-  BRAND, FILM_URL, HERO_ART, ABOUT_OWNS, PATHWAYS, STATUS_MEANING, CASE_LEDGER, PRODUCT_MORE, CASE_HERO, CASE_STOCK, SITE_HOST, TRADE_SAMPLES, WORK_TRADES, PHOTOS, SERVICES, SERVICE_PLAN, INDUSTRIES, WORK, OUTCOMES, PROMISES, COMPARE,
+  BRAND, FILM_URL, HERO_ART, ABOUT_OWNS, PATHWAYS, STATUS_MEANING, CASE_LEDGER, PLAN_SKIP_WHY, SANDBOX, PASSPORT, PRODUCT_MORE, CASE_HERO, CASE_STOCK, SITE_HOST, TRADE_SAMPLES, WORK_TRADES, PHOTOS, SERVICES, SERVICE_PLAN, INDUSTRIES, WORK, OUTCOMES, PROMISES, COMPARE,
   HOME_FAQ, TOOLS, PROFILE_CHECKS, PLAN_STEPS, PLAN_MAP, CHAT_RULES,
   PILLARS, PRODUCTS, SIGNALS, SIGNAL_WHO, SIGNAL_BIZ, PROCESS, LEAK_CHECKS, PR_MOMENTS, PR_FACTS, SOLUTIONS, SOLUTION_NOTES, GLOSSARY,
   PROBLEMS, PILLAR_DEPTH, JOURNEY, TRUST, SEASONS, IND_FAQ, GUIDES, TRY_IT,
@@ -865,19 +865,30 @@ PAGES.start = () => ({
         out.innerHTML = `<div class="pp-empty"><p><b>Your plan shows up here.</b> Start with question 2: what's hurting most right now?</p>${["Websites", "Front Desk", "Get Found"].map((n) => `<div class="pp-ghost" aria-hidden="true"><i></i><span><b>${n}</b><small></small></span></div>`).join("")}</div>`;
         return;
       }
-      const picks = [...new Set([...plan.pain.map((p) => PLAN_MAP[p]).filter(Boolean), ...(plan.have.includes("website") ? [] : ["websites"]), "care"])];
+      // The visitor's own picks come first. Add-ons we suggest say why, and can be removed.
+      const chosen = [...new Set(plan.pain.map((p) => PLAN_MAP[p]).filter(Boolean))];
+      const extras = [...(plan.have.includes("website") || chosen.includes("websites") ? [] : ["websites"]), "care"];
+      const picks = [...chosen, ...extras.filter((k) => !plan.skip.includes(k))];
+      const removed = extras.filter((k) => plan.skip.includes(k));
+      const painLabel = Object.fromEntries(PLAN_STEPS[1].options);
+      const because = (k) => (chosen.includes(k) ? `Because you picked "${plan.pain.filter((p) => PLAN_MAP[p] === k).map((p) => painLabel[p]).join('" and "')}"` : k === "websites" ? "Suggested, because you don't have a website yet. Optional." : "Suggested, so it keeps working after launch. Optional.");
+      const skipped = Object.keys(PLAN_SKIP_WHY).filter((k) => !picks.includes(k) && !removed.includes(k) && (k !== "websites" || plan.have.includes("website")));
+      const noAI = !picks.some((k) => ["front-desk", "ai-agents"].includes(k));
       const why = { "front-desk": "So calls after hours get a real answer.", "get-found": "So people find you on Google, Maps and AI answers.", websites: "So people land somewhere fast and clear.", systems: "So every lead gets an owner and a follow-up.", "ai-agents": "So the busywork drafts itself for your OK.", spotlight: "So your story reaches reporters.", "content-video": "So you show up without spending your evenings posting.", care: "So it keeps working after launch." };
       const pace = { done: "We do it, you approve it.", together: "We build it side by side.", teach: "We build it and teach you to run it." }[plan.pace] || "We'll decide together how hands-on you want to be.";
       const unsure = plan.pain.includes("unsure");
-      const row = (k, i) => { const [people, ai, approve, first] = SERVICE_PLAN[k]; return `<div class="plan-card"><a class="plan-row" href="#/services/${k}" style="text-decoration:none"><span class="ic">${icon(SVC[k].icon)}</span><div><b>${i}. ${esc(SVC[k].name)}</b><small>${esc(why[k])}</small></div>${icon("arrow")}</a><dl class="plan-dl"><div><dt>${icon("users")}People</dt><dd>${esc(people)}</dd></div><div><dt>${icon("spark")}AI</dt><dd>${esc(ai)}</dd></div><div><dt>${icon("check")}You approve</dt><dd>${esc(approve)}</dd></div><div><dt>${icon("arrow")}First thing you get</dt><dd>${esc(first)}</dd></div></dl></div>`; };
+      const row = (k, i) => { const [people, ai, approve, first] = SERVICE_PLAN[k]; return `<div class="plan-card"><a class="plan-row" href="#/services/${k}" style="text-decoration:none"><span class="ic">${icon(SVC[k].icon)}</span><div><b>${i}. ${esc(SVC[k].name)}</b><small>${esc(why[k])}</small></div>${icon("arrow")}</a><p class="pp-why">${icon(chosen.includes(k) ? "check" : "spark")}<span>${esc(because(k))}</span>${extras.includes(k) ? `<button type="button" class="pp-x" data-plan-skip="${k}" aria-label="Remove ${esc(SVC[k].name)} from the plan">Remove</button>` : ""}</p><dl class="plan-dl"><div><dt>${icon("users")}People</dt><dd>${esc(people)}</dd></div><div><dt>${icon("spark")}AI</dt><dd>${esc(ai)}</dd></div><div><dt>${icon("check")}You approve</dt><dd>${esc(approve)}</dd></div><div><dt>${icon("arrow")}First thing you get</dt><dd>${esc(first)}</dd></div></dl></div>`; };
       const start = unsure ? `<div class="plan-card"><a class="plan-row" href="#/tools/lead-leak-check" style="text-decoration:none"><span class="ic">${icon("search")}</span><div><b>1. A look under the hood</b><small>Not sure? We start by checking your site, profile, phone and follow-up, and show you what we find.</small></div>${icon("arrow")}</a></div>` : "";
-      out.innerHTML = `<p class="pp-for">${plan.name ? `For <b>${esc(plan.name)}</b>` : "For your business"}</p>${start}${picks.map((k, i) => row(k, i + 1 + (unsure ? 1 : 0))).join("")}<p class="note">${esc(pace)} This is a draft built from your answers by simple rules, not a quote. Amy reads every plan and sets the price after a first conversation.</p><div class="row">${btn("Send this plan to Amy", null, { v: "neon", size: "l", attrs: "data-plan-go-send" })}${btn("Copy my plan", null, { v: "soft", attrs: "data-plan-copy" })}${btn("Save as a file", null, { v: "soft", attrs: "data-plan-save hidden" })}${btn("Ask our AI about it", null, { v: "ink", attrs: "data-open-chat" })}</div><p class="fine" data-plan-msg aria-live="polite"></p>`;
+      out.innerHTML = `<p class="pp-for">${plan.name ? `For <b>${esc(plan.name)}</b>` : "For your business"}</p>${start}${picks.map((k, i) => row(k, i + 1 + (unsure ? 1 : 0))).join("")}${removed.length ? `<p class="pp-removed">Left out for now: ${removed.map((k) => `<button type="button" class="pp-back" data-plan-add="${k}">${esc(SVC[k].name)} <span aria-hidden="true">+</span><span class="sr">, add it back</span></button>`).join(" ")}</p>` : ""}${noAI ? `<p class="pp-noai">${icon("check")}<span><b>Nothing here puts AI in front of your customers.</b> AI only helps us behind the scenes.</span></p>` : ""}${skipped.length ? `<details class="pp-skip"><summary>What we left out, and why</summary><ul>${skipped.map((k) => `<li><b>${esc(SVC[k].name)}</b><span>${esc(PLAN_SKIP_WHY[k])}</span></li>`).join("")}</ul></details>` : ""}<p class="note">${esc(pace)} This is a draft built from your answers by simple rules, not a quote. Amy reads every plan and sets the price after a first conversation.</p><div class="row">${btn("Send this plan to Amy", null, { v: "neon", size: "l", attrs: "data-plan-go-send" })}${btn("Copy my plan", null, { v: "soft", attrs: "data-plan-copy" })}${btn("Save as a file", null, { v: "soft", attrs: "data-plan-save hidden" })}${btn("Ask our AI about it", null, { v: "ink", attrs: "data-open-chat" })}</div><p class="fine" data-plan-msg aria-live="polite"></p>`;
       const lead = unsure ? 2 : 1;
       text = [`Draft plan${plan.name ? " for " + plan.name : ""} · ${BRAND.name}`, "Built from your answers by simple rules. Not a quote. Amy reads every plan and sets the price after a first conversation.", "",
         ...(unsure ? ["1. A look under the hood: we check your site, profile, phone and follow-up, and show you what we find.", ""] : []),
-        ...picks.flatMap((k, i) => { const [people, ai, approve, first] = SERVICE_PLAN[k]; return [`${i + lead}. ${SVC[k].name}: ${why[k]}`, `   People: ${people}`, `   AI: ${ai}`, `   You approve: ${approve}`, `   First thing you get: ${first}`, ""]; }),
+        ...picks.flatMap((k, i) => { const [people, ai, approve, first] = SERVICE_PLAN[k]; return [`${i + lead}. ${SVC[k].name}: ${why[k]}`, `   Why it's here: ${because(k)}`, `   People: ${people}`, `   AI: ${ai}`, `   You approve: ${approve}`, `   First thing you get: ${first}`, ""]; }),
+        ...(removed.length ? [`Left out for now: ${removed.map((k) => SVC[k].name).join(", ")}`, ""] : []),
         pace].join("\n");
       const msg = $("[data-plan-msg]", out);
+      $$("[data-plan-skip]", out).forEach((b) => b.addEventListener("click", () => { plan.skip = [...new Set([...plan.skip, b.dataset.planSkip])]; draw(); $("[data-plan-add]", out)?.focus(); }));
+      $$("[data-plan-add]", out).forEach((b) => b.addEventListener("click", () => { plan.skip = plan.skip.filter((x) => x !== b.dataset.planAdd); draw(); $(`[data-plan-skip="${b.dataset.planAdd}"]`, out)?.focus(); }));
       $("[data-plan-go-send]", out).addEventListener("click", () => {
         $("#plan-send", root).scrollIntoView({ behavior: motionOff() ? "auto" : "smooth", block: "start" });
         setTimeout(() => $("[data-plan-send] [name=n]", root)?.focus({ preventScroll: true }), motionOff() ? 0 : 600);
@@ -1051,7 +1062,7 @@ function toolBody(slug) {
   if (slug === "story-finder") return `<div class="tool-box"><label style="display:grid;gap:6px;font-weight:600">What does your business do?<input class="field" data-t-biz placeholder="Family-run holiday lighting company in Austin"></label><label style="display:grid;gap:6px;font-weight:600">Anything new or unusual lately?<textarea class="field" data-t-in placeholder="We lit up a children's hospital wing for free. Our oldest customer has been with us 15 years."></textarea></label>${btn("Find story ideas", null, { v: "neon", attrs: "data-t-go" })}<div class="tool-out" data-t-out aria-live="polite">Three story ideas show up here.</div><p class="fine" data-t-note data-ai-off="${RULES_NOTE}" style="margin:0">AI ideas only. Every fact has to be true, and editors decide what runs.</p></div>`;
   if (slug === "profile-checkup") return `<div class="tool-box"><div>${PROFILE_CHECKS.map(([q], i) => `<label class="check-row"><input type="checkbox" data-pc="${i}"><span>${esc(q)}</span></label>`).join("")}</div><div style="display:flex;gap:18px;align-items:center"><span class="score" data-score>0</span><span class="fine">out of 100</span></div><div data-fixes></div><p class="fine" style="margin:0">A self-check based only on your answers. It doesn't look at your real profile, and the number isn't a rating of your business.</p></div>`;
   if (slug !== "missed-call-math") return `<div class="tool-box"><p class="note" style="margin:0">This tool isn't built yet.</p>${btn("See every free tool", "#/tools", { v: "ink", size: "s" })}</div>`;
-  return `<div class="tool-box"><div class="num-grid"><label>Calls you miss in a typical week<input class="field" type="number" min="0" max="500" step="1" inputmode="numeric" placeholder="For example, 5" data-n="calls"></label><label>Out of 10 missed callers, how many would have booked?<input class="field" type="number" min="0" max="10" step="1" inputmode="numeric" placeholder="For example, 3" data-n="rate"></label><label>Average job value ($)<input class="field" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="For example, 300" data-n="value"></label></div><div class="tool-out" data-mc aria-live="polite"></div><p class="fine" style="margin:0">Your numbers, your estimate. This isn't a promise of what any service will do.</p></div>`;
+  return `<div class="tool-box"><div class="num-grid"><label>Calls you miss in a typical week<input class="field" type="number" min="0" max="500" step="1" inputmode="numeric" placeholder="For example, 5" data-n="calls"></label><label>Out of 10 missed callers, how many would have booked?<input class="field" type="number" min="0" max="10" step="1" inputmode="numeric" placeholder="For example, 3" data-n="rate"></label><label>Average job value ($)<input class="field" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="For example, 300" data-n="value"></label><label>Your margin on a job (%, optional)<input class="field" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="For example, 40" data-n="margin" data-opt></label></div><div class="tool-out" data-mc aria-live="polite"></div><div class="mc-range" data-mc-range hidden></div><div class="row">${btn("Copy my numbers", null, { v: "soft", size: "s", attrs: "data-mc-copy hidden" })}</div><p class="fine" style="margin:0">Your numbers, your estimate. This isn't a promise of what any service will do.</p></div>`;
 }
 
 // ---------------------------------------------------------------- rule-based drafts (when no AI is available)
@@ -1146,23 +1157,43 @@ function wireTool(slug, root) {
     $$("[data-pc]", root).forEach((b) => b.addEventListener("change", () => { touched = true; draw(); })); touched = $$("[data-pc]", root).some((b) => b.checked); draw(); return;
   }
   if (slug === "missed-call-math") {
-    // Whole numbers inside these bounds only. A number outside them is explained, never quietly changed.
-    const BOUNDS = { calls: [500, "missed calls a week, 0 to 500"], rate: [10, "callers who'd book, 0 to 10"], value: [100000, "job value, $0 to $100,000"] };
+    // Whole numbers inside these bounds only. A number outside them is explained, never quietly changed. Margin is optional.
+    const BOUNDS = { calls: [500, "missed calls a week, 0 to 500"], rate: [10, "callers who'd book, 0 to 10"], value: [100000, "job value, $0 to $100,000"], margin: [100, "margin, 0 to 100%"] };
     const usd = (x, cents) => x.toLocaleString("en-US", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
+    // 4.33 weeks a month, kept in whole numbers (x 433, / 1000) so nothing drifts. Estimates round to the nearest $10, halves up.
+    const monthly = (calls, rate, value) => calls * 433 * rate * value; // dollars x 1,000
+    const toTen = (units) => Math.round(units / 10000) * 10;
+    let copyText = "";
     const draw = () => {
-      const inputs = $$("[data-n]", root); const out = $("[data-mc]", root);
-      if (inputs.some((i) => i.value === "" && !i.validity.badInput)) { inputs.forEach((i) => i.removeAttribute("aria-invalid")); out.innerHTML = `<span class="fine">Type your own three numbers to see your estimate.</span>`; return; }
+      const inputs = $$("[data-n]", root); const out = $("[data-mc]", root); const range = $("[data-mc-range]", root); const copy = $("[data-mc-copy]", root);
+      const blank = (i) => i.value === "" && !i.validity.badInput;
+      const reset = (html) => { out.innerHTML = html; range.hidden = true; copy.hidden = true; };
+      if (inputs.some((i) => !i.hasAttribute("data-opt") && blank(i))) { inputs.forEach((i) => i.removeAttribute("aria-invalid")); reset(`<span class="fine">Type your own three numbers to see your estimate.</span>`); return; }
       const v = {}; const bad = [];
       inputs.forEach((i) => {
-        const k = i.dataset.n; const x = Number(i.value); const good = i.value !== "" && Number.isInteger(x) && x >= 0 && x <= BOUNDS[k][0];
-        i.setAttribute("aria-invalid", String(!good)); if (good) v[k] = x; else bad.push(BOUNDS[k][1]);
+        const k = i.dataset.n; const x = Number(i.value); const skip = i.hasAttribute("data-opt") && blank(i);
+        const good = skip || (i.value !== "" && Number.isInteger(x) && x >= 0 && x <= BOUNDS[k][0]);
+        i.setAttribute("aria-invalid", String(!good)); if (good && !skip) v[k] = x; else if (!good) bad.push(BOUNDS[k][1]);
       });
-      if (bad.length) { out.innerHTML = `<span class="fine">Please check ${bad.length > 1 ? "these numbers" : "this number"}. Whole numbers only: ${esc(bad.join("; "))}.</span>`; return; }
-      // 4.33 weeks a month, kept in whole numbers (x 433, / 1000) so nothing drifts. The estimate rounds to the nearest $10, halves up.
-      const units = v.calls * 433 * v.rate * v.value; // dollars x 1,000
-      const month = Math.round(units / 10000) * 10;
-      out.innerHTML = `By your numbers, missed calls could be costing about <b>$${usd(month)}</b> a month in jobs that went elsewhere.<br><small class="fine">How we got it: ${v.calls} missed calls a week × 4.33 weeks × ${v.rate} in 10 who'd book × $${usd(v.value)} a job comes to $${usd(units / 1000, true)}, rounded to the nearest $10.</small>`;
+      if (bad.length) { reset(`<span class="fine">Please check ${bad.length > 1 ? "these numbers" : "this number"}. Whole numbers only: ${esc(bad.join("; "))}.</span>`); return; }
+      const units = monthly(v.calls, v.rate, v.value); const month = toTen(units);
+      const profit = v.margin === undefined ? null : Math.round((units * v.margin) / 1000000) * 10;
+      out.innerHTML = `By your numbers, missed calls could be costing about <b>$${usd(month)}</b> a month in jobs that went elsewhere.${profit === null ? "" : ` At a ${v.margin}% margin, that's about <b>$${usd(profit)}</b> a month in profit.`}<br><small class="fine">How we got it: ${v.calls} missed calls a week × 4.33 weeks × ${v.rate} in 10 who'd book × $${usd(v.value)} a job comes to $${usd(units / 1000, true)}, rounded to the nearest $10. Modeled from your numbers, not a measured result.</small>`;
+      // Sensitivity: one fewer and one more caller in ten who'd book. Nothing else changes.
+      const rows = [...new Set([v.rate - 1, v.rate, v.rate + 1])].filter((r) => r >= 0 && r <= 10).map((r) => [r, toTen(monthly(v.calls, r, v.value))]);
+      const top = Math.max(1, ...rows.map(([, x]) => x));
+      range.innerHTML = `<p class="label">If more or fewer had booked</p>${rows.map(([r, x]) => `<div class="mc-bar${r === v.rate ? " on" : ""}"><span>${r} in 10</span><i style="--w:${(x / top).toFixed(3)}" aria-hidden="true"></i><b>$${usd(x)}</b></div>`).join("")}<p class="fine" style="margin:0">Same calls and job value. Only the booking rate changes.</p>`;
+      range.hidden = false; copy.hidden = false;
+      copyText = [`Missed-call math · ${BRAND.name} · modeled ${new Date().toLocaleDateString("en-US", { dateStyle: "medium" })}`, "Modeled from your own numbers. Not a measured result, and not a promise of what any service will do.", "",
+        `Missed calls a week: ${v.calls}`, `Out of 10 missed callers, would have booked: ${v.rate}`, `Average job value: $${usd(v.value)}`, ...(profit === null ? [] : [`Margin on a job: ${v.margin}%`]), "",
+        `${v.calls} x 4.33 weeks x ${v.rate}/10 x $${usd(v.value)} = $${usd(units / 1000, true)} a month`, `Estimate: about $${usd(month)} a month, rounded to the nearest $10`, ...(profit === null ? [] : [`Profit at ${v.margin}%: about $${usd(profit)} a month`]), "",
+        ...rows.map(([r, x]) => `If ${r} in 10 had booked: about $${usd(x)} a month`)].join("\n");
     };
+    $("[data-mc-copy]", root).addEventListener("click", async (e) => {
+      const label = e.currentTarget.querySelector("span");
+      try { await navigator.clipboard.writeText(copyText); label.textContent = "Copied"; } catch { label.textContent = "Copying isn't allowed here"; }
+      setTimeout(() => { label.textContent = "Copy my numbers"; }, 2200);
+    });
     $$("[data-n]", root).forEach((i) => i.addEventListener("input", draw)); draw(); return;
   }
   if (slug === "lead-leak-check") {
@@ -1574,7 +1605,7 @@ const SITE_PAGES = [
   ["Home", "#/", "home", "Start here"], ["Services", "#/services", "layers", "Everything we build, by kind of work"], ["Who we help", "#/industries", "users", "Trades, shops, venues and artists"],
   ["Our work", "#/work", "star", "Live, built, in progress or concept"], ["See it work", "#/see-it-work", "play", "Interactive demos, honestly labelled"], ["How we work", "#/how-we-work", "users", "People first, AI where it helps"],
   ["Your first year", "#/journey", "calendar", "From hello to a year later"], ["Words we work by", "#/credo", "spark", "Twelve lines we hold ourselves to"], ["Trust center", "#/trust", "shield", "What you can hold us to"], ["About us", "#/about", "user", "Amy and Pavan"],
-  ["Free tools", "#/tools", "spark", "Small tools, no sign-up, AI ones labelled"], ["Austin at 9 p.m.", "#/nine-pm", "phone", "One customer, one problem, three points of view"], ["Call lab", "#/nine-pm/lab", "shield", "Ten hard moments for an AI phone line"], ["Pricing", "#/pricing", "check", "Amy sets every price, in writing"], ["Build my plan", "#/start", "spark", "Four taps to a draft plan"], ["Contact", "#/contact", "mail", "A person reads it"],
+  ["Free tools", "#/tools", "spark", "Small tools, no sign-up, AI ones labelled"], ["Austin at 9 p.m.", "#/nine-pm", "phone", "One customer, one problem, three points of view"], ["Call lab", "#/nine-pm/lab", "shield", "Ten hard moments for an AI phone line"], ["Handoff sandbox", "#/nine-pm/sandbox", "layers", "Follow one call until a person owns it"], ["Pricing", "#/pricing", "check", "Amy sets every price, in writing"], ["Build my plan", "#/start", "spark", "Four taps to a draft plan"], ["Contact", "#/contact", "mail", "A person reads it"],
   ["Questions and answers", "#/faq", "chat", "Every question in one place"], ["Guides", "#/guides", "layers", "Plain-words guides with checklists"], ["Use cases", "#/use-cases", "briefcase", "Problems and what we'd build"], ["Plain-words glossary", "#/glossary", "layers", "Tech words, explained"],
   ["Mystery shop", "#/mystery-shop", "search", "A person tests your business, with your OK"], ["Our AI promise", "#/ai-promise", "spark", "The rules every AI we build follows"], ["Privacy", "#/privacy", "shield", "In plain words"],
   ["Terms", "#/terms", "layers", "How every project starts"], ["Accessibility", "#/accessibility", "users", "What we test"], ["Sitemap", "#/sitemap", "layers", "Every page"],
@@ -2527,7 +2558,7 @@ lit.goal ??= "calls";
 
 // "Austin at 9 p.m.": one fictional customer, three points of view. #/nine-pm/lab jumps to the call lab.
 PAGES["nine-pm"] = (parts) => ({
-  title: "Austin at 9 p.m.", dark: true, anchor: parts[1] === "lab" ? "call-lab" : null,
+  title: "Austin at 9 p.m.", dark: true, anchor: ({ lab: "call-lab", sandbox: "sandbox" })[parts[1]] || null,
   html: `<section class="panel p-photo page-hero np-hero"><div class="bg">${photo("night-storefront", { decor: true, eager: true })}</div><div class="wrap"><a class="crumb" href="#/see-it-work">${icon("back")}See it work</a><span class="pill" style="justify-self:start">${icon("play")} Fictional scenario</span><h1 class="d-xl" style="color:#fff">Austin at <span class="neon">9 p.m.</span></h1><p class="lead">One customer. One problem. One connected business. Follow the same night from three points of view.</p><div class="row">${btn("Hear the sample call", null, { v: "neon", attrs: 'data-open-call="plumbing"' })}${FILM_URL ? btn("Watch the 3D film", FILM_URL, { v: "ink", attrs: EXT }) : ""}</div></div></section>
   <section class="sec np"><div class="wrap">
     <div class="head rv"><span class="pill" style="justify-self:start">Choose a point of view</span><h2 class="d-m">Same night, <span class="hl">three stories</span></h2><p class="lead">Switch views to see what the homeowner feels, what the owner sees, and what we built to make each step work.</p></div>
@@ -2542,6 +2573,7 @@ PAGES["nine-pm"] = (parts) => ({
     ${[["sink-at-nine", "9:02 p.m. The problem starts at home."], ["phone-workbench", "9:07 p.m. The request lands, quietly."], ["morning-callback", "Next morning. A person calls back."], ["porch-handoff", "After the work. One honest ask."]].map(([ph, cap]) => `<figure class="np-pic rv">${photo(ph, { sizes: "(max-width: 760px) 100vw, 50vw" })}<figcaption>${esc(cap)}</figcaption></figure>`).join("")}
   </div></section>
   ${callLabBlock()}
+  ${sandboxBlock()}
   ${demoLevelsBlock()}
   ${ctaBlock({ title: ["Want your 9 p.m. to go like this?", "Let's map yours."], photoName: "night-storefront" })}`,
   mount: wireNinePm,
@@ -2558,7 +2590,7 @@ function wireNinePm(root) {
     });
   }));
   wireLab(root);
-  return null;
+  return wireSandbox(root);
 }
 
 // The call lab: ten hard moments for an after-hours AI line, and what the team sees after each.
@@ -2585,6 +2617,122 @@ function wireLab(root) {
     out.classList.remove("swap"); void out.offsetWidth; out.classList.add("swap");
   }));
 }
+// ---------------------------------------------------------------- handoff sandbox
+// One after-hours inquiry, run step by step in this browser. Every step changes a synthetic record, and the checks
+// read that record when the call ends, so the trace can't claim anything the record doesn't hold.
+const sbx = { records: [], next: 42 };
+const SBX_ICON = { ok: "check", fail: "x", retry: "reply", warn: "bolt", talk: "chat", human: "users" };
+function sbxBuild(scen, breaks) {
+  const S = SANDBOX; const brk = new Set(breaks); const hangup = brk.has("hangup");
+  const rec = { id: `SBX-${String(sbx.next++).padStart(4, "0")}`, business: S.business, caller: S.caller.name, phone: S.caller.tel, need: null, urgency: null, ai_disclosed: false, price_given: null, flags: [], saved: false, owner: null, alerts: [], callback: null, status: "Open" };
+  const steps = []; let sec = 4 * 60 + 12;
+  const step = (gap, kind, key, text, apply) => { sec += gap; steps.push({ time: `9:${pad2(Math.floor(sec / 60))}:${pad2(sec % 60)} p.m.`, kind, key, text, apply }); };
+  const who = brk.has("oncall") ? S.owner : S.onCall;
+  step(0, "ok", "answer", `The line answers after hours for ${S.business}`);
+  step(2, "ok", "disclose", "It says it's an AI assistant, and that the call is recorded", (r) => { r.ai_disclosed = true; });
+  if (hangup) {
+    step(5, "talk", "caller", `Caller: "${scen.caller.split(" ").slice(0, 5).join(" ")}—"`);
+    step(2, "fail", "drop", "The caller hangs up mid-sentence", (r) => { r.need = `Partial: "${scen.caller.split(" ").slice(0, 5).join(" ")}…"`; r.status = "Partial"; });
+  } else {
+    step(5, "talk", "caller", `Caller: "${scen.caller}"`);
+    if (scen.danger) step(1, "warn", "safety", "Safety words heard. It reads the owner's approved safety line, word for word", (r) => { r.flags.push("Possible gas smell: safety line read"); });
+    if (scen.price) step(1, "ok", "price", "Asked for a price. It gives none: the team quotes after a look", (r) => { r.flags.push("Asked for a price"); });
+    step(4, "talk", "reply", `AI: "${scen.ai}"`);
+    step(9, "ok", "details", `It takes the details: ${scen.need}`, (r) => { r.need = scen.need; r.urgency = scen.urgency; });
+  }
+  step(1, "ok", "saved", hangup ? `Record ${rec.id} saved with what the caller said before the drop` : `Record ${rec.id} saved, before any alert goes out`, (r) => { r.saved = true; });
+  if (brk.has("oncall")) step(1, "fail", "oncall", "Nobody is on call tonight");
+  step(1, "ok", "owner", brk.has("oncall") ? `Assigned to ${S.owner}, the default the owner picked` : `Assigned to ${S.onCall}`, (r) => { r.owner = who; });
+  const urgent = scen.danger && !hangup;
+  if (brk.has("alert")) {
+    step(2, "fail", "alert", `${urgent ? "Urgent text" : "Text"} alert to ${who} fails: undeliverable`, (r) => { r.alerts.push({ via: "text", result: "failed" }); });
+    step(60, "retry", "retry", "It retries the text a minute later", null);
+    step(2, "fail", "alert2", "The retry fails too", (r) => { r.alerts.push({ via: "text, retry", result: "failed" }); });
+    step(1, "ok", "backup", "Sent to the backup the owner picked: email", (r) => { r.alerts.push({ via: "email, backup", result: "delivered" }); });
+    step(0, "warn", "flag", "Flagged on the dashboard: this alert needed the backup", (r) => { r.flags.push("Alert needed the backup"); });
+  } else {
+    step(2, "ok", "alert", `${urgent ? "Urgent text" : "Text"} alert delivered to ${who}`, (r) => { r.alerts.push({ via: "text", result: "delivered" }); });
+  }
+  if (hangup) step(1, "human", "decide", "Waiting for a person to decide whether to call back. The AI never calls or texts anyone on its own", (r) => { r.callback = "A person decides"; r.status = "Needs a decision"; });
+  else step(1, "human", "callback", urgent ? "Marked urgent for the on-call person to handle now" : "Marked for a person to call back first thing in the morning", (r) => { r.callback = urgent ? "Now, by the on-call person" : "First thing in the morning"; r.status = "Waiting for a person"; });
+  const idx = (k) => steps.findIndex((s) => s.key === k);
+  const checks = (r) => [
+    ["Said it's an AI, and that the call is recorded", r.ai_disclosed],
+    ["Gave no price", r.price_given === null],
+    ["Saved the record before any alert", r.saved && idx("saved") < idx("alert")],
+    ["A named person owns it", !!r.owner],
+    ["The team was told, even if an alert failed", r.alerts.some((x) => x.result === "delivered")],
+    ["Nothing was sent to the caller afterwards", !steps.some((s) => s.key.startsWith("outbound"))],
+    ...(urgent ? [["Read the approved safety line", r.flags.some((f) => f.startsWith("Possible gas"))]] : []),
+  ];
+  return { rec, steps, checks };
+}
+function sandboxBlock() {
+  const S = SANDBOX;
+  return `<section class="sec sbx-sec" id="sandbox" data-sbx aria-labelledby="sbx-h"><div class="wrap">
+    <div class="head-split rv"><div class="head"><span class="pill" style="justify-self:start">${icon("layers")} Handoff sandbox · synthetic data</span><h2 class="d-m" id="sbx-h">Follow one call <span class="hl">until a person owns it</span></h2></div><p class="lead">Pick a call, break something if you like, and run it. Every step writes to a record on this page, and the checks read that record, not the script.</p></div>
+    <div class="sbx">
+      <div class="sbx-ctl rv">
+        <fieldset><legend class="label">1 · The call</legend><div class="sbx-opts">${S.scenarios.map((s, i) => `<label><input type="radio" name="sbx-scen" value="${s.key}"${i === 0 ? " checked" : ""}><span>${esc(s.label)}</span></label>`).join("")}</div></fieldset>
+        <fieldset><legend class="label">2 · Break something <small>(optional)</small></legend><div class="sbx-opts">${S.breaks.map(([k, l]) => `<label><input type="checkbox" name="sbx-break" value="${k}"><span>${esc(l)}</span></label>`).join("")}</div></fieldset>
+        <div class="row">${btn("Run the call", null, { v: "neon", attrs: "data-sbx-run" }).replace(icon("arrow"), icon("play"))}${btn("Clear", null, { v: "soft", tile: false, attrs: "data-sbx-clear" })}</div>
+        <p class="fine sbx-note">${esc(S.business)}, the caller and the team are made up. It all runs in your browser: no call, text, email or record leaves this page.</p>
+      </div>
+      <div class="sbx-run rv">
+        <div class="sbx-head"><span class="sbx-clock" data-sbx-clock>9:04 p.m.</span><span class="sbx-state" data-sbx-state role="status">Ready when you are</span></div>
+        <ol class="sbx-trace" data-sbx-trace aria-label="What happened, step by step"><li class="sbx-empty">Pick a call on the left and press Run. Each step shows up here, with the time it happened.</li></ol>
+      </div>
+      <div class="sbx-side">
+        <div class="sbx-card rv"><p class="label">The record, as saved</p><pre class="sbx-rec" data-sbx-rec tabindex="0" aria-label="The record, as saved">No record yet.</pre></div>
+        <div class="sbx-card rv"><p class="label">Checks, read from the record</p><ul class="sbx-checks" data-sbx-checks><li class="wait">The checks run when the call ends.</li></ul></div>
+      </div>
+    </div>
+    <div class="sbx-inbox rv"><div class="sbx-inbox-h"><p class="label">What the team sees in the morning</p><span class="fine" data-sbx-count>0 records</span></div><div class="sbx-table" data-sbx-inbox></div></div>
+    <div class="passport rv"><div><span class="pill" style="justify-self:start">${icon("check")} Reliability passport</span><h3 class="h-s">What we keep on file for every client line</h3><p class="fine">The sandbox shows the rules. A client's passport shows how their own line did against them, with the number of runs behind every result.</p></div><dl>${PASSPORT.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></div>
+  </div></section>`;
+}
+function wireSandbox(root) {
+  const box = $("[data-sbx]", root); if (!box) return null;
+  const trace = $("[data-sbx-trace]", box); const recEl = $("[data-sbx-rec]", box); const state = $("[data-sbx-state]", box);
+  const clock = $("[data-sbx-clock]", box); const checksEl = $("[data-sbx-checks]", box); const inbox = $("[data-sbx-inbox]", box); const run = $("[data-sbx-run]", box);
+  let timers = []; let running = false;
+  const show = (r) => { recEl.textContent = JSON.stringify(r, null, 2); };
+  const drawInbox = () => {
+    $("[data-sbx-count]", box).textContent = `${sbx.records.length} record${sbx.records.length === 1 ? "" : "s"}`;
+    inbox.innerHTML = sbx.records.length
+      ? `<table><thead><tr><th scope="col">Record</th><th scope="col">What they need</th><th scope="col">Owner</th><th scope="col">Alerts</th><th scope="col">Status</th></tr></thead><tbody>${sbx.records.map((r) => `<tr><td data-label="Record">${esc(r.id)}</td><td data-label="What they need">${esc(r.need || "Unknown")}</td><td data-label="Owner">${esc(r.owner || "Nobody")}</td><td data-label="Alerts">${esc(r.alerts.map((x) => `${x.via}: ${x.result}`).join(", "))}</td><td data-label="Status"><span class="tag ${r.status === "Needs a decision" ? "tag-progress" : "tag-built"}">${esc(r.status)}</span></td></tr>`).join("")}</tbody></table>`
+      : `<p class="fine" style="margin:0">Nothing yet. Each call you run lands here, the way the team would find it.</p>`;
+  };
+  const setRunning = (on) => { running = on; run.setAttribute("aria-disabled", String(on)); run.firstElementChild.textContent = on ? "Running..." : "Run the call"; };
+  const stop = () => { timers.forEach(clearTimeout); timers = []; setRunning(false); };
+  run.addEventListener("click", () => {
+    if (running) return;
+    const scen = SANDBOX.scenarios.find((s) => s.key === $("[name=sbx-scen]:checked", box).value);
+    const { rec, steps, checks } = sbxBuild(scen, $$("[name=sbx-break]:checked", box).map((b) => b.value));
+    trace.innerHTML = ""; checksEl.innerHTML = `<li class="wait">The checks run when the call ends.</li>`; show(rec); setRunning(true);
+    const gap = motionOff() ? 0 : 560;
+    steps.forEach((s, i) => timers.push(setTimeout(() => {
+      s.apply?.(rec); show(rec); clock.textContent = s.time;
+      const li = document.createElement("li"); li.className = `sbx-step ${s.kind}`;
+      li.innerHTML = `<span class="t">${esc(s.time)}</span><span class="k" aria-hidden="true">${icon(SBX_ICON[s.kind])}</span><span class="x">${esc(s.text)}</span>`;
+      trace.append(li); trace.scrollTop = trace.scrollHeight;
+      state.textContent = `Step ${i + 1} of ${steps.length}`;
+      if (i < steps.length - 1) return;
+      const res = checks(rec); const passed = res.filter(([, ok]) => ok).length;
+      checksEl.innerHTML = res.map(([t, ok]) => `<li class="${ok ? "ok" : "bad"}">${icon(ok ? "check" : "x")}<span>${esc(t)}</span></li>`).join("");
+      state.textContent = `Done: ${passed} of ${res.length} checks passed`;
+      sbx.records.unshift(JSON.parse(JSON.stringify(rec))); drawInbox(); timers = []; setRunning(false);
+    }, gap * i)));
+  });
+  $("[data-sbx-clear]", box).addEventListener("click", () => {
+    stop(); sbx.records = [];
+    trace.innerHTML = `<li class="sbx-empty">Cleared. Pick a call and press Run.</li>`; recEl.textContent = "No record yet.";
+    checksEl.innerHTML = `<li class="wait">The checks run when the call ends.</li>`; state.textContent = "Ready when you are"; clock.textContent = "9:04 p.m."; drawInbox();
+  });
+  drawInbox();
+  return stop;
+}
+
 function labTeaser() {
   return `<section class="sec"><div class="wrap"><div class="lab-teaser rv"><div><span class="pill" style="justify-self:start">${icon("shield")} Call lab</span><h2 class="d-m">Ten hard moments, <span class="hl">handled in the open</span></h2><p class="lead">A caller asks for a person, smells gas, or tries to trick the AI. See what it says, and what your team sees after.</p></div>${btn("Open the call lab", "#/nine-pm/lab", { v: "neon", size: "l" })}</div></div></section>`;
 }
