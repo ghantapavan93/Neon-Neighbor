@@ -575,8 +575,12 @@ PAGES.industries = (parts) => {
   return {
     title: "Who we help",
     html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Built for the people who <span class="hl">keep Austin running</span></h1><p class="lead">Every trade has its own busy season, its own questions and its own customers. Pick yours to see what we'd build first.</p></div></section>
-    <section class="sec" style="padding-top:20px"><div class="wrap"><div class="ind-grid" style="margin-top:0">${INDUSTRIES.map((i) => `<a class="icard rv" href="#/industries/${i.slug}">${photo(i.photo, { sizes: "(max-width: 640px) 50vw, 25vw", decor: true })}<span class="go" aria-hidden="true">${icon("arrow")}</span><b>${esc(i.name)}</b><small>${esc(i.line)}</small></a>`).join("")}</div>
-    <p class="fine" style="margin-top:18px">Our AI phone line (Front Desk) isn't offered to medical or dental offices. Websites and publicity are.</p></div></section>
+    <section class="sec" style="padding-top:20px"><div class="wrap"><div class="ind-grid" style="margin-top:0">${INDUSTRIES.map((i) => `<a class="icard rv" href="#/industries/${i.slug}">${photo(i.photo, { sizes: "(max-width: 640px) 50vw, 25vw", decor: true })}<span class="go" aria-hidden="true">${icon("arrow")}</span><b>${esc(i.name)}</b><small>${esc(i.line)}</small></a>`).join("")}<a class="icard icard-ask rv" href="#/start"><span class="ic">${icon("spark")}</span><b>Don't see your trade?</b><small>Tell us what you do in four taps. We'll say plainly if we can help.</small><span class="go" aria-hidden="true">${icon("arrow")}</span></a></div></div></section>
+    <section class="sec panel p-ink"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Every trade, every time</span><h2 class="d-m" style="color:#fff">What every trade gets, <span class="neon-word">and what we won't do</span></h2></div>
+      <div class="pv-two">
+        <div class="pv-box rv"><span class="ic">${icon("check")}</span><h2 class="h-s">Every trade gets</h2>${policyList(["We start from your own calls, questions and busy season.", "Every AI we build says it's an AI.", "Drafts only: nothing goes out without your OK.", "Amy sets the price, in writing, after a first conversation.", "You own your website, domain and accounts."])}<div class="row">${btn("Hear a sample call", null, { v: "ink", attrs: "data-open-call" })}</div></div>
+        <div class="pv-box pv-wont rv"><span class="ic">${icon("x")}</span><h2 class="h-s">What we won't do</h2>${policyList(["Offer our AI phone line to medical, dental or therapy offices. Websites and publicity, yes.", "Have an AI call or text anyone first.", "Promise rankings, AI answers or press coverage.", "Buy, gate or filter reviews."], "x")}</div>
+      </div></div></section>
     ${ctaBlock()}`,
   };
 };
@@ -862,7 +866,7 @@ PAGES.contact = () => ({
   <aside class="ct-side">
     <div class="ct-next rv"><span class="pill">What happens next</span><h2 class="h-s">After you send it</h2><ol>${PLAN_NEXT.map(([ic, t, dd], i) => `<li><span class="ic">${icon(ic)}</span><span><small>0${i + 1}</small><b>${esc(i === 0 ? "You send your message" : t)}</b><span>${esc(i === 0 ? "It lands with Amy. No account, no sales funnel." : dd)}</span></span></li>`).join("")}</ol></div>
     <div class="ct-routes rv"><p class="label">Not ready to write?</p>${[["spark", "Build my plan in four taps", "#/start", ""], ["chat", "Ask our AI. It says it's an AI.", null, "data-open-chat"], ["phone", "Hear a sample call", null, 'data-open-call="plumbing"']].map(([ic, t, h, at]) => h ? `<a class="ct-route" href="${h}"><span class="ic">${icon(ic)}</span><b>${esc(t)}</b>${icon("arrow")}</a>` : `<button type="button" class="ct-route" ${at}><span class="ic">${icon(ic)}</span><b>${esc(t)}</b>${icon("arrow")}</button>`).join("")}</div>
-    <div class="reach ct-reach rv">${[["users", "Who reads this", "A person on our team. Not a bot, and not a ticket queue."], ["phone", "Phone", "Shown here once it's approved."], ["mail", "Email", "Shown here once it's approved."], ["home", "Where we work", "Austin and Central Texas. Ask us about elsewhere."]].map(([ic, t, d]) => `<div><span class="ic">${icon(ic)}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>
+    <div class="reach ct-reach rv">${[["users", "Who reads this", "A person on our team. Not a bot, and not a ticket queue."], ["home", "Where we work", "Austin and Central Texas. Ask us about elsewhere."]].map(([ic, t, d]) => `<div><span class="ic">${icon(ic)}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>
   </aside></div></section>
   ${faqBlock([["Who reads my message?", "A person on our team. Not a bot, and not a ticket queue."], ["Is the first conversation free?", "Yes. If we can't help, we'll tell you who can."], ["Do I need to know what I want?", "No. Tell us the problem in your own words. Working out the fix is our job."]], { title: "Before you write", photoName: "phone-workbench" })}`,
   mount: wireContact,
@@ -888,11 +892,18 @@ PAGES.tools = (parts) => {
   if (!t) return {
     title: "Free AI tools",
     html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Free tools, <span class="hl">no sign-up</span></h1><p class="lead">Small tools we built to show how we work. The AI ones say they're AI and only ever write drafts for you.</p></div></section>
-    <section class="sec" style="padding-top:20px"><div class="wrap"><div class="svc-chips">${TOOLS.map((x) => `<a class="svc-chip rv" href="#/tools/${x.slug}"><span class="ic">${icon(x.icon)}</span>${x.ai ? '<span class="tag tag-built">Uses AI</span>' : '<span class="tag">No AI</span>'}<b>${esc(x.name)}</b><small>${esc(x.menu)}</small></a>`).join("")}</div></div></section>${ctaBlock()}`,
+    <section class="sec" style="padding-top:20px"><div class="wrap"><a class="tool-feature rv" href="#/tools/lit-up"><span class="tf-bg" aria-hidden="true">${photo("neon-maker", { sizes: "100vw", decor: true })}</span><span class="tf-copy"><span class="tag tag-built">Uses AI · Start here</span><b>Your business, lit up</b><small>Type your business name and watch it light up as a sign, with taglines and a sample greeting. Thirty seconds, no sign-up.</small><span class="btn btn-neon"><span>Light it up</span><span class="tile">${icon("arrow")}</span></span></span></a>
+    <div class="svc-chips tool-grid">${TOOLS.filter((x) => x.slug !== "lit-up").map((x) => `<a class="svc-chip rv" href="#/tools/${x.slug}"><span class="ic">${icon(x.icon)}</span>${x.ai ? '<span class="tag tag-built">Uses AI</span>' : '<span class="tag">No AI</span>'}<b>${esc(x.name)}</b><small>${esc(x.menu)}</small></a>`).join("")}</div></div></section>${ctaBlock()}`,
   };
-  return { title: t.name, html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/tools">${icon("back")}Free tools</a><h1 class="d-l">${esc(t.name)}</h1><p class="lead">${esc(t.menu)}.</p></div></section><section class="sec" style="padding-top:20px"><div class="wrap">${toolBody(t.slug)}</div></section>${t.slug === "profile-checkup" ? auditBlock() : ""}${ctaBlock()}`, mount: (root) => wireTool(t.slug, root) };
+  return { title: t.name, html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/tools">${icon("back")}Free tools</a><h1 class="d-l">${esc(t.name)}</h1><p class="lead">${esc(t.menu)}.</p></div></section><section class="sec" style="padding-top:20px"><div class="wrap">${toolBody(t.slug)}</div></section>${TOOL_NEXT[t.slug] ? `<section class="sec panel p-mist"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">When you'd rather not do it yourself</span><h2 class="d-m">Where we <span class="hl">can help</span></h2></div><div class="ptiles ptiles-wide">${TOOL_NEXT[t.slug].map((s) => productTile(PRD[s])).join("")}</div></div></section>` : ""}${t.slug === "profile-checkup" ? auditBlock() : ""}${ctaBlock()}`, mount: (root) => wireTool(t.slug, root) };
 };
 
+// The products a tool's result points to.
+const TOOL_NEXT = {
+  "review-reply": ["review-requests", "google-profile"], "story-finder": ["press-releases", "media-kit", "launch-publicity"], "profile-checkup": ["google-profile", "local-seo", "ai-search"],
+  "missed-call-math": ["ai-phone", "call-capture", "virtual-receptionist"], "press-room": ["press-releases", "media-kit", "launch-publicity"], "lead-leak-check": ["call-capture", "ai-crm", "smart-forms"],
+  "blog-ideas": ["seo-blog", "local-seo"], "agency-scorecard": ["website-builder", "care-plan"], "quote-card": ["review-requests", "social-posts"],
+};
 function toolBody(slug) {
   if (slug === "agency-scorecard") return scorecardBody();
   if (slug === "quote-card") return quoteCardBody();
@@ -1271,7 +1282,8 @@ PAGES["ai-promise"] = () => ({
   ${ctaBlock()}`,
 });
 
-PAGES["404"] = () => ({ title: "Not found", html: `<section class="panel p-grain page-hero"><div class="wrap"><h1 class="d-l">That page wandered off.</h1><p class="lead">Try the home page or ask our AI.</p><div class="row">${btn("Go home", "#/", { v: "neon" })}${btn("Search the site", null, { v: "ink", attrs: "data-open-search" })}${btn("Ask our AI", null, { v: "ink", attrs: "data-open-chat" })}</div></div></section>` });
+PAGES["404"] = () => ({ title: "Not found", dark: true, html: `<section class="panel p-photo page-hero nf-hero"><div class="bg">${photo("austin-night", { decor: true, eager: true })}</div><div class="wrap"><span class="pill pill-glass" style="justify-self:start">${icon("search")} Page not found</span><h1 class="d-xl" style="color:#fff">That page <span class="neon-word">wandered off.</span></h1><p class="lead">The link may be old, or a letter got lost. Search the site, ask our AI, or start from one of these.</p><div class="row">${btn("Search the site", null, { v: "neon", size: "l", attrs: "data-open-search" })}${btn("Ask our AI", null, { v: "ghost", size: "l", tile: false, attrs: "data-open-chat" })}</div>
+    <div class="nf-links">${[["home", "Home", "#/"], ["layers", "Services", "#/services"], ["users", "Who we help", "#/industries"], ["star", "Our work", "#/work"], ["play", "See it work", "#/see-it-work"], ["spark", "Build my plan", "#/start"]].map(([ic, t, h]) => `<a href="${h}"><span class="ic">${icon(ic)}</span>${esc(t)}</a>`).join("")}</div></div></section>` });
 
 // ---------------------------------------------------------------- v14: problem picker, product wall, depth blocks
 function problemBlock() {
@@ -1629,9 +1641,24 @@ PAGES.guides = (parts) => {
   return {
     title: "Guides",
     html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Plain-words guides, <span class="hl">free to keep</span></h1><p class="lead">Short guides we wrote for owners who'd rather do it themselves, or want to know what good looks like before they hire anyone. Each one ends with a checklist.</p></div></section>
-    <section class="sec" style="padding-top:20px"><div class="wrap"><div class="gcards">${GUIDES.map((g) => guideCard(g)).join("")}</div><p class="fine" style="margin-top:16px">Written by us. Plain-words summaries, not legal advice.</p></div></section>
+    <section class="sec" style="padding-top:20px"><div class="wrap"><div class="gcards gcards-feature">${GUIDES.map((g) => guideCard(g)).join("")}</div><p class="fine" style="margin-top:16px">Written by us. Plain-words summaries, not legal advice.</p></div></section>
     ${ctaBlock()}`,
   };
+};
+
+// One labelled sample per guide: the thing the guide tells you to make, shown made.
+const sampleLines = (rows) => `<div class="gd-lines">${rows.map(([k, v]) => `<p><small>${esc(k)}</small>${esc(v)}</p>`).join("")}</div>`;
+const GUIDE_SAMPLE = {
+  "ai-phone-questions": { title: "The first thing a good AI line says", note: "Example business. You approve the real words before anything goes live.",
+    body: () => sampleLines([["Greeting", "Thanks for calling Example Plumbing Co. I'm the after-hours AI assistant, and this call is recorded. How can I help?"], ["When it isn't sure", "I don't want to guess about that. I'll take your details, and a person from the team will call you back."], ["In an emergency", "If anyone is in danger, please hang up and call 911."]]) },
+  "google-profile-afternoon": { title: "A profile that answers the basics", note: "Sample profile. Every detail must be true for your business.",
+    body: () => `<div class="gd-mock">${mocks.profile()}</div>${sampleLines([["Category", "The one that matches your main work"], ["Hours", "Including holidays, so nobody drives to a locked door"], ["Photos", "Real work, your team, your storefront or truck"]])}` },
+  "pitch-local-news": { title: "A pitch note an editor can use", note: "Example business and facts. Every fact in a real pitch must be true and checked.",
+    body: () => sampleLines([["Subject", "Round Rock plumber teaches neighbors to find their shut-off valve, free, Saturday"], ["What happened", "Example Plumbing Co. is holding a free 30-minute class on finding and turning off your water."], ["Why neighbors care", "Knowing where the valve is can save a kitchen when a pipe bursts."], ["When and where", "Saturday at 10 a.m., at a neighborhood library. Free, no sign-up."], ["Contact", "[Your name and phone]"]]) },
+  "asking-for-reviews": { title: "A review ask that gets read", note: "Send it to every customer, not just the happy ones. Never offer anything in return.",
+    body: () => `<div class="gd-mock">${mk("m-sms", `${mkH("Text message", "Example Plumbing Co.")}<span class="bub ai">Hi, it's the team at Example Plumbing Co. Thanks for having us out today. If you have a minute, would you share how it went? [review link]</span>${mkF("One link. No discount, no gift. Sent to every customer.")}`)}</div>` },
+  "plug-lead-leaks": { title: "Where leads slip away, in one line", note: "A sample map. Your own leaks show up when you run the lead-leak check.",
+    body: () => `<ol class="gd-leaks">${[["phone", "Call", "Rings out after hours"], ["layers", "Form", "Lands in an inbox nobody checks"], ["mail", "Quote", "Sent, then never followed up"], ["chat", "Reply", "Takes two days"], ["chart", "Source", "Nobody knows which sign worked"]].map(([ic, t, dd]) => `<li><span class="ic">${icon(ic)}</span><b>${esc(t)}</b><small>${esc(dd)}</small></li>`).join("")}</ol>` },
 };
 
 function guidePage(g, sub) {
@@ -1644,6 +1671,7 @@ function guidePage(g, sub) {
       <nav class="gd-toc" aria-label="In this guide"><p class="label">In this guide</p><ol>${g.sections.map(([h], i) => `<li><a href="#/guides/${g.slug}/${i}" data-gtoc="${i}"><span>${pad2(i + 1)}</span>${esc(h)}</a></li>`).join("")}<li><a href="#/guides/${g.slug}/check" data-gtoc="check"><span>${icon("check")}</span>Your checklist</a></li></ol></nav>
       <article class="gd-body">
         ${g.sections.map(([h, p], i) => `<section class="gd-s rv" id="gs-${i}" data-gsec="${i}"><span class="gd-n" aria-hidden="true">${pad2(i + 1)}</span><h2 class="h-s">${esc(h)}</h2><p>${esc(p)}</p></section>`).join("")}
+        ${GUIDE_SAMPLE[g.slug] ? `<figure class="gd-sample rv"><figcaption><span class="tag">${icon("layers")} Sample</span><b>${esc(GUIDE_SAMPLE[g.slug].title)}</b></figcaption>${GUIDE_SAMPLE[g.slug].body()}<p class="fine" style="margin:0">${esc(GUIDE_SAMPLE[g.slug].note)}</p></figure>` : ""}
         <section class="gd-check rv" id="gs-check" data-gsec="check" aria-labelledby="gch-h"><div class="gd-ch-h"><h2 class="h-xs" id="gch-h">Your checklist</h2><span class="gd-ct" data-gct aria-live="polite"></span></div><div class="gd-bar" aria-hidden="true"><i data-gbar></i></div>
           ${g.check.map((c, i) => `<label class="check-row"><input type="checkbox" data-gc="${i}"${done.has(i) ? " checked" : ""}><span>${esc(c)}</span></label>`).join("")}
           <p class="fine" style="margin:10px 0 0">Ticks stay on this page only. Nothing is saved or sent.</p></section>
@@ -1659,8 +1687,9 @@ function guidePage(g, sub) {
       const draw = () => { ct.textContent = `${done.size} of ${boxes.length}`; bar.style.transform = `scaleX(${done.size / boxes.length})`; };
       boxes.forEach((b) => b.addEventListener("change", () => { const i = Number(b.dataset.gc); b.checked ? done.add(i) : done.delete(i); draw(); }));
       draw();
-      // Table of contents follows the section in the middle of the screen.
+      // Table of contents follows the section in the middle of the screen, starting on the first one.
       const links = $$("[data-gtoc]", root);
+      links[0]?.setAttribute("aria-current", "true");
       const io = new IntersectionObserver((es) => es.forEach((e) => {
         if (!e.isIntersecting) return;
         links.forEach((a) => (a.dataset.gtoc === e.target.dataset.gsec ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
@@ -2308,6 +2337,26 @@ function wireQuoteCard(root) {
       try { await dl.save({ filename: `${slugify(qc.biz || "review")}-review-card.svg`, data: quoteSvg(true) }); msg.textContent = "Saved."; }
       catch (e) { msg.textContent = saveError(e); }
     });
+    // Social sites take PNG, not SVG. In a plain browser we draw the card at 1080 x 1080 and save that too.
+    if (dl === browserSaver) {
+      const png = Object.assign(document.createElement("button"), { type: "button", className: "btn btn-ink btn-l", innerHTML: `<span>Save as PNG</span><span class="tile">${icon("arrow")}</span>` });
+      save.after(png);
+      const syncPng = () => { png.disabled = save.disabled; };
+      new MutationObserver(syncPng).observe(save, { attributes: true, attributeFilter: ["disabled"] }); syncPng();
+      png.addEventListener("click", async () => {
+        if (png.disabled) return;
+        try {
+          const url = URL.createObjectURL(new Blob([quoteSvg(false)], { type: "image/svg+xml" }));
+          const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
+          const cv = Object.assign(document.createElement("canvas"), { width: 1080, height: 1080 });
+          cv.getContext("2d").drawImage(img, 0, 0, 1080, 1080); URL.revokeObjectURL(url);
+          const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
+          const a2 = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `${slugify(qc.biz || "review")}-review-card.png` });
+          document.body.append(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(a2.href), 4000);
+          msg.textContent = "Saved as PNG.";
+        } catch { msg.textContent = "Couldn't make the PNG here. The SVG works everywhere that takes SVG."; }
+      });
+    }
   });
   sync();
 }
