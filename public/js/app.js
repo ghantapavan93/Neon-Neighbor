@@ -554,6 +554,17 @@ function productPage(p) {
   };
 }
 
+// What a visitor can try on this site for each service: demos, free tools and live work. [icon, title, line, href, attrs]
+const SERVICE_TRY = {
+  websites: [["globe", "Open the live sites", "Three sites we built or brought back", "#/see-it-work"], ["bulb", "Your business, lit up", "Your name in lights in thirty seconds", "#/tools/lit-up"], ["check", "Agency scorecard", "Twelve questions to ask any web shop", "#/tools/agency-scorecard"]],
+  "ai-agents": [["chat", "Chat with our AI", "It says it's an AI and never quotes a price", null, "data-open-chat"], ["star", "Review reply drafter", "Paste a review, get a draft you post", "#/tools/review-reply"], ["spark", "Blog idea maker", "Post ideas from real customer questions", "#/tools/blog-ideas"]],
+  "get-found": [["store", "Google profile checkup", "Ten checks, no sign-up", "#/tools/profile-checkup"], ["star", "Review quote card", "Turn a real review into a card", "#/tools/quote-card"], ["layers", "The profile guide", "One afternoon, one profile, done right", "#/guides/google-profile-afternoon"]],
+  "front-desk": [["phone", "Hear a sample call", "A scripted after-hours call", null, 'data-open-call="plumbing"'], ["shield", "The call lab", "Ten hard moments, handled in the open", "#/nine-pm/lab"], ["calendar", "Austin at 9 p.m.", "One call, from 9:04 p.m. to the morning", "#/nine-pm"]],
+  spotlight: [["mic", "Press story finder", "Three angles from what's true and new", "#/tools/story-finder"], ["layers", "PR campaign room", "Facts, angles, a kit and a pitch draft", "#/tools/press-room"], ["chat", "The pitch guide", "How to pitch a story editors can use", "#/guides/pitch-local-news"]],
+  "content-video": [["play", "The commercial we're making", "A 30-second spot, labelled honestly", "#/work/fridge-commercial"], ["star", "Review quote card", "A post-ready card from a real review", "#/tools/quote-card"], ["bulb", "Your business, lit up", "Taglines and a sign in thirty seconds", "#/tools/lit-up"]],
+  systems: [["chart", "Which sign made the phone ring?", "Filter a sample week of calls", "#/products/call-capture"], ["search", "Lead-leak check", "Eight questions, where leads slip away", "#/tools/lead-leak-check"], ["phone", "Missed-call math", "Your numbers, your estimate", "#/tools/missed-call-math"]],
+  care: [["search", "Lead-leak check", "What a monthly check looks for", "#/tools/lead-leak-check"], ["globe", "A site we brought back", "A tax office site, back online", "#/work/tax-office-rescue"], ["check", "Agency scorecard", "Questions to ask about care after launch", "#/tools/agency-scorecard"]],
+};
 function servicePage(s, anchor) {
   const related = WORK.filter((w) => w.tags.includes(s.slug));
   const media = [...(SERVICE_MEDIA[s.slug] || []), "plumber-water-heater", "electrician-panel", "salon-stylist", "roofer-drill", "musician-stage", "hvac-thermostat"];
@@ -565,6 +576,8 @@ function servicePage(s, anchor) {
         <div class="split-media">${photo(media[i % media.length], { sizes: "(max-width: 860px) 100vw, 50vw", decor: true })}<div class="glass-card" style="color:#fff;width:min(360px,100%)"><p class="label" style="color:var(--on-ink-mute)">${esc(f.title)}</p><ul class="ticks" style="margin:0">${f.bullets.map((b) => `<li>${icon("check")}<span>${esc(b)}</span></li>`).join("")}</ul></div></div></div>`).join("")}</div></div></section>
     ${PRODUCTS.some((p) => p.service === s.slug) ? `<section class="sec panel p-ink"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">See each one</span><h2 class="d-m" style="color:#fff">${esc(s.name)}, <span class="neon-word">on screen</span></h2></div><div class="ptiles ptiles-wide">${PRODUCTS.filter((p) => p.service === s.slug).map((p) => productTile(p)).join("")}</div></div></section>` : ""}
     <section class="sec panel p-mist"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">How we build it with you</span><h2 class="d-m">You're in the room for every step</h2></div>${stepsBlock()}</div></section>
+    ${SERVICE_TRY[s.slug] ? `<section class="sec panel p-ink"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Try it now</span><h2 class="d-m" style="color:#fff">See ${esc(s.name)} <span class="neon-word">before you buy</span></h2></div>
+      <div class="cx-tiles">${SERVICE_TRY[s.slug].map(([ic, t, dd, h, at]) => h ? `<a class="cx-tile rv" href="${h}"><span class="ic">${icon(ic)}</span><b>${esc(t)}</b><small>${esc(dd)}</small></a>` : `<button type="button" class="cx-tile rv" ${at}><span class="ic">${icon(ic)}</span><b>${esc(t)}</b><small>${esc(dd)}</small></button>`).join("")}</div></div></section>` : ""}
     ${related.length ? `<section class="sec"><div class="wrap head center rv"><h2 class="d-m">${esc(s.name)}: <span class="hl">work so far</span></h2></div><div class="strip" data-strip style="margin-top:32px">${related.map((w) => workCard(w)).join("")}</div><div class="wrap">${workDisclaimer}</div></section>` : ""}
     ${faqBlock(s.faq, { title: `${s.name} FAQs` })}
     ${ctaBlock()}`,
