@@ -874,7 +874,62 @@ function toolBody(slug) {
   if (slug === "story-finder") return `<div class="tool-box"><label style="display:grid;gap:6px;font-weight:600">What does your business do?<input class="field" data-t-biz placeholder="Family-run holiday lighting company in Austin"></label><label style="display:grid;gap:6px;font-weight:600">Anything new or unusual lately?<textarea class="field" data-t-in placeholder="We lit up a children's hospital wing for free. Our oldest customer has been with us 15 years."></textarea></label>${btn("Find story ideas", null, { v: "neon", attrs: "data-t-go" })}<div class="tool-out" data-t-out aria-live="polite">Three story ideas show up here.</div><p class="fine" data-t-note style="margin:0">AI ideas only. Every fact has to be true, and editors decide what runs.</p></div>`;
   if (slug === "profile-checkup") return `<div class="tool-box"><div>${PROFILE_CHECKS.map(([q], i) => `<label class="check-row"><input type="checkbox" data-pc="${i}"><span>${esc(q)}</span></label>`).join("")}</div><div style="display:flex;gap:18px;align-items:center"><span class="score" data-score>0</span><span class="fine">out of 100</span></div><div data-fixes></div><p class="fine" style="margin:0">A self-check based only on your answers. It doesn't look at your real profile, and the number isn't a rating of your business.</p></div>`;
   if (slug !== "missed-call-math") return `<div class="tool-box"><p class="note" style="margin:0">This tool isn't built yet.</p>${btn("See every free tool", "#/tools", { v: "ink", size: "s" })}</div>`;
-  return `<div class="tool-box"><div class="num-grid"><label>Calls you miss in a typical week<input class="field" type="number" min="0" inputmode="numeric" value="5" data-n="calls"></label><label>Out of 10 missed callers, how many would have booked?<input class="field" type="number" min="0" max="10" inputmode="numeric" value="3" data-n="rate"></label><label>Average job value ($)<input class="field" type="number" min="0" inputmode="numeric" value="300" data-n="value"></label></div><div class="tool-out" data-mc aria-live="polite"></div><p class="fine" style="margin:0">Your numbers, your estimate. This isn't a promise of what any service will do.</p></div>`;
+  return `<div class="tool-box"><div class="num-grid"><label>Calls you miss in a typical week<input class="field" type="number" min="0" inputmode="numeric" placeholder="For example, 5" data-n="calls"></label><label>Out of 10 missed callers, how many would have booked?<input class="field" type="number" min="0" max="10" inputmode="numeric" placeholder="For example, 3" data-n="rate"></label><label>Average job value ($)<input class="field" type="number" min="0" inputmode="numeric" placeholder="For example, 300" data-n="value"></label></div><div class="tool-out" data-mc aria-live="polite"></div><p class="fine" style="margin:0">Your numbers, your estimate. This isn't a promise of what any service will do.</p></div>`;
+}
+
+// ---------------------------------------------------------------- rule-based drafts (when no AI is available)
+// Each one reads what the owner typed. None of them invents facts, offers discounts or promises results.
+const REVIEW_TOPICS = [
+  [/invoice|bill|price|charg|cost|expensive|quote/, "the bill"],
+  [/late|wait|no.?show|never showed|didn.?t show|on time|schedul|appointment/, "the timing"],
+  [/call(ed)? back|return(ed)? (my )?call|answer|phone|respond|communicat|text/, "how we kept in touch"],
+  [/rude|attitude|unprofessional|disrespect|manner/, "how you were treated"],
+  [/mess|clean|damage|dirt|scratch/, "how we left the place"],
+  [/still|again|didn.?t fix|not fixed|broke|came back|worse/, "the work itself"],
+];
+const NEG = /\bnot\b.*\b(happy|good|great)\b|never|didn.?t|no.?show|rude|late|overcharg|expensive|terrible|awful|worst|disappoint|waste|unprofessional|ignored|mess|damage|refund|scam|one star|1 star|still|again|confus|broke|wrong/;
+const POS = /great|excellent|amazing|fast|quick|friendly|professional|recommend|thank|on time|helpful|love|awesome|clean|kind|fair|best|five stars|5 stars/;
+function ruleReply(review, biz) {
+  const r = review.toLowerCase();
+  const neg = NEG.test(r); const pos = POS.test(r);
+  const topic = (REVIEW_TOPICS.find(([re]) => re.test(r)) || [null, "what happened"])[1];
+  const praise = /on time/.test(r) ? "the crew showed up on time" : /recommend/.test(r) ? "you'd recommend us" : /fast|quick/.test(r) ? "the job went quickly" : /friendly|kind|helpful/.test(r) ? "the team was helpful" : "you had a good experience";
+  const sign = `\n\n${biz}`;
+  if (pos && neg) return `Thank you for taking the time to write this. We're glad ${praise}, and we hear you about ${topic}. We'd like to talk it through, so please reach out to us directly.${sign}`;
+  if (neg) return `We're sorry. This isn't the experience we want anyone to have, and we hear you about ${topic}. Please contact us directly so a person can look into it with you.${sign}`;
+  if (pos) return `Thank you for the kind words. We're glad ${praise}. We'll pass this on to the team.${sign}`;
+  return `Thank you for taking the time to share this. We read every review, and we'd like to hear more, so please reach out to us directly.${sign}`;
+}
+function ruleBlogIdeas(text) {
+  const qs = text.split(/[?\n]+/).map((q) => q.trim().replace(/^[-*\d.)\s]+/, "")).filter((q) => q.length > 3).slice(0, 5);
+  const what = (q) => {
+    const l = q.toLowerCase();
+    if (/^how (long|often)/.test(l)) return "Give a plain range from your real jobs, and the signs it's time.";
+    if (/how much|cost|price/.test(l)) return "Explain what changes the price, without promising a number.";
+    if (/^(is|are|should|do i need|does)|worth/.test(l)) return "Say plainly when the answer is yes and when it's no.";
+    if (/^why/.test(l)) return "List the usual causes, and what an owner can safely check first.";
+    if (/^(can|do) you/.test(l)) return "Say what you do, what you don't, and how to ask.";
+    return "Answer it the way you would on the phone, with a photo from a real job.";
+  };
+  const ideas = qs.map((q) => [`${q.charAt(0).toUpperCase()}${q.slice(1)}?`, what(q)]);
+  [["What to expect on a first visit", "Walk through a first visit, step by step."], ["Questions to ask before you hire anyone", "Help readers choose well, even if they don't choose you."], ["What we see most this season", "Share what's coming up now, from your own recent jobs."]]
+    .forEach((x) => { if (ideas.length < 5) ideas.push(x); });
+  return ideas.map(([t, w], i) => `${i + 1}. ${t}\n   What to answer: ${w}`).join("\n\n");
+}
+function ruleStoryAngles(text, biz) {
+  const lines = text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length > 8);
+  const pick = (re) => lines.find((s) => re.test(s.toLowerCase()));
+  const kinds = [
+    [/free|donat|volunteer|charity|school|hospital|class|neighbor|community/, "A good-neighbor story", "Neighborhood news, local TV"],
+    [/first|new|only|opened|launch|never been|start/, "A local first", "Business section of the local paper"],
+    [/years|anniversar|oldest|since|family|generation|retir/, "A people story", "Newspaper feature, local podcast"],
+    [/season|holiday|summer|winter|storm|freeze|heat|spring|fall/, "A timely tip", "Local TV morning show, newsletters"],
+  ];
+  const used = new Set();
+  const angles = kinds.map(([re, label, outlet]) => { const s = pick(re); if (!s || used.has(s)) return null; used.add(s); return [label, s, outlet]; }).filter(Boolean);
+  lines.filter((s) => !used.has(s)).forEach((s) => { if (angles.length < 3) angles.push(["Something new at " + biz, s, "Local paper, neighborhood newsletter"]); });
+  [["A timely tip", `What ${biz} wants neighbors to know this season.`, "Local TV morning show, newsletters"]].forEach((x) => { if (angles.length < 3) angles.push(x); });
+  return angles.slice(0, 3).map(([label, s, outlet], i) => `${i + 1}. ${label}\n   From what you wrote: "${s.replace(/\.$/, "")}."\n   Who might care: ${outlet}.`).join("\n\n") + "\n\nEvery fact has to be true and checked. Editors decide what runs.";
 }
 
 // Tools whose box is the shared "AI draft" layout (input, button, output, note).
@@ -899,31 +954,36 @@ function wireTool(slug, root) {
   if (slug === "agency-scorecard") return wireScorecard(root) || null;
   if (slug === "quote-card") return wireQuoteCard(root) || null;
   if (slug === "profile-checkup") {
+    let touched = false;
     const draw = () => {
+      if (!touched) { $("[data-score]", root).textContent = "–"; $("[data-fixes]", root).innerHTML = `<p class="note">Tick what's true for your profile. Your score and fix list build as you go.</p>`; return; }
       const boxes = $$("[data-pc]", root); const score = boxes.filter((b) => b.checked).length * 10;
       $("[data-score]", root).textContent = score;
       const fixes = boxes.filter((b) => !b.checked).map((b) => PROFILE_CHECKS[b.dataset.pc][1]);
       $("[data-fixes]", root).innerHTML = fixes.length ? `<p class="label">Your fix list</p><ul class="ticks">${fixes.map((f) => `<li>${icon("check")}<span>${esc(f)}</span></li>`).join("")}</ul>` : `<p class="note">All ten. Nice work. We'd still check what AI tools say about you.</p>`;
     };
-    $$("[data-pc]", root).forEach((b) => b.addEventListener("change", draw)); draw(); return;
+    $$("[data-pc]", root).forEach((b) => b.addEventListener("change", () => { touched = true; draw(); })); touched = $$("[data-pc]", root).some((b) => b.checked); draw(); return;
   }
   if (slug === "missed-call-math") {
     const draw = () => {
       const n = (k) => Math.max(0, Number($(`[data-n="${k}"]`, root).value) || 0);
+      if ($$("[data-n]", root).some((i) => i.value === "")) { $("[data-mc]", root).innerHTML = `<span class="fine">Type your own three numbers to see your estimate.</span>`; return; }
       const month = Math.round(n("calls") * 4.33 * Math.min(10, n("rate")) / 10 * n("value"));
       $("[data-mc]", root).innerHTML = `By your numbers, missed calls could be costing about <b>$${month.toLocaleString()}</b> a month in jobs that went elsewhere.<br><small class="fine">How we got it: ${n("calls")} missed calls a week × 4.33 weeks × ${Math.min(10, n("rate"))} in 10 who'd book × $${n("value").toLocaleString()} a job.</small>`;
     };
     $$("[data-n]", root).forEach((i) => i.addEventListener("input", draw)); draw(); return;
   }
   if (slug === "lead-leak-check") {
+    let touched = false;
     const draw = () => {
+      if (!touched) { $("[data-lk-score]", root).textContent = "–"; $("[data-lk-fixes]", root).innerHTML = `<p class="note">Tick each one that's true for your business. Where leads slip away shows up as you go.</p>`; return; }
       const boxes = $$("[data-lk]", root); const open = boxes.filter((b) => !b.checked);
       $("[data-lk-score]", root).textContent = open.length;
       $("[data-lk-fixes]", root).innerHTML = open.length
         ? `<p class="label">Where leads may be slipping away</p><ul class="ticks">${open.map((b) => { const [, fix, prod] = LEAK_CHECKS[b.dataset.lk]; return `<li>${icon("check")}<span>${esc(fix)} <a href="#/products/${prod}">${esc(PRD[prod].name)}</a></span></li>`; }).join("")}</ul>`
         : `<p class="note">No obvious leaks. We'd still look at your numbers together.</p>`;
     };
-    $$("[data-lk]", root).forEach((b) => b.addEventListener("change", draw)); draw(); return;
+    $$("[data-lk]", root).forEach((b) => b.addEventListener("change", () => { touched = true; draw(); })); touched = $$("[data-lk]", root).some((b) => b.checked); draw(); return;
   }
   if (slug === "press-room") return wirePressRoom(root);
   if (!AI_DRAFT_TOOLS.includes(slug)) return null;
@@ -938,11 +998,8 @@ function wireTool(slug, root) {
         : `Suggest three true local news story angles for "${biz}" based only on these facts. For each: a short headline, one sentence on why a local reporter might care, and which kind of outlet fits (local TV, newspaper, trade press, podcast). Don't invent numbers, awards or quotes. Plain text, numbered 1-3.\n\nFacts:\n${txt}`;
     const smp = await getSample();
     if (!smp) {
-      const qs = txt.split(/[?\n]+/).map((q) => q.trim()).filter(Boolean).slice(0, 5);
-      out.textContent = slug === "review-reply" ? `Thank you for taking the time to share this. We're glad the work went well, and we hear you about the invoice. We'd like to make it clearer, so please reach out to us directly and we'll walk through it with you. — ${biz}`
-        : slug === "blog-ideas" ? [...qs.map((q) => `${q}? A straight answer from ${biz}.`), "What to expect on your first visit.", "Five questions to ask before you hire anyone.", "What we see most often this season."].slice(0, 5).map((t, i) => `${i + 1}. ${t}`).join("\n")
-          : `1. A local first: what you did that nobody nearby has done.\n2. A people story: the customer or crew member behind the work.\n3. A timely tip: what neighbors should know this season.`;
-      note.textContent = "Our AI isn't available in this view, so here's a simple template instead."; return;
+      out.textContent = slug === "review-reply" ? ruleReply(txt, biz) : slug === "blog-ideas" ? ruleBlogIdeas(txt) : ruleStoryAngles(txt, biz);
+      note.textContent = "Our AI isn't available in this view, so this draft comes from simple rules that read what you typed. Check every word."; return;
     }
     ctl?.abort(); ctl = new AbortController(); out.textContent = "Thinking...";
     try { await smp(prompt, { signal: ctl.signal, modelTier: "quick", cache: false, onText: ({ text }) => { out.textContent = text; } }); note.textContent = "AI draft. Check every word before you use it."; }
