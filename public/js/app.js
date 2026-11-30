@@ -1,0 +1,2685 @@
+// Neon Neighbor: hash-routed site. Content lives in n-data.js; this file renders and wires it.
+import {
+  BRAND, FILM_URL, PHOTOS, SERVICES, SERVICE_PLAN, INDUSTRIES, WORK, OUTCOMES, WAYS, PROMISES, COMPARE,
+  HOME_FAQ, TOOLS, PROFILE_CHECKS, PLAN_STEPS, PLAN_MAP, CHAT_RULES,
+  PILLARS, PRODUCTS, SIGNALS, SIGNAL_WHO, SIGNAL_BIZ, PROCESS, LEAK_CHECKS, PR_MOMENTS, PR_FACTS, SOLUTIONS, SOLUTION_NOTES, GLOSSARY,
+  PROBLEMS, PILLAR_DEPTH, JOURNEY, TRUST, SEASONS, IND_FAQ, GUIDES, TRY_IT,
+  CREDO, PILLAR_CREDO, SCORECARD, ONE_CREW, LIT_UP, QUOTE_SOURCES,
+  AI_PHOTOS, SERVICE_MEDIA, PRODUCT_PHOTO, MOCK_ALT, NINE_PM, EDGE_CALLS, DEMO_LEVELS, LIT_GOALS, AUDIT_LEVELS, AI_EVAL, FUNNEL, APPROVAL_STATES, ONBOARDING, REPORT_QS, BRAND_LINES, PRESSROOM,
+  BUILDER, AUSTIN_NOW, NIGHT_STORY,
+  PROBLEM_PHOTO, OUTCOME_PHOTO, SIGNAL_PHOTO, LIVE_LINE, LIVE_WORK, PRODUCT_DEEP, CALL_SAMPLE, PLAN_NEXT,
+} from "./data.js";
+import { heroField, deviceRise, initPointerFx, withTransition, typeInto, letterGlow } from "./fx.js";
+
+// ---------------------------------------------------------------- helpers
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Motion preference: an explicit visitor choice (html[data-motion]) wins over the operating-system setting.
+const MOTION_KEY = "nn-motion";
+const osReduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motionOff = () => { const pref = document.documentElement.dataset.motion; return pref ? pref === "reduce" : osReduce(); };
+function setMotionPref(reduce) {
+  const root = document.documentElement;
+  // Choosing what the system already asks for clears the override, so the site follows the system again.
+  if (reduce === osReduce()) delete root.dataset.motion; else root.dataset.motion = reduce ? "reduce" : "allow";
+  try { if (root.dataset.motion) localStorage.setItem(MOTION_KEY, root.dataset.motion); else localStorage.removeItem(MOTION_KEY); } catch { /* storage blocked: the choice lasts this visit */ }
+}
+function loadMotionPref() {
+  try { const v = localStorage.getItem(MOTION_KEY); if (v === "reduce" || v === "allow") document.documentElement.dataset.motion = v; } catch { /* storage blocked */ }
+}
+const EXT = 'target="_blank" rel="noopener"';
+// Slug maps have no prototype, so #/services/constructor can't resolve to a built-in.
+const bySlug = (list) => Object.assign(Object.create(null), Object.fromEntries(list.map((x) => [x.slug, x])));
+const SVC = bySlug(SERVICES);
+const IND = bySlug(INDUSTRIES);
+const WRK = bySlug(WORK);
+const PRD = bySlug(PRODUCTS);
+const PIL = bySlug(PILLARS);
+const productsOf = (pillar) => PRODUCTS.filter((p) => p.pillar === pillar);
+
+const ICONS = {
+  arrow: "M5 12h14M13 6l6 6-6 6",
+  hammer: "M10 6l4-4 6 6-4 4zM12 10l-8 8 2 2 8-8",
+  ruler: "M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2",
+  back: "M19 12H5M11 6l-6 6 6 6",
+  external: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
+  chevron: "M6 9l6 6 6-6",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  x: "M6 6l12 12M18 6L6 18",
+  plus: "M12 5v14M5 12h14",
+  play: "M8 5.5v13l11-6.5z",
+  pause: "M8 5v14M16 5v14",
+  phone: "M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z",
+  chat: "M4 5h16v11H9l-5 4z",
+  send: "M4 12l16-8-6 16-2.5-6.5z",
+  globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z",
+  spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z",
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",
+  mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3",
+  heart: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",
+  drop: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z",
+  fan: "M10 12a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM12 10c0-4 1-6 3.5-6S18 7 12 10zM14 12c4 0 6 1 6 3.5S17 18 14 12zM12 14c0 4-1 6-3.5 6S6 17 12 14zM10 12c-4 0-6-1-6-3.5S7 6 10 12z",
+  bolt: "M13 3L5 14h6l-1 7 8-11h-6z",
+  home: "M4 11l8-7 8 7M6 10v10h12V10",
+  broom: "M15 3l-4 10M6 13h10l2 8H4zM8 17v4M12 17v4",
+  leaf: "M5 19C5 10 11 5 20 4c0 9-5 15-14 15zM5 19l7-7",
+  bulb: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z",
+  store: "M4 9l1.5-5h13L20 9M4 9h16v1.5a2.7 2.7 0 0 1-5.3 0 2.7 2.7 0 0 1-5.4 0 2.7 2.7 0 0 1-5.3 0zM5 13v7h14v-7M10 20v-4h4v4",
+  utensils: "M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1-3 3-3 6v3h3v9",
+  scissors: "M3.5 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M3.5 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M8 8.5l12 9M8 15.5l12-9",
+  music: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+  briefcase: "M4 8h16v11H4zM9 8V5h6v3M4 13h16",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
+  users: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 3.5 6",
+  layers: "M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 16.5l9 5 9-5",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
+  star: "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z",
+  cube: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5",
+  shield: "M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z",
+  volume: "M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11",
+  stop: "M7 7h10v10H7z",
+  chart: "M4 20V11M10 20V5M16 20v-8M21 20H3",
+  mail: "M3.5 6h17v12h-17zM4 7l8 6 8-6",
+};
+const icon = (name, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name] || ICONS.spark}"/></svg>`;
+const photo = (name, { sizes = "100vw", decor = false, eager = false } = {}) =>
+  `<img src="img/${name}-1600.webp" srcset="img/${name}-800.webp 800w, img/${name}-1600.webp 1600w" sizes="${sizes}" alt="${decor ? "" : esc(PHOTOS[name] || "")}" loading="${eager ? "eager" : "lazy"}" decoding="async">${AI_PHOTOS.includes(name) ? '<span class="ai-img">AI image</span>' : ""}`;
+function btn(label, href, { v = "ink", size = "", attrs = "", tile = true, cls = "" } = {}) {
+  const c = `btn btn-${v} ${size ? "btn-" + size : ""} ${tile ? "" : "no-tile"} ${cls}`;
+  // K11: labels are text, escaped here, so no caller can inject markup through a label.
+  const inner = `<span>${esc(label)}</span>${tile ? `<span class="tile">${icon(href && href.startsWith("http") ? "external" : "arrow")}</span>` : ""}`;
+  return href ? `<a class="${c}" href="${href}" ${attrs}>${inner}</a>` : `<button type="button" class="${c}" ${attrs}>${inner}</button>`;
+}
+const arrowLink = (label, href, attrs = "") => `<a class="link-arrow" href="${href}" ${attrs}>${esc(label)}<span class="chip-a">${icon(href.startsWith("http") ? "external" : "arrow")}</span></a>`;
+const statusTag = (s) => {
+  const k = /live|taking|with every/i.test(s) ? "live" : /built/i.test(s) ? "built" : /progress/i.test(s) ? "progress" : /concept/i.test(s) ? "concept" : "ok";
+  return `<span class="tag tag-${k}">${esc(s)}</span>`;
+};
+const h1Lines = (lines, hlLast = true) => lines.map((l, i) => (i === lines.length - 1 && hlLast ? `<span class="hl">${esc(l)}</span>` : esc(l))).join("<br>");
+
+// ---------------------------------------------------------------- optional AI and voice
+// This build has no in-page AI or voice service, so both resolve to null and every feature
+// that uses them falls back to its rule-based or written version, and says so.
+const getSample = () => Promise.resolve(null);
+const getTts = () => Promise.resolve(null);
+
+// ---------------------------------------------------------------- UI mocks (all clearly samples)
+const NOTIFY_DEFAULT = [["hot", "Urgent · now", "No AC, elderly caller. Sent to the on-call tech."], ["", "Morning summary", "Two quote requests for the office."], ["quiet", "No alert", "One spam call screened out."]];
+const mocks = {
+  site: (name = "Example Plumbing Co.") => `<div class="mock m-browser" aria-hidden="true"><div class="m-top"><i></i><i></i><i></i><span class="m-url">${esc(name.toLowerCase().replace(/[^a-z]+/g, ""))}.com</span></div><div class="m-body"><div class="m-hero">${esc(name)}<br>Fast, friendly, local.</div><div class="m-lines"><i></i><i></i><i></i></div><span class="m-btn">Call now</span></div></div>`,
+  answer: (name = "Example Plumbing Co.") => `<div class="mock m-answer" aria-hidden="true"><div class="m-q">${icon("search")} Who's a good plumber near me?</div><div class="m-a"><b>AI answer · sample</b><span class="hit">${esc(name)} <span class="stars">Open now</span></span><span class="fine">Sample. Real AI answers vary.</span></div></div>`,
+  call: (name = "Example Plumbing Co.") => `<div class="mock mock-dark m-call" aria-hidden="true"><span class="t">00:48 · sample call</span><b>${esc(name)}</b><span class="wave">${"<i></i>".repeat(9)}</span><p>"I'm the after-hours AI assistant, and this call is recorded."</p><span class="keys"><span>${icon("volume")}</span><span>${icon("mic")}</span><span class="end">${icon("phone")}</span></span></div>`,
+  job: (title = "Leak under kitchen sink") => `<div class="mock m-job" aria-hidden="true"><p class="label">Job card · sample</p><h5>${esc(title)}</h5><ul><li>${icon("check")}Caller shut the valve with the AI's help</li><li>${icon("check")}Callback request noted for the morning</li><li>${icon("check")}Transcript and recording attached</li></ul><div class="acc"><span>Later</span><span class="go">Call back</span></div></div>`,
+  press: () => `<div class="mock m-press" aria-hidden="true"><div class="mast"><span>THE LOCAL PAGE</span><span>SAMPLE</span></div><h5>Plumber shows 200 neighbors where their shut-off valve is</h5><div class="ph"></div><small>Sample headline. Editors decide what runs.</small></div>`,
+  chat: () => `<div class="mock m-chat" aria-hidden="true"><div class="who"><span class="av">AI</span><div><b>Website assistant</b><small>An AI. Answers from your own facts.</small></div></div><span class="bub me">Do you install tankless water heaters?</span><span class="bub ai">Yes. I'm an AI assistant. The team installs tankless heaters and can quote after a quick look. Want a callback?</span><span class="bub me">Yes please</span></div>`,
+  care: () => `<div class="mock m-care" aria-hidden="true"><p class="label" style="padding:2px 2px 4px">Monthly check · sample</p><div class="r">Site speed<span class="ok">${icon("check")}Good</span></div><div class="r">Forms tested<span class="ok">${icon("check")}Working</span></div><div class="r">AI answers reviewed<span class="ok">${icon("check")}12 fixed</span></div><div class="r">Backups<span class="ok">${icon("check")}Done</span></div></div>`,
+  video: () => `<div class="mock m-video" aria-hidden="true"><span class="big-play">${icon("play")}</span><span class="cap">AI-made · 0:30 · sample</span></div>`,
+  rec: (at) => `<div class="rec" aria-hidden="true"><span class="mk"><i></i></span><div class="rec-card"><div class="top"><span>Front Desk<span class="ai">AI</span>&amp; caller</span><span>${esc(/^\d{1,2}:\d{2} [AP]M$/.test(at || "") ? at : "9:04 PM")}</span></div><div class="sub">Sample after-hours call</div><div class="bot"><span class="knob"></span><span class="bars">${Array.from({ length: 46 }, (_, i) => `<i style="height:${6 + Math.round(22 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.6)))}px"></i>`).join("")}</span><span class="dur">0:42</span></div></div></div>`,
+};
+
+// Product mocks share a small kit: header row, rows, tags, fine print. Every one is labelled as a sample.
+const mkH = (l, r = "Sample") => `<div class="mk-h"><span>${l}</span><span>${r}</span></div>`;
+const mkT = (t, k = "") => `<span class="mk-t ${k}">${t}</span>`;
+const mkR = (l, r = "", sub = "") => `<div class="mk-r"><span>${l}${sub ? `<small>${sub}</small>` : ""}</span>${r}</div>`;
+const mkF = (t) => `<span class="mk-f">${t}</span>`;
+const mk = (cls, body, dark = false) => `<div class="mock mkit ${cls}${dark ? " mock-dark" : ""}" aria-hidden="true">${body}</div>`;
+Object.assign(mocks, {
+  brief: (name = "Example Plumbing Co.") => mk("m-brief", `${mkH("Story brief")}<b class="mk-title">${esc(name)}: what's true and new</b>${mkR("Facts checked with the owner", mkT("Done", "ok"))}${mkR("Three angles drafted", mkT("Amy picks", "wait"))}${mkR("Photos you own", mkT("4 ready", "ok"))}${mkF("Example brief. Not a real client.")}`),
+  angles: () => mk("m-angles", `${mkH("Story angles", "AI draft")}${mkR("1. A first for the neighborhood", mkT("Amy's pick", "ai"))}${mkR("2. The people behind the work")}${mkR("3. A tip for this season")}${mkF("AI drafts. A person chooses and checks every fact.")}`),
+  kit: () => mk("m-kit", `${mkH("Pressroom", "yoursite.com/press")}<div class="mk-photos"><i class="p1"></i><i class="p2"></i><i class="p3"></i></div>${mkR("Fact sheet", mkT("PDF"))}${mkR("Owner bio", mkT("Ready", "ok"))}${mkR("Press contact", mkT("Approved email"))}`),
+  launch: () => mk("m-launch", `${mkH("Launch plan")}${mkR("3 weeks out", mkT("Amy", "ai"), "Pitch long-lead press")}${mkR("1 week out", mkT("Draft", "wait"), "Calendars and newsletters")}${mkR("Launch day", mkT("You", "ok"), "Photos, posts, profile update")}${mkR("Week after", mkT("Amy", "ai"), "Thank-yous and one follow-up")}`),
+  avatar: () => mk("m-avatar", `<div class="av-frame"><span class="av-head"></span><span class="av-body"></span><span class="ai-badge">AI-made video</span><span class="big-play">${icon("play")}</span></div><p class="av-cap">"Hi, I'm the owner's AI avatar, made with their OK. Here's a quick tip for this season."</p>`),
+  post: (name = "Example Plumbing Co.") => mk("m-post", `<div class="mk-who"><span class="av">${esc(name[0] || "E")}</span><span><b>${esc(name)}</b><small>Draft · waiting for your OK</small></span></div><div class="mk-img"></div><div class="m-lines"><i></i><i></i></div><div class="mk-acts"><span class="mk-b">Approve</span><span class="mk-b soft">Edit</span></div>`),
+  profile: (name = "Example Plumbing Co.") => mk("m-profile", `<div class="mk-img"></div><b class="mk-title">${esc(name)}</b><span class="mk-sub"><span class="open">Open</span> · Closes 6 p.m. · Plumber</span><span class="stars"><small>Your real reviews show here</small></span><div class="mk-acts">${["Call", "Directions", "Website"].map((t) => `<span class="mk-b soft">${t}</span>`).join("")}</div>`),
+  serp: (name = "Example Plumbing Co.") => mk("m-serp", `<div class="m-q">${icon("search")} water heater repair round rock</div><div class="res hit"><small>${esc(name.toLowerCase().replace(/[^a-z]+/g, ""))}.com › round-rock</small><b>Water heater repair in Round Rock</b><span class="m-lines"><i></i></span></div><div class="res"><small>example.com</small><b>Water heaters: what to know</b><span class="m-lines"><i></i></span></div>${mkF("Sample results. Rankings can't be promised.")}`),
+  review: (name = "Example Plumbing Co.") => mk("m-review", `${mkH("Review ask", "Email")}<b class="mk-title">How did we do?</b><p class="mk-p">Thanks for choosing ${esc(name)}. Would you share a quick review? It helps neighbors find us.</p><span class="mk-b">Leave a review</span>${mkF("Sent by your team to every customer, not just the happy ones.")}`),
+  blog: () => mk("m-blog", `${mkH("Blog post", "Draft")}<b class="mk-title">How long should a water heater last?</b><div class="m-lines"><i></i><i></i><i></i></div><div class="mk-acts">${mkT("From a real job", "ok")}${mkT("Your photos")}${mkT("Waiting for your OK", "wait")}</div>`),
+  ad: (name = "Example Plumbing Co.") => mk("m-ad", `<small class="spon">Sponsored · sample</small><b class="mk-title">${esc(name)}: Same-week water heater repair</b><p class="mk-p">Licensed local plumbers. Upfront quotes after a quick look.</p><div class="mk-acts">${mkT("Water heaters")}${mkT("Leaks")}${mkT("Drains")}</div>${mkR("Daily spend", mkT("You set it", "wait"))}`),
+  form: () => mk("m-form", `${mkH("Quote request")}<label>What's going on?<span class="fld">Water heater leaking at the base</span></label><label>Photos<span class="thumbs"><i></i><i></i><i class="add">+</i></span></label><label>Address<span class="fld">Oak Street, Round Rock</span></label><span class="mk-b">Send to the team</span>${mkF("Goes straight to your phone and your CRM.")}`),
+  gallery: () => mk("m-gallery", `${mkH("Project gallery")}<div class="g-grid"><i class="p1"><span>Covered patio</span></i><i class="p2"><span>Night lighting</span></i><i class="p3"><span>Shop build-out</span></i><i class="p4"><span>${icon("play")}</span></i></div>`),
+  audit: () => mk("m-audit", `${mkH("Site check")}${mkR("Menu on phones", mkT("Broken", "hot"))}${mkR("Phone number", mkT("Hidden", "hot"))}${mkR("Contact form", mkT("Broken", "hot"))}${mkR("Domain and email", mkT("OK", "ok"))}${mkF("Example report. Not a real client.")}`),
+  route: () => mk("m-route", `<div class="rt-in">${icon("phone")} Incoming call</div><div class="rt-lines">${[["Patio question", "Patio team"], ["Vending question", "Vending owner"], ["Lights question", "Lights crew"]].map(([a, b]) => `<div class="rt"><span>${a}</span>${icon("arrow")}<b>${b}</b></div>`).join("")}</div>${mkF("Each business has its own facts and its own person.")}`, true),
+  sms: (name = "Example Plumbing Co.") => mk("m-sms", `${mkH("Text messages", name)}<span class="bub me">Do you have anything open Saturday?</span><span class="bub ai">Hi, I'm the AI assistant for ${esc(name)}. The team has Saturday morning callbacks. Want one?</span><span class="bub me">Yes please</span><span class="bub ai">Done. A person will call you to confirm.</span>${mkF("Replies only to people who texted first. Reply STOP to opt out.")}`),
+  email: () => mk("m-email", `${mkH("Inbox")}${mkR("Quote request: water heater", mkT("Lead", "ok"), "From a customer")}${mkR("Do you work weekends?", mkT("Question"), "From a customer")}${mkR("Cheap SEO services!!!", mkT("Spam", "hot"))}<div class="mk-draft"><b>Draft reply</b><div class="m-lines"><i></i><i></i></div><span class="mk-b">A person sends</span></div>`),
+  notes: () => mk("m-notes", `${mkH("Site visit notes")}${mkR("Everyone agreed to recording", mkT("Yes", "ok"))}<b class="mk-title">Summary</b><ul class="mk-ul"><li>Wants a covered patio, about 20 by 15</li><li>Prefers stone over wood</li><li>Decision by end of month</li></ul><b class="mk-title">To-do</b><ul class="mk-ul todo"><li>Send two design options</li><li>Call back Friday</li></ul>`),
+  calls: () => mk("m-calls", `${mkH("Call log")}${mkR("9:04 p.m.", mkT("Callback 8 a.m.", "wait"), "Google profile")}${mkR("11:20 a.m.", mkT("Booked", "ok"), "Yard sign")}${mkR("2:45 p.m.", mkT("Quote sent", "ok"), "Website")}${mkR("4:10 p.m.", mkT("Spam", "hot"), "Unknown")}${mkF("Sample log. Callers hear when a call is recorded.")}`),
+  crm: () => mk("m-crm", `<div class="mk-who"><span class="av">SC</span><span><b>Sample customer</b><small>Water heater · Round Rock</small></span></div>${mkR("Called at 9:04 p.m.", mkT("AI summary", "ai"))}${mkR("Called back at 8:02 a.m.", mkT("Your team", "ok"))}${mkR("Quote sent", mkT("Waiting", "wait"))}${mkF("One record per customer. Your data stays yours.")}`),
+  ticket: (title = "Leak under kitchen sink") => mk("m-ticket", `${mkH("Ticket")}<b class="mk-title">${esc(title)}</b>${mkR("Owner", mkT("On-call tech"))}${mkR("Due", mkT("Tomorrow 8 a.m."))}${mkR("Urgency", mkT("High", "hot"))}${mkR("Summary and transcript", mkT("Attached", "ok"))}`),
+  cal: () => mk("m-cal", `${mkH("This week")}<div class="cal">${["Mon", "Tue", "Wed", "Thu", "Fri"].map((d, i) => `<div><b>${d}</b>${i === 0 ? '<i class="cb">Callback</i>' : ""}${i === 1 || i === 3 ? '<i class="vs">Visit</i>' : ""}${i === 2 ? '<i class="cb">Callback</i><i class="vs">Visit</i>' : ""}${i === 4 ? '<i class="hold">Held</i>' : ""}</div>`).join("")}</div>${mkF("The AI can suggest a time. A person confirms every booking.")}`),
+  // Default alerts are the HVAC example; the night story passes its own [kind, title, line] rows.
+  // Generic callers (mockAny) pass a business name here, so anything that isn't a list of rows gets the default.
+  notify: (rows) => mk("m-notify", (Array.isArray(rows) ? rows : NOTIFY_DEFAULT).map(([k, t, l]) => `<div class="nt${k ? ` ${k}` : ""}"><b>${esc(t)}</b><span>${esc(l)}</span></div>`).join(""), true),
+  dash: () => mk("m-dash", `${mkH("This month", "Sample numbers")}<div class="tiles"><div><b>42</b><small>Calls answered</small></div><div><b>39</b><small>Called back</small></div><div><b>17</b><small>Booked</small></div></div><div class="bars">${[38, 62, 45, 80, 56, 70, 90].map((h) => `<i style="height:${h}%"></i>`).join("")}</div>${mkF("Example screen. Not a real client.")}`),
+  insight: () => mk("m-insight", `${mkH("What callers ask most", "Sample")}${[["Do you work weekends?", 34], ["How soon can you come?", 26], ["Do you cover my area?", 18], ["Are you licensed?", 11]].map(([q, n]) => `<div class="iq"><span>${q}</span><i style="--w:${n * 2.4}%"></i><b>${n}%</b></div>`).join("")}`),
+  flow: () => mk("m-flow", `${mkH("Automation", "Logged")}${[["check", "New quote form"], ["users", "Customer record updated"], ["layers", "Ticket opened"], ["bolt", "On-call tech alerted"]].map(([ic, t], i) => `<div class="fl"><span class="ic">${icon(ic)}</span><span>${t}</span>${i < 3 ? "" : mkT("Done", "ok")}</div>`).join("")}`),
+  voice: (name = "Example Plumbing Co.") => mk("m-voice", `${mkH("Website voice assistant", "Sample")}<div class="vz"><span class="mic">${icon("mic")}</span><span class="wave">${"<i></i>".repeat(11)}</span></div><p class="vq">"Hi, I'm an AI assistant for ${esc(name)}. What can I help with?"</p><span class="mk-b soft">Prefer to type?</span>`, true),
+  drip: () => mk("m-drip", `${mkH("Welcome series", "Opt-in only")}${mkR("Day 0 · Welcome", mkT("Approved", "ok"), "Thanks, and what happens next")}${mkR("Day 3 · Tips", mkT("Approved", "ok"), "Three things to know about your system")}${mkR("Day 30 · Check-in", mkT("Draft", "wait"), "A seasonal reminder")}${mkF("Only to people who signed up. Unsubscribe in every email.")}`),
+});
+// mockFor keeps the old meaning of "call" (the recorded-call card); mockAny renders any mock by key.
+const mockAny = (k, arg) => (mocks[k] || mocks.site)(arg);
+const mockFor = (k, arg) => (k === "call" ? mocks.rec() : mockAny(k, arg));
+// K13: a sample-screen frame that screen readers hear as one described image.
+const mockLabel = (k) => `role="img" aria-label="${esc(`Sample screen: ${MOCK_ALT[k] || MOCK_ALT.site}`)}"`;
+
+// ---------------------------------------------------------------- shared blocks
+function faqBlock(items, { photoName = "call-at-dusk", title = "FAQs" } = {}) {
+  return `<section class="sec p-grain panel" aria-labelledby="faq-h"><div class="wrap faq-grid">
+    <div class="faq-photo rv">${photo(photoName, { sizes: "(max-width: 860px) 100vw, 40vw", decor: true })}<div class="glass-card"><b class="h-xs">Still have questions?</b><p style="margin:0;color:var(--on-ink-mute)">Ask our AI assistant. It says it's an AI, and it tells you how to reach a person.</p><button type="button" class="link-arrow" data-open-chat style="color:#fff">Chat with our AI<span class="chip-a">${icon("arrow")}</span></button></div></div>
+    <div><h2 class="d-m" id="faq-h">${esc(title)}</h2><div class="faq-list">${items.map(([q, a], i) => `<details class="qa"${i === 0 ? " open" : ""}><summary>${esc(q)}<span class="chev">${icon("chevron")}</span></summary><div class="ans"><p>${esc(a)}</p></div></details>`).join("")}</div></div>
+  </div></section>`;
+}
+function ctaBlock({ title = ["Tell us the problem.", "We'll build the fix."], photoName = "austin-sunset" } = {}) {
+  return `<section class="panel p-photo cta" aria-labelledby="cta-h"><div class="bg">${photo(photoName, { decor: true })}</div><div class="wrap">
+    <div class="rv"><span class="pill">Start here</span><h2 class="d-m" id="cta-h" style="margin-top:16px;color:#fff">${title.map(esc).join("<br>")}</h2>
+      <form data-cta-form><label class="sr" for="cta-name">Your business name</label><input class="field" id="cta-name" name="b" placeholder="Your business name" autocomplete="organization">${btn("Build my plan", null, { v: "neon", size: "l", attrs: 'type="submit"', cls: "btn-block" }).replace('type="button" ', "")}<p class="fine" style="margin:0">Nothing is sent. Your plan builds right on the page.</p></form></div>
+    <div class="monitor rv" aria-hidden="true"><div class="scr"><p class="label">Your plan · preview</p><b class="h-xs">Example Plumbing Co.</b>${["websites", "front-desk", "get-found"].map((s) => `<div class="plan-row"><span class="ic">${icon(SVC[s].icon)}</span><div><b>${esc(SVC[s].name)}</b><small>${esc(SVC[s].menu)}</small></div>${icon("check")}</div>`).join("")}</div></div>
+  </div></section>`;
+}
+function workCard(w, sizes = "(max-width: 860px) 82vw, 30vw") {
+  const href = `#/work/${w.slug}`;
+  return `<a class="wcard${/^work-/.test(w.photo) ? " is-shot" : ""}" href="${href}">${photo(w.photo, { sizes, decor: true })}<span class="pill">${esc(w.status)}</span><h3>${esc(w.title)}</h3><span class="who"><span><b>${esc(w.client)}</b><small>${w.tags.map((t) => SVC[t]?.name).filter(Boolean).join(" · ")}</small>${w.permission ? `<small class="perm">${esc(w.permission)}</small>` : ""}</span><span class="go" aria-hidden="true">${icon("arrow")}</span></span></a>`;
+}
+const workDisclaimer = `<p class="fine center" style="margin-top:14px">Status labels are honest: Live, Built, In progress or Concept. Client names, screenshots and details stay marked "Pending client approval" until each client signs off.</p>`;
+function stepsBlock() {
+  return `<div class="steps steps-6">${PROCESS.map(([t, d], i) => `<div class="step rv"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join("")}</div><p class="fine" style="margin-top:14px">How we propose to work. Scope, price and support terms are agreed in writing before anything starts.</p>`;
+}
+
+// A product tile shows the product's own sample screen, scaled down, so the catalog reads like a wall of real UI.
+function productTile(p, { thumb = true } = {}) {
+  return `<a class="ptile rv" href="#/products/${p.slug}">${thumb ? `<span class="pt-thumb" aria-hidden="true"><span class="dotgrid"></span><span class="pt-scale">${mockAny(p.mock)}</span></span>` : ""}<span class="pt-body"><span class="ic">${icon(p.icon)}</span><span><b>${esc(p.name)}</b><small>${esc(p.line)}</small></span><span class="go" aria-hidden="true">${icon("arrow")}</span></span></a>`;
+}
+// Industry solutions reuse the product's sample screen, with the industry's own name and description.
+function solutionGrid(ind) {
+  const list = SOLUTIONS[ind.slug]; if (!list) return "";
+  return `<div class="ptiles ptiles-wide">${list.map(([name, desc, prod], i) => `<a class="ptile rv" id="s-${i}" href="#/products/${prod}"><span class="pt-thumb" aria-hidden="true"><span class="dotgrid"></span><span class="pt-scale">${mockAny(PRD[prod].mock)}</span></span><span class="pt-body"><span class="ic">${icon(PRD[prod].icon)}</span><span><b>${esc(name)}</b><small>${esc(desc)}</small></span><span class="go" aria-hidden="true">${icon("arrow")}</span></span></a>`).join("")}</div>${SOLUTION_NOTES[ind.slug] ? `<p class="fine" style="margin-top:14px">${esc(SOLUTION_NOTES[ind.slug])}</p>` : ""}`;
+}
+function pillarFacts(pl) {
+  return `<dl class="pfacts">${[["What we build", pl.build], ["What people do", pl.people], ["What AI does", pl.ai], ["First thing you get", pl.first]].map(([t, d]) => `<div><dt>${t}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl>`;
+}
+
+// The signal path: one customer, followed through press, search, website, AI and follow-through.
+function signalBlock({ headless = false } = {}) {
+  return `<section class="sec sig-sec" aria-labelledby="sig-h"><div class="wrap">
+    ${headless ? `<h2 class="sr" id="sig-h">Follow one customer</h2>` : `<div class="head-split rv"><div class="head"><span class="pill" style="justify-self:start">Interactive example</span><h2 class="d-m" id="sig-h">Follow one customer through <span class="hl">everything we build</span></h2></div>
+      <p class="lead">Press gets you noticed. Search gets you found. A fast site gets you chosen. AI and a person make sure nobody waits. Pick a story and watch each step light up.</p></div>`}
+    <div class="sig rv" data-sig>
+      <div class="sig-top">
+        <div class="sig-tabs" role="tablist" aria-label="Pick a story">${SIGNALS.map((s, i) => `<button type="button" role="tab" class="sig-tab" data-sig-story="${i}" aria-selected="${i === 0}" aria-controls="sig-stage">${icon(s.icon)}${esc(s.label)}</button>`).join("")}</div>
+        <label class="sig-biz"><span>Business</span><select data-sig-biz>${SIGNAL_BIZ.map((b, i) => `<option value="${i}">${esc(b.label)}</option>`).join("")}</select></label>
+      </div>
+      <ol class="sig-track" data-sig-track></ol>
+      <div class="sig-stage" id="sig-stage" role="tabpanel" aria-label="The story, step by step" data-sig-stage></div>
+      <div class="sig-foot"><button type="button" class="pause-chip" data-sig-pause>${icon("pause")}<span>Pause</span></button><p class="fine" style="margin:0">Illustrative example. Not a real customer or client.</p></div>
+    </div>
+  </div></section>`;
+}
+function wireSignal(root) {
+  const box = $("[data-sig]", root); if (!box) return null;
+  const track = $("[data-sig-track]", box); const stage = $("[data-sig-stage]", box); const pauseBtn = $("[data-sig-pause]", box);
+  const tabs = $$("[data-sig-story]", box); const pick = $("[data-sig-biz]", box);
+  let si = 0; let bi = 0; let step = 0; let paused = motionOff(); let visible = false; let timer = null;
+  const biz = () => SIGNAL_BIZ[bi];
+  const fill = (t) => esc(t).replace(/\{(\w+)\}/g, (_, k) => esc(biz()[k] ?? ""));
+  const steps = () => SIGNALS[si].steps;
+  const tick = () => { clearTimeout(timer); if (!paused && visible) timer = setTimeout(() => show((step + 1) % steps().length), 4200); };
+  const build = () => {
+    track.innerHTML = steps().map((s, i) => `<li><button type="button" class="sig-node" data-sig-step="${i}" aria-label="Step ${i + 1}: ${esc(s.t)}"><span class="dot">${i + 1}</span><b>${esc(s.t)}</b><small>${esc(SIGNAL_WHO[s.who])}</small></button></li>`).join("") + `<li class="sig-line" aria-hidden="true"><i></i><span class="pulse"></span></li>`;
+    $$("[data-sig-step]", track).forEach((b) => b.addEventListener("click", () => { setPaused(true); show(Number(b.dataset.sigStep)); }));
+  };
+  const show = (n) => {
+    step = n; const s = steps()[n]; const last = steps().length - 1;
+    $$("[data-sig-step]", track).forEach((b, k) => { b.classList.toggle("done", k < n); b.toggleAttribute("aria-current", k === n); });
+    track.style.setProperty("--p", String(n / last));
+    const arg = ["job", "ticket"].includes(s.mock) ? biz().job : biz().biz;
+    stage.innerHTML = `<div class="sig-copy fade-swap"><span class="who who-${s.who}">${esc(SIGNAL_WHO[s.who])}</span><p class="label">Step ${n + 1} of ${last + 1} · ${esc(SIGNALS[si].title)}</p><h3 class="h-s">${esc(s.t)}</h3><p>${fill(s.d)}</p><div class="sig-nav"><button type="button" class="round-btn" data-sig-prev aria-label="Previous step">${icon("back")}</button><button type="button" class="round-btn" data-sig-next aria-label="Next step">${icon("arrow")}</button></div></div><div class="sig-media sig-ph fade-swap"><span class="ph-bg" aria-hidden="true">${photo(SIGNAL_PHOTO[SIGNALS[si].key] || "austin-night", { sizes: "(max-width: 860px) 100vw, 50vw", decor: true })}</span><span class="dotgrid"></span>${mockAny(s.mock, arg)}</div>`;
+    $("[data-sig-prev]", stage).addEventListener("click", () => { setPaused(true); show((step - 1 + steps().length) % steps().length); });
+    $("[data-sig-next]", stage).addEventListener("click", () => { setPaused(true); show((step + 1) % steps().length); });
+    tick();
+  };
+  const setPaused = (p) => { paused = p; pauseBtn.innerHTML = `${icon(p ? "play" : "pause")}<span>${p ? "Play" : "Pause"}</span>`; pauseBtn.setAttribute("aria-label", p ? "Play the steps automatically" : "Pause the automatic steps"); tick(); };
+  const setStory = (n) => { si = n; tabs.forEach((t, k) => { t.setAttribute("aria-selected", String(k === n)); t.tabIndex = k === n ? 0 : -1; }); build(); show(0); };
+  tabs.forEach((t, k) => {
+    t.addEventListener("click", () => setStory(k));
+    t.addEventListener("keydown", (e) => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return; const n = (k + d + tabs.length) % tabs.length; setStory(n); tabs[n].focus(); });
+  });
+  pick.addEventListener("change", () => { bi = Number(pick.value); show(step); });
+  pauseBtn.addEventListener("click", () => setPaused(!paused));
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; tick(); }, { threshold: 0.35 });
+  io.observe(box);
+  setPaused(paused); setStory(0);
+  return () => { clearTimeout(timer); io.disconnect(); };
+}
+
+// ---------------------------------------------------------------- v20: live work, deeper product pages, drifting work strip, call-capture sample
+// One live example: a phone line you can call, or a live site in a browser frame. Labels stay honest and pending client approval.
+function liveCard(x) {
+  const w = WRK[x.work]; const perm = w?.permission || "Pending client approval";
+  const head = `<div class="lv-tags">${statusTag(x.status)}<span class="lv-perm">${esc(perm)}</span></div>`;
+  if (x.kind === "call") {
+    return `<article class="lv lv-call rv"><div class="lv-bg" aria-hidden="true">${photo(x.photo, { sizes: "(max-width: 860px) 100vw, 34vw", decor: true })}</div>
+      <div class="lv-phone" aria-hidden="true"><span class="lv-ring"></span><span class="lv-ring"></span>${icon("phone")}</div>
+      ${head}<h3>${esc(x.title)}</h3><p class="lv-client">${esc(x.client)}</p><p>${esc(x.body)}</p>
+      <p class="lv-num"><small>Live line</small>${esc(LIVE_LINE.show)}</p>
+      <div class="row">${btn("Call and test it yourself", `tel:${LIVE_LINE.tel}`, { v: "neon" })}${btn("Hear a sample instead", null, { v: "ghost", tile: false, attrs: "data-open-call" })}</div>
+      <p class="lv-note">${icon("shield")}<span>${esc(x.note)}</span></p></article>`;
+  }
+  return `<article class="lv lv-site rv"><a class="lv-frame" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(x.host)} in a new tab">
+      <span class="lv-bar" aria-hidden="true"><i></i><i></i><i></i><span class="lv-url">${icon("shield")}${esc(x.host)}</span>${icon("external")}</span>
+      <span class="lv-shot">${photo(x.shot, { sizes: "(max-width: 860px) 100vw, 34vw" })}</span>
+      <span class="lv-mobile" aria-hidden="true"><img src="img/${esc(x.shot)}-m-800.webp" srcset="img/${esc(x.shot)}-m-400.webp 400w, img/${esc(x.shot)}-m-800.webp 800w" sizes="130px" alt="" loading="lazy" decoding="async"></span></a>
+    ${head}<h3>${esc(x.title)}</h3><p class="lv-client">${esc(x.client)}</p><p>${esc(x.body)}</p>
+    <div class="row">${btn(x.open || "Open the live site", x.url, { v: "ink", attrs: EXT })}${btn("Read the case", `#/work/${x.work}`, { v: "soft" })}</div>
+    <p class="lv-note">${icon("external")}<span>${esc(x.note)}</span></p></article>`;
+}
+function liveSection(list, { title = "Real work you can try right now", lead = "", pill = "Live today", tone = "" } = {}) {
+  return `<section class="sec lv-sec ${tone}" aria-labelledby="lv-h"><div class="wrap">
+    <div class="head-split rv"><div class="head"><span class="pill" style="justify-self:start">${esc(pill)}</span><h2 class="d-m" id="lv-h">${title}</h2></div>${lead ? `<p class="lead">${esc(lead)}</p>` : ""}</div>
+    <div class="lv-grid lv-n${list.length}">${list.map(liveCard).join("")}</div>
+    <p class="fine" style="margin-top:14px">Real client work, shown while each owner reviews it. Labels stay "Pending client approval" until they sign off.</p>
+  </div></section>`;
+}
+
+// Deeper product pages: what you get, the lines it won't cross, live work and (for call capture) a sample report to play with.
+function productDeep(p) {
+  const d = PRODUCT_DEEP[p.slug]; if (!d) return "";
+  const live = d.live == null ? [] : p.slug === "website-builder" ? LIVE_WORK.filter((x) => x.kind === "site") : [LIVE_WORK[d.live]];
+  return `<section class="sec pd-sec" aria-labelledby="pd-h"><div class="wrap">
+    <div class="head-split rv"><div class="head"><span class="pill" style="justify-self:start">What you get</span><h2 class="d-m" id="pd-h">${esc(d.title)}</h2></div><p class="lead">${esc(d.lead)}</p></div>
+    <div class="pd-grid">${d.gets.map(([ic, t, b], i) => `<article class="pd-card rv"><div class="pd-top"><span class="ic">${icon(ic)}</span><small>${pad2(i + 1)}</small></div><h3>${esc(t)}</h3><p>${esc(b)}</p></article>`).join("")}</div>
+    <div class="pd-wont rv"><p class="label">Lines it won't cross</p><ul>${d.wont.map((w) => `<li>${icon("x")}<span>${esc(w)}</span></li>`).join("")}</ul></div>
+  </div></section>
+  ${live.length ? liveSection(live, { title: live.length > 1 ? `Websites you can <span class="hl">open right now</span>` : `Call the line <span class="hl">we run today</span>`, lead: live.length > 1 ? "Three live sites we built or brought back. Open them on your phone: that's where most visitors start." : "Call it and test it yourself. It answers a real business's phone, in that business's name.", pill: "Try the real thing", tone: "p-mist panel" }) : ""}
+  ${d.demo ? callCaptureDemo() : ""}`;
+}
+
+function callCaptureDemo() {
+  return `<section class="sec panel p-mist cc-sec" aria-labelledby="cc-h"><div class="wrap">
+    <div class="head-split rv"><div class="head"><span class="pill" style="justify-self:start">Interactive example</span><h2 class="d-m" id="cc-h">Tap a source. <span class="hl">See what it brought in.</span></h2></div><p class="lead">A sample week for an example plumbing company. Tap a bar or a source to filter the calls, the way you would on your own report.</p></div>
+    <div class="cc rv" data-cc>
+      <div class="cc-src" role="group" aria-label="Filter calls by source"><button type="button" data-cc-src="-1" aria-pressed="true">All sources</button>${CALL_SAMPLE.sources.map(([n, ic], i) => `<button type="button" data-cc-src="${i}" aria-pressed="false">${icon(ic)}${esc(n)}</button>`).join("")}</div>
+      <div class="cc-body">
+        <div class="cc-chart"><p class="label">Calls this week, by source</p><div class="cc-bars" data-cc-bars></div><p class="cc-key"><span><i></i>Calls</span><span><i class="j"></i>Became a job</span></p></div>
+        <div class="cc-log"><table><caption class="sr">Sample calls this week</caption><thead><tr><th scope="col">When</th><th scope="col">Source</th><th scope="col">Picked up?</th><th scope="col">What they needed</th><th scope="col">Outcome</th></tr></thead><tbody data-cc-rows></tbody></table></div>
+      </div>
+      <p class="fine" style="margin:0">Sample data for an example business, not a real client. A person on the team marks each outcome.</p>
+    </div></div></section>`;
+}
+function wireCallCapture(root) {
+  const box = $("[data-cc]", root); if (!box) return null;
+  const S = CALL_SAMPLE.sources; const C = CALL_SAMPLE.calls;
+  const draw = (f) => {
+    $$(".cc-src [data-cc-src]", box).forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.ccSrc) === f)));
+    $("[data-cc-rows]", box).innerHTML = C.filter((c) => f < 0 || c[1] === f).map(([when, s, pick, what, out]) => `<tr><td>${esc(when)}</td><td>${esc(S[s][0])}</td><td><span class="cc-pick ${pick === "answered" ? "ok" : "miss"}">${pick === "answered" ? "Answered" : "Missed"}</span></td><td>${esc(what)}</td><td>${esc(out)}</td></tr>`).join("");
+    const per = S.map((_, i) => C.filter((c) => c[1] === i)); const max = Math.max(...per.map((x) => x.length));
+    $("[data-cc-bars]", box).innerHTML = per.map((x, i) => { const jobs = x.filter((c) => c[4] === "Job").length; return `<button type="button" class="cc-bar${f === i ? " on" : ""}${f >= 0 && f !== i ? " cc-dim" : ""}" data-cc-bar="${i}" aria-pressed="${f === i}" aria-label="${esc(S[i][0])}: ${x.length} calls, ${jobs} became jobs"><b>${x.length}</b><span class="cc-col" style="--h:${(x.length / max).toFixed(3)}"><i style="--j:${(jobs / Math.max(1, x.length)).toFixed(3)}"></i></span><small>${esc(S[i][0])}</small></button>`; }).join("");
+    $$("[data-cc-bar]", box).forEach((b) => b.addEventListener("click", () => { const i = Number(b.dataset.ccBar); draw(f === i ? -1 : i); }));
+  };
+  $$(".cc-src [data-cc-src]", box).forEach((b) => b.addEventListener("click", () => draw(Number(b.dataset.ccSrc))));
+  draw(-1);
+  return null;
+}
+
+// The home work strip drifts like a slideshow. It pauses on hover, focus or touch, loops seamlessly, stops offscreen,
+// and stays still for reduced motion until someone presses play. Copies added for the loop are hidden from assistive tech.
+function wireDrift(root) {
+  const strip = $("[data-drift]", root); if (!strip) return null;
+  const btnP = $("[data-drift-pause]", root); const scope = strip.closest("section") || root;
+  const originals = [...strip.children];
+  let paused = motionOff(); let hold = 0; let onScreen = false; let raf = 0; let last = 0; let pos = 0; let holdT = null;
+  const SPEED = 36; // px per second: slow enough to read a card while it moves
+  const addClones = () => {
+    if (strip.querySelector("[data-clone]")) return;
+    originals.forEach((c) => { const k = c.cloneNode(true); k.setAttribute("aria-hidden", "true"); k.tabIndex = -1; k.dataset.clone = ""; strip.append(k); });
+  };
+  const period = () => { const k = strip.querySelector("[data-clone]"); return k ? k.offsetLeft - originals[0].offsetLeft : 0; };
+  const running = () => !paused && !hold && onScreen && !document.hidden;
+  const frame = (t) => {
+    raf = 0;
+    if (!running()) { last = 0; return; }
+    const dt = last ? Math.min(64, t - last) : 16; last = t;
+    if (Math.abs(strip.scrollLeft - pos) > 3) pos = strip.scrollLeft; // someone scrolled by hand: carry on from there
+    pos += (SPEED * dt) / 1000;
+    const p = period(); if (p > 0 && pos >= p) pos -= p;
+    strip.scrollLeft = pos;
+    raf = requestAnimationFrame(frame);
+  };
+  const kick = () => { if (running() && !raf) { last = 0; pos = strip.scrollLeft; raf = requestAnimationFrame(frame); } };
+  const holdFor = (ms) => { hold++; clearTimeout(holdT); holdT = setTimeout(() => { hold = 0; kick(); }, ms); };
+  const set = (p) => {
+    paused = p; strip.classList.toggle("drift", !p);
+    if (!p) addClones();
+    if (btnP) { btnP.innerHTML = `${icon(p ? "play" : "pause")}<span>${p ? "Play" : "Pause"}</span>`; btnP.setAttribute("aria-label", p ? "Start the moving work strip" : "Pause the moving work strip"); }
+    kick();
+  };
+  const enter = () => { hold++; clearTimeout(holdT); };
+  const leave = () => holdFor(900);
+  strip.addEventListener("pointerenter", enter); strip.addEventListener("pointerleave", leave);
+  strip.addEventListener("focusin", enter); strip.addEventListener("focusout", (e) => { if (!strip.contains(e.relatedTarget)) leave(); });
+  strip.addEventListener("pointerdown", () => holdFor(5000)); strip.addEventListener("wheel", () => holdFor(2500), { passive: true });
+  $$("[data-strip-prev], [data-strip-next]", scope).forEach((b) => b.addEventListener("click", () => holdFor(3500), true));
+  btnP?.addEventListener("click", () => set(!paused));
+  const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; kick(); }) : null;
+  if (io) io.observe(strip); else onScreen = true;
+  const onVis = () => kick(); document.addEventListener("visibilitychange", onVis);
+  set(paused);
+  return () => { cancelAnimationFrame(raf); clearTimeout(holdT); io?.disconnect(); document.removeEventListener("visibilitychange", onVis); };
+}
+
+// Home: the real work, one tap each. The phone line first, then every live or concept site.
+function tryRow() {
+  const sites = LIVE_WORK.filter((x) => x.kind === "site");
+  return `<div class="wrap try-row rv" aria-labelledby="try-h"><p class="label" id="try-h">Try it yourself</p><div class="try-chips">
+    <a class="try-chip try-call" href="tel:${esc(LIVE_LINE.tel)}"><span class="ic">${icon("phone")}</span><span><small>Call and test it yourself · AI line</small><b>${esc(LIVE_LINE.show)}</b></span></a>
+    ${sites.map((x) => `<a class="try-chip" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><span class="ic">${icon("globe")}</span><span><small>${esc(x.status)} website</small><b>${esc(x.host)}</b></span><span class="go" aria-hidden="true">${icon("external")}</span></a>`).join("")}
+  </div></div>`;
+}
+
+// "Who we help" ends on a call-to-action tile sized to fill the last row at every column count.
+function indMoreTile() {
+  const n = INDUSTRIES.length; const span = (c) => (c - (n % c)) % c || c;
+  return `<a class="icard icard-more rv" href="#/start" style="--s4:${span(4)};--s3:${span(3)};--s2:${span(2)}"><span class="im-glow" aria-hidden="true"></span><span class="pill" style="align-self:flex-start">Don't see your trade?</span><span class="im-copy"><b>If your phone rings and your name matters, we can help.</b><small>Tell us what you do. We'll show you what we'd build first.</small></span><span class="im-cta">Build my plan<span class="chip-a">${icon("arrow")}</span></span><span class="im-icons" aria-hidden="true">${INDUSTRIES.map((i, k) => `<i style="--k:${k}">${icon(i.icon)}</i>`).join("")}</span></a>`;
+}
+
+// ---------------------------------------------------------------- pages
+const PAGES = {};
+
+PAGES.home = () => ({
+  title: `${BRAND.name}: ${BRAND.line}`, dark: true,
+  html: `
+  <section class="panel hero" aria-labelledby="hero-h">
+    <canvas class="hero-fx" data-hero-fx aria-hidden="true"></canvas>
+    <div class="tubes" aria-hidden="true"><span class="tube flicker"></span><span class="tube"></span><span class="tube"></span><span class="tube flicker"></span><span class="orb" style="left:24%;top:30%"></span><span class="orb" style="right:22%;top:62%"></span></div>
+    <div class="wrap">
+      <a class="now-chip" href="#/nine-pm" data-now><span class="now-dot" aria-hidden="true"></span>${austinNowHtml()}<span class="now-go" aria-hidden="true">${icon("arrow")}</span></a>
+      <h1 class="d-xl" id="hero-h">Real humans. Smart AI.<br><span class="neon-word">${igniteText("Your business, lit up.")}</span></h1>
+      <p class="lead">Marketing, press, search, websites and AI, from one Austin crew. We sit with you, build it in front of you, and we're still here a year later.</p>
+      <div class="row">${btn("Build my plan", "#/start", { v: "neon", size: "l" })}${btn("See it work", "#/see-it-work", { v: "ghost", size: "l", tile: false })}</div>
+      <ul class="hero-pillars" aria-label="What we do">${PILLARS.map((p) => `<li><a href="#/products/${p.slug}"><span class="ic">${icon(p.icon)}</span><span><small>${esc(p.verb)}</small>${esc(p.name)}</span></a></li>`).join("")}</ul>
+    </div>
+  </section>
+  <div class="device-wrap" data-rise><div class="device"><div class="dev-grid">
+    <div class="dev-tile dev-a">${photo("laptop-website", { sizes: "300px", decor: true })}<a class="glass-label" href="#/work">See what we've built</a></div>
+    <div class="dev-tile dev-b"><small>Front Desk</small>${icon("phone", "phone-ic")}<button type="button" class="big-play" data-open-call aria-label="Play a sample after-hours call">${icon("play")}</button></div>
+    <div class="dev-tile dev-c"><b>AI</b><small>that says it's AI</small></div>
+    <div class="dev-tile dev-d">${photo("musician-stage", { sizes: "300px", decor: true })}</div>
+    <div class="dev-tile dev-e">${photo("owner-store", { sizes: "300px", decor: true })}</div>
+    <div class="dev-tile dev-f"><span class="word-lit" aria-label="Neighbors">${[..."Neighbors"].map((c, i) => `<span class="${[1, 4, 7].includes(i) ? "on" : ""}">${c}</span>`).join("")}</span></div>
+    <div class="dev-tile dev-g">${photo("plumber-under-sink", { sizes: "300px", decor: true })}</div>
+  </div></div></div>
+
+  <section class="marquee-sec"><div class="wrap"><p class="label">Built for the people who keep Austin running</p></div>
+    <div class="marquee" aria-label="Who we help"><div class="marquee-track">${[...INDUSTRIES, ...INDUSTRIES].map((i, k) => `<a class="mq" href="#/industries/${i.slug}"${k >= INDUSTRIES.length ? ' tabindex="-1" aria-hidden="true"' : ""}><span class="ic">${icon(i.icon)}</span>${esc(i.name)}</a>`).join("")}</div></div>
+  </section>
+
+  ${litSignBlock()}
+
+  ${nightStory()}
+
+  ${problemBlock()}
+
+  <section class="sec" aria-labelledby="work-h" style="padding-top:clamp(40px,5vw,80px)">
+    <div class="wrap head center rv"><span class="pill">Real work, honestly labelled</span><h2 class="d-m" id="work-h">Work we've built for people we know</h2><p class="lead">Live websites, a live AI phone line, and work in progress. Hover to pause, or open any card for the whole story.</p>${btn("All our work", "#/work", { v: "ink" })}</div>
+    <div class="strip" data-strip data-drift style="margin-top:clamp(28px,4vw,48px)">${WORK.map((w) => workCard(w)).join("")}</div>
+    <div class="strip-nav"><button type="button" class="round-btn" data-strip-prev aria-label="Previous">${icon("back")}</button><button type="button" class="pause-chip" data-drift-pause>${icon("pause")}<span>Pause</span></button><button type="button" class="round-btn" data-strip-next aria-label="Next">${icon("arrow")}</button></div>
+    ${tryRow()}
+    <div class="wrap">${workDisclaimer}</div>
+  </section>
+
+  ${signalBlock()}
+
+  <section class="sec p-grain panel" aria-labelledby="out-h"><div class="wrap">
+    <div class="head center rv"><span class="pill">Four steps</span><h2 class="d-m" id="out-h">From a customer's question <span class="hl">to a booked job</span></h2><p class="lead">Someone needs help. They find you, they reach you, they book you, and then they tell their friends. We set up each of those four steps with you. People make the calls; AI does the busywork.</p></div>
+    <div class="dots" data-x-dots>${OUTCOMES.map((o, i) => `<button type="button" aria-label="${esc(o.label)}" aria-current="${i === 0}"></button>`).join("")}</div>
+    <div class="xcards" data-xcards>${OUTCOMES.map((o, i) => `<div class="xcard${i === 0 ? " on" : ""}" data-x="${i}">
+      <button type="button" class="xc-tab" data-x-open="${i}" aria-label="Show ${esc(o.label)}"${i === 0 ? " inert" : ""}><span class="xc-n">${pad2(i + 1)}</span><b>${esc(o.label)}</b><span class="ic">${icon(o.icon)}</span></button>
+      <div class="xc-body"${i === 0 ? "" : " inert"}><div class="xc-copy"><span class="pill" style="align-self:flex-start">Step ${i + 1} of ${OUTCOMES.length} · ${esc(o.label)}</span><h3 class="h-s">${esc(o.title)}</h3><p style="margin:0;color:var(--mute)">${esc(o.body)}</p>${btn(o.cta[0], o.cta[1], { v: "ink" })}</div>
+      <div class="xc-media xc-ph"><span class="ph-bg" aria-hidden="true">${photo(OUTCOME_PHOTO[o.key] || "austin-night", { sizes: "(max-width: 860px) 100vw, 50vw", decor: true })}</span><span class="dotgrid"></span>${o.mock === "call" ? mocks.rec() : mockFor(o.mock)}</div></div></div>`).join("")}</div>
+    <div class="row center" style="margin-top:16px"><button type="button" class="pause-chip" data-x-pause>${icon("pause")}<span>Pause</span></button></div>
+  </div></section>
+
+  ${credoBand()}
+
+  <section class="sec" aria-labelledby="svc-h"><div class="wrap">
+    <div class="head center rv"><span class="pill">Five kinds of work. One crew.</span><h2 class="d-m" id="svc-h">Get noticed. Get found. Get chosen. <span class="hl">Follow through.</span></h2><p class="lead">Software gives you a login. We give you people who build it with you, and AI only where it does the heavy lifting.</p></div>
+    <div class="ptabs" role="tablist" aria-label="What we do" data-ptabs>${PILLARS.map((p, i) => `<button type="button" class="ptab" role="tab" id="pt-${p.slug}" aria-selected="${i === 0}" aria-controls="tpanel" data-tab="${i}">${icon(p.icon)}${esc(p.name)}</button>`).join("")}</div>
+    <div class="tpanel rv" id="tpanel" role="tabpanel" aria-labelledby="pt-${PILLARS[0].slug}" data-tpanel><span class="dotgrid"></span></div>
+    <div class="row center" style="margin-top:14px"><button type="button" class="pause-chip" data-t-pause>${icon("pause")}<span>Pause</span></button>${btn(`See all ${PRODUCTS.length} things we build`, "#/services", { v: "ink", size: "s" })}</div>
+  </div></section>
+
+  ${crewBlock()}
+
+  <section class="sec" aria-labelledby="ways-h"><div class="wrap">
+    <div class="head center rv"><h2 class="d-m" id="ways-h">Humans do the thinking. <span class="hl">AI does the heavy lifting.</span></h2><p class="lead">The best local businesses run on trust. AI should make that faster, never replace it.</p></div>
+    <div class="ways">${WAYS.map((w) => `<article class="grad ${w.tone} rv"><span class="diamond" aria-hidden="true"></span><span class="gi" aria-hidden="true">${icon(w.icon)}</span><h3>${esc(w.title)}</h3><p>${esc(w.body)}</p>${arrowLink(w.link[0], w.link[1])}</article>`).join("")}</div>
+  </div></section>
+
+  ${wallBlock()}
+
+  <section class="sec p-mist panel" aria-labelledby="ind-h"><div class="wrap">
+    <div class="head-split rv"><h2 class="d-m" id="ind-h">Who we help</h2><p class="lead">Trades, shops, venues and artists. If your phone rings and your name matters, we can help. (Our AI phone line isn't offered to medical or dental offices.)</p></div>
+    <div class="ind-grid">${INDUSTRIES.map((i) => `<a class="icard rv" href="#/industries/${i.slug}">${photo(i.photo, { sizes: "(max-width: 640px) 50vw, 25vw", decor: true })}<span class="go" aria-hidden="true">${icon("arrow")}</span><b>${esc(i.name)}</b><small>${esc(i.line)}</small></a>`).join("")}${indMoreTile()}</div>
+  </div></section>
+
+  ${scorecardTeaser()}
+
+  <section class="sec panel p-ink promise" aria-labelledby="pr-h"><div class="wrap">
+    <span class="pill">What you can hold us to</span>
+    <h2 class="d-m" id="pr-h" style="margin-top:18px;color:#fff">Our promises, in plain words</h2>
+    <div class="caps">${PROMISES.map(([t, d]) => `<div class="cap rv"><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join("")}</div>
+    <p class="fine" style="margin-top:28px">We put these in writing before any work starts.</p><div class="row" style="margin-top:18px">${btn("Read the trust center", "#/trust", { v: "neon" })}${btn("See your first year with us", "#/journey", { v: "ghost", tile: false })}</div>
+  </div></section>
+
+  ${faqBlock(HOME_FAQ)}
+  ${ctaBlock()}`,
+  mount: (root) => {
+    const stops = [heroField($("[data-hero-fx]", root), { motionOff }), deviceRise($("[data-rise]", root), { motionOff }), wireAustinNow(root),
+      letterGlow($("#hero-h", root), { motionOff }), wireNight(root),
+      wireStrip(root), wireDrift(root), wireSignal(root), wireXcards(root), wireTabs(root), wireWall(root), wireLitSign(root), wireCredoBand(root), wireCrew(root)];
+    return () => stops.forEach((s) => s?.());
+  },
+});
+
+PAGES.services = (parts) => {
+  if (parts[1]) return SVC[parts[1]] ? servicePage(SVC[parts[1]], parts[2]) : PAGES["404"]();
+  return servicesHub(null);
+};
+const svcChip = (s) => `<a class="svc-chip rv" href="#/services/${s.slug}"><span class="ic">${icon(s.icon)}</span>${statusTag(s.status)}<b>${esc(s.name)}</b><small>${esc(s.menu)}</small><span class="link-arrow">Explore<span class="chip-a">${icon("arrow")}</span></span></a>`;
+
+// The services hub doubles as the product catalog: five pillars, each with its services and every product's sample screen.
+function servicesHub(anchorPillar) {
+  return {
+    title: "Services", anchor: anchorPillar ? `p-${anchorPillar}` : null, mount: (root) => wireCrew(root),
+    html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Five kinds of work. <span class="hl">One crew.</span></h1><p class="lead">Story and press, search and growth, websites, AI agents and follow-through: ${PRODUCTS.length} things we build, across ${SERVICES.length} services. Start with one problem, add the rest when it's working. Every piece is built with you and looked after once it's live.</p><div class="row">${btn("Build my plan", "#/start", { v: "neon", size: "l" })}${btn("See it work", "#/see-it-work", { v: "ink", size: "l" })}</div>
+      <nav class="pil-index" aria-label="Jump to a kind of work">${PILLARS.map((p, i) => `<a href="#/products/${p.slug}"><span class="n">0${i + 1}</span><span class="ic">${icon(p.icon)}</span><span><small>${esc(p.verb)}</small><b>${esc(p.name)}</b></span><span class="ct">${productsOf(p.slug).length}</span></a>`).join("")}</nav></div></section>
+    ${crewBlock()}
+    ${PILLARS.map((pl, i) => `<section class="sec pil${i % 2 ? " panel p-mist" : ""}" id="p-${pl.slug}" aria-labelledby="ph-${pl.slug}"><div class="wrap">
+      <div class="head-split rv"><div class="head"><span class="pill" style="justify-self:start">0${i + 1} · ${esc(pl.verb)}</span><h2 class="d-m" id="ph-${pl.slug}">${esc(pl.name)}</h2></div><p class="lead">${esc(pl.problem)}</p></div>
+      <div class="pil-grid">
+        <aside class="pil-card rv">${pillarFacts(pl)}<p class="label" style="margin-top:6px">Services</p><div class="pil-svcs">${pl.services.map((k) => `<a href="#/services/${k}"><span class="ic">${icon(SVC[k].icon)}</span>${esc(SVC[k].name)}${icon("arrow")}</a>`).join("")}</div></aside>
+        <div class="ptiles">${productsOf(pl.slug).map((p) => productTile(p)).join("")}</div>
+      </div>
+    </div></section>`).join("")}
+    <section class="sec panel p-ink"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Or browse by service</span><h2 class="d-m" style="color:#fff">${SERVICES.length} services, built with you</h2></div><div class="svc-chips">${SERVICES.map(svcChip).join("")}</div></div></section>
+    <section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">How every project runs</span><h2 class="d-m">Built with you, not just for you</h2></div>${stepsBlock()}</div></section>
+    ${ctaBlock()}`,
+  };
+}
+
+PAGES.products = (parts) => {
+  if (!parts[1]) return servicesHub(null);
+  if (PIL[parts[1]]) return servicesHub(parts[1]);
+  return PRD[parts[1]] ? productPage(PRD[parts[1]]) : PAGES["404"]();
+};
+
+function productPage(p) {
+  const pl = PIL[p.pillar]; const s = SVC[p.service]; const proof = p.proof && WRK[p.proof];
+  const more = productsOf(p.pillar).filter((x) => x !== p);
+  return {
+    title: p.name,
+    html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/products/${pl.slug}">${icon("back")}${esc(pl.name)}</a><div class="row"><span class="tag">${icon(pl.icon)} ${esc(pl.verb)}</span>${proof ? statusTag(proof.status) : ""}</div><h1 class="d-xl">${esc(p.name)}</h1><hr class="rule"><p class="lead" style="font-size:clamp(1.2rem,1.6vw,1.5rem);color:var(--ink)">${esc(p.line)}</p><p class="prob">${icon("x")}<span><b>The problem:</b> ${esc(p.problem)}</span></p><div class="row">${btn("Build my plan", "#/start", { v: "neon", size: "l" })}${tryButton(p)}${btn("Ask our AI about this", null, { v: "ink", size: "l", attrs: "data-open-chat" })}</div></div></section>
+    <div class="show-panel sp-photo rv" ${mockLabel(p.mock)}>${PRODUCT_PHOTO[p.slug] ? `<span class="ph-bg" aria-hidden="true">${photo(PRODUCT_PHOTO[p.slug], { sizes: "100vw", decor: true })}</span>` : ""}<span class="dotgrid"></span>${mockAny(p.mock)}<span class="sp-cap" aria-hidden="true">${icon("play")}Sample screen · ${esc(p.name)}</span></div>
+    <section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">How it works</span><h2 class="d-m">Three steps, in plain words</h2></div>
+      <div class="steps steps-3">${(PRODUCT_DEEP[p.slug]?.steps || p.how.map((t) => [t, ""])).map(([t, dd], i) => `<div class="step step-big rv"><span class="n">0${i + 1}</span><h3>${esc(t)}</h3>${dd ? `<p>${esc(dd)}</p>` : ""}</div>`).join("")}</div></div></section>
+    <section class="sec panel p-ink"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Who does what</span><h2 class="d-m" style="color:#fff">People decide. AI helps.</h2></div>
+      <div class="wdw">
+        <div class="step rv"><span class="n">${icon("users")} People</span><p>${esc(p.people)}</p></div>
+        <div class="step rv"><span class="n">${icon("spark")} AI</span><p>${esc(p.ai)}</p></div>
+        <div class="step rv"><span class="n">${icon("check")} First thing you get</span><p>${esc(p.output)}</p></div>
+      </div>
+      <div class="rule-bar rv">${icon("shield")}<span><b>The rule it follows</b>${esc(p.rule)}</span></div></div></section>
+    ${productDeep(p)}
+    ${PRODUCT_EXTRA[p.slug]?.() || ""}
+    ${depthBlock(pl)}
+    ${pullQuote(PILLAR_CREDO[pl.slug] ?? 0)}
+    <section class="sec"><div class="wrap pp-links">
+      <div class="rv"><p class="label">Part of</p><a class="svc-chip" href="#/services/${s.slug}${p.feature ? "/" + p.feature : ""}"><span class="ic">${icon(s.icon)}</span><b>${esc(s.name)}</b><small>${esc(s.menu)}</small><span class="link-arrow">See the service<span class="chip-a">${icon("arrow")}</span></span></a></div>
+      ${proof ? `<div class="rv"><p class="label">${proof.status === "Concept" ? "A concept we've made" : "Where we've built it"}</p>${workCard(proof, "(max-width: 860px) 100vw, 40vw")}</div>` : `<div class="rv"><p class="label">Try something like it</p><div class="svc-chip"><span class="ic">${icon("play")}</span><b>See it work</b><small>Interactive examples of our work, with sample data.</small>${btn("Open the lab", "#/see-it-work", { v: "ink", size: "s" })}</div></div>`}
+    </div></section>
+    ${fitBlock(p)}
+    <section class="sec panel p-mist"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">${esc(pl.verb)}</span><h2 class="d-m">More in ${esc(pl.name)}</h2></div><div class="ptiles ptiles-wide">${more.map((x) => productTile(x)).join("")}</div></div></section>
+    ${faqBlock(PILLAR_DEPTH[pl.slug]?.faq || [], { title: `${pl.name}: questions owners ask`, photoName: FAQ_PHOTO[pl.slug] })}
+    ${ctaBlock()}`,
+    mount: (root) => wireCallCapture(root),
+  };
+}
+
+function servicePage(s, anchor) {
+  const related = WORK.filter((w) => w.tags.includes(s.slug));
+  const media = [...(SERVICE_MEDIA[s.slug] || []), "plumber-water-heater", "electrician-panel", "salon-stylist", "roofer-drill", "musician-stage", "hvac-thermostat"];
+  return {
+    title: s.name, anchor: anchor ? `f-${anchor}` : null,
+    html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/services">${icon("back")}All services</a><div class="row">${statusTag(s.status)}</div><h1 class="d-xl">${h1Lines(s.h1)}</h1><hr class="rule"><p class="lead">${esc(s.lead)}</p><div class="row">${btn("Build my plan", "#/start", { v: "neon", size: "l" })}${btn("Ask our AI about " + s.name, null, { v: "ink", size: "l", attrs: "data-open-chat" })}</div></div></section>
+    <div class="show-panel rv" ${mockLabel(s.mock)}><span class="dotgrid"></span>${s.mock === "call" ? mocks.call() : mockFor(s.mock)}</div>
+    <section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">What's included</span><h2 class="d-m">Everything in ${esc(s.name)}</h2></div>
+      <div class="splits">${s.features.map((f, i) => `<div class="split${i % 2 ? " flip" : ""} rv" id="f-${f.id}"><div><span class="kick"><span class="ic">${icon(s.icon)}</span>0${i + 1}</span><h2 class="h-s">${esc(f.title)}</h2><p class="lead">${esc(f.body)}</p></div>
+        <div class="split-media">${photo(media[i % media.length], { sizes: "(max-width: 860px) 100vw, 50vw", decor: true })}<div class="glass-card" style="color:#fff;width:min(360px,100%)"><p class="label" style="color:var(--on-ink-mute)">${esc(f.title)}</p><ul class="ticks" style="margin:0">${f.bullets.map((b) => `<li>${icon("check")}<span>${esc(b)}</span></li>`).join("")}</ul></div></div></div>`).join("")}</div></div></section>
+    ${PRODUCTS.some((p) => p.service === s.slug) ? `<section class="sec panel p-ink"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">See each one</span><h2 class="d-m" style="color:#fff">What ${esc(s.name)} looks like on screen</h2></div><div class="ptiles ptiles-wide">${PRODUCTS.filter((p) => p.service === s.slug).map((p) => productTile(p)).join("")}</div></div></section>` : ""}
+    <section class="sec panel p-mist"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">How we build it with you</span><h2 class="d-m">You're in the room for every step</h2></div>${stepsBlock()}</div></section>
+    ${related.length ? `<section class="sec"><div class="wrap head center rv"><h2 class="d-m">${esc(s.name)} we've built</h2></div><div class="strip" data-strip style="margin-top:32px">${related.map((w) => workCard(w)).join("")}</div><div class="wrap">${workDisclaimer}</div></section>` : ""}
+    ${faqBlock(s.faq, { title: `${s.name} FAQs` })}
+    ${ctaBlock()}`,
+    mount: (root) => wireStrip(root),
+  };
+}
+
+PAGES.industries = (parts) => {
+  if (parts[1]) return IND[parts[1]] ? industryPage(IND[parts[1]], parts[2]) : PAGES["404"]();
+  return {
+    title: "Who we help",
+    html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Built for the people who <span class="hl">keep Austin running</span></h1><p class="lead">Every trade has its own busy season, its own questions and its own customers. Pick yours to see what we'd build first.</p></div></section>
+    <section class="sec" style="padding-top:20px"><div class="wrap"><div class="ind-grid" style="margin-top:0">${INDUSTRIES.map((i) => `<a class="icard rv" href="#/industries/${i.slug}">${photo(i.photo, { sizes: "(max-width: 640px) 50vw, 25vw", decor: true })}<span class="go" aria-hidden="true">${icon("arrow")}</span><b>${esc(i.name)}</b><small>${esc(i.line)}</small></a>`).join("")}</div>
+    <p class="fine" style="margin-top:18px">Our AI phone line (Front Desk) isn't offered to medical or dental offices. Websites and publicity are.</p></div></section>
+    ${ctaBlock()}`,
+  };
+};
+
+function industryPage(ind, anchor) {
+  const related = WORK.filter((w) => w.tags.some((t) => ind.services.includes(t))).slice(0, 4);
+  const isArtist = ind.slug === "musicians";
+  return {
+    title: ind.name, dark: true, anchor: anchor || null,
+    html: `<section class="panel p-photo page-hero"><div class="bg">${photo(ind.photo, { decor: true, eager: true })}</div><div class="wrap"><a class="crumb" href="#/industries">${icon("back")}Who we help</a><span class="pill pill-glass" style="justify-self:start">${icon(ind.icon)} ${esc(ind.name)}</span><h1 class="d-xl" style="color:#fff;max-width:14ch">Websites, AI and press for <span class="neon-word">${esc(ind.hi)}</span></h1><p class="lead">${esc(ind.line)}</p><div class="row">${btn(isArtist ? "Hear a sample booking chat" : "Hear a sample call", null, { v: "neon", size: "l", attrs: `data-open-call="${ind.slug}"` })}${btn("Build my plan", "#/start", { v: "ghost", size: "l", tile: false })}</div></div></section>
+    <section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">With us, without us</span><h2 class="d-m">What changes for ${esc(ind.hi)}</h2></div>
+      <div class="wwo">${ind.pains.map(([without, withUs], i) => `<div class="wwo-card rv"><div class="with"><span class="tagline"><span>With ${esc(BRAND.short)}</span><span>0${i + 1}</span></span><b>${esc(withUs)}</b></div><div class="without"><span class="tagline"><span>Without</span></span><p>${esc(without)}</p></div></div>`).join("")}</div></div></section>
+    ${pullQuote((INDUSTRIES.indexOf(ind) * 7) % CREDO.length)}
+    ${seasonBlock(ind)}
+    ${SOLUTIONS[ind.slug] ? `<section class="sec panel p-mist" style="scroll-margin-top:var(--nav-h)"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Solutions</span><h2 class="d-m">Built for ${esc(ind.hi)}</h2></div>${solutionGrid(ind)}</div></section>` : ""}
+    <section class="sec panel p-ink"><div class="wrap callbox"><div class="rv"><span class="pill">Hear it</span><h2 class="d-m" style="margin:16px 0;color:#fff">${isArtist ? "A sample booking chat" : "A sample after-hours call"}</h2><ul class="ticks"><li>${icon("check")}<span>It says it's an AI at the start, and that it's recorded</span></li><li>${icon("check")}<span>It takes the details and notes a good time to call back</span></li><li>${icon("check")}<span>A person from your team follows up</span></li><li>${icon("check")}<span>It never calls or texts anyone first</span></li></ul><div class="row" style="margin-top:24px">${btn("Play the sample", null, { v: "neon", attrs: `data-open-call="${ind.slug}"` })}</div><p class="fine" style="margin-top:14px">Scripted sample. Not a real call or customer.</p></div><div class="rv" style="display:grid;place-items:center">${mocks.call(isArtist ? "Booking inbox" : "Example " + ind.name.split(" ")[0] + " Co.")}</div></div></section>
+    <section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Where we'd start</span><h2 class="d-m">Services for ${esc(ind.hi)}</h2></div><div class="svc-chips">${ind.services.map((k) => SVC[k]).map((s) => `<a class="svc-chip rv" href="#/services/${s.slug}"><span class="ic">${icon(s.icon)}</span><b>${esc(s.name)}</b><small>${esc(s.menu)}</small></a>`).join("")}</div></div></section>
+    ${related.length ? `<section class="sec" style="padding-top:0"><div class="wrap head center rv"><h2 class="d-m">Related work</h2></div><div class="strip" data-strip style="margin-top:32px">${related.map((w) => workCard(w)).join("")}</div><div class="wrap">${workDisclaimer}</div></section>` : ""}
+    ${guidesBlock(guidesFor([...(SOLUTIONS[ind.slug] || []).map(([, , prod]) => prod), ...PRODUCTS.filter((x) => ind.services.includes(x.service)).map((x) => x.slug)]).slice(0, 3), `Guides for ${ind.hi}`)}
+    ${faqBlock([...(IND_FAQ[ind.slug] || []), HOME_FAQ[3], HOME_FAQ[8]], { photoName: ind.photo, title: `${ind.name}: questions owners ask` })}
+    ${ctaBlock()}`,
+    mount: (root) => wireStrip(root),
+  };
+}
+
+PAGES.work = (parts) => {
+  if (parts[1]) return WRK[parts[1]] ? casePage(WRK[parts[1]]) : PAGES["404"]();
+  const filters = [["all", "All"], ...SERVICES.map((s) => [s.slug, s.name])].filter(([k]) => k === "all" || WORK.some((w) => w.tags.includes(k)));
+  return {
+    title: "Our work",
+    html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Work we've built, <span class="hl">honestly labelled</span></h1><p class="lead">Websites, AI phone lines, receptionists, commercials and press plans for people we know. Some are live, some are built and waiting, some are plans. We tell you which.</p></div></section>
+    <section class="sec" style="padding-top:10px"><div class="wrap"><div class="work-filters" role="group" aria-label="Filter work">${filters.map(([k, l], i) => `<button type="button" data-f="${k}" aria-pressed="${i === 0}">${esc(l)}</button>`).join("")}</div>
+    <div class="work-grid" data-wgrid>${WORK.map((w) => `<div data-tags="${w.tags.join(" ")}">${workCard(w, "(max-width: 640px) 100vw, 33vw")}</div>`).join("")}</div>${workDisclaimer}</div></section>
+    ${ctaBlock()}`,
+    mount: (root) => {
+      const btns = $$("[data-f]", root);
+      btns.forEach((b) => b.addEventListener("click", () => {
+        btns.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        $$("[data-tags]", root).forEach((c) => { c.hidden = b.dataset.f !== "all" && !c.dataset.tags.split(" ").includes(b.dataset.f); });
+      }));
+    },
+  };
+};
+
+function casePage(w) {
+  const others = WORK.filter((x) => x !== w).slice(0, 5);
+  return {
+    title: w.title, dark: true,
+    html: `<section class="panel p-photo page-hero"><div class="bg">${photo(w.photo, { decor: true, eager: true })}</div><div class="wrap"><a class="crumb" href="#/work">${icon("back")}Our work</a><span class="pill" style="justify-self:start">${esc(w.status)}</span><h1 class="d-xl" style="color:#fff">${esc(w.title)}</h1><p class="lead">${esc(w.client)}</p></div></section>
+    <section class="sec"><div class="wrap case">
+      <div class="rv"><h2>The problem</h2><p>${esc(w.problem)}</p><h2>What we built</h2><ul class="ticks">${w.built.map((b) => `<li>${icon("check")}<span>${esc(b)}</span></li>`).join("")}</ul><h2>What's next</h2><p>${esc(w.next)}</p></div>
+      <aside class="case-box rv"><p class="label">Status</p><div>${statusTag(w.status)}</div>${w.permission ? `<p class="label" style="margin-top:8px">Permission</p><div><span class="tag tag-concept">${esc(w.permission)}</span></div>` : ""}<p class="label" style="margin-top:8px">Services</p><div class="row">${w.tags.map((t) => `<a class="tag" href="#/services/${t}" style="text-decoration:none">${esc(SVC[t].name)}</a>`).join("")}</div>
+        ${w.tel ? btn("Call and test it yourself", `tel:${w.tel}`, { v: "neon" }) : ""}${w.link ? btn(w.linkLabel || "See the live site", w.link, { v: "ink", attrs: EXT }) : ""}${w.film && FILM_URL ? btn("Open the 3D film", FILM_URL, { v: "ink", attrs: EXT }) : ""}
+        <p class="fine" style="margin:6px 0 0">The client signs off on this page before the site goes public.</p></aside>
+    </div></section>
+    <section class="sec" style="padding-top:0"><div class="wrap head center rv"><h2 class="d-m">More work</h2></div><div class="strip" data-strip style="margin-top:32px">${others.map((x) => workCard(x)).join("")}</div></section>
+    ${ctaBlock()}`,
+    mount: (root) => wireStrip(root),
+  };
+}
+
+PAGES["how-we-work"] = () => ({
+  title: "How we work",
+  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">People first. <span class="hl">AI where it helps.</span></h1><p class="lead">We're not a software login. We're a small crew that sits with you, builds it with you, and keeps it running with you. AI makes us faster; it never makes the decisions.</p><div class="row">${btn("Build my plan", "#/start", { v: "neon", size: "l" })}${btn("Your first year, stage by stage", "#/journey", { v: "ink", size: "l" })}${btn("Trust center", "#/trust", { v: "soft", size: "l" })}</div></div></section>
+  <section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Every project</span><h2 class="d-m">${["Four", "Five", "Six", "Seven", "Eight"][PROCESS.length - 4] || PROCESS.length} steps, start to forever</h2></div>${stepsBlock()}</div></section>
+  ${onboardingBlock()}
+  ${approvalBlock()}
+  ${reportBlock()}
+  <section class="sec panel p-ink"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Who does what</span><h2 class="d-m" style="color:#fff">What people do. What AI does.</h2></div>
+    <div class="callbox" style="margin-top:32px;align-items:start">
+      <div class="step rv"><span class="n">People</span><h3>Our team</h3><ul class="ticks">${["Listen to your problems and decide what to build", "Write the plan and set prices (Amy)", "Approve every word that goes to a customer, with you", "Pitch reporters and follow up", "Check the AI's work every month", "Fix anything we built that breaks"].map((t) => `<li>${icon("check")}<span>${t}</span></li>`).join("")}</ul></div>
+      <div class="step rv"><span class="n">AI</span><h3>Our tools</h3><ul class="ticks">${["Answer after-hours calls, and say it's an AI", "Draft replies, quotes and posts for a person to approve", "Check what AI search tools say about you", "Sort and summarize calls and messages", "Speed up the website build", "Never call or text anyone first"].map((t) => `<li>${icon("check")}<span>${t}</span></li>`).join("")}</ul></div>
+    </div></div></section>
+  <section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Compared with</span><h2 class="d-m">Us vs. do-it-yourself software</h2></div>
+    <div class="cmp rv" role="table" aria-label="Neon Neighbor compared with do-it-yourself software"><div class="cmp-row" role="row"><div role="columnheader">What you get</div><div role="columnheader">${esc(BRAND.name)}</div><div role="columnheader">DIY software</div></div>
+    ${COMPARE.map(([t, a, b]) => `<div class="cmp-row" role="row"><div role="cell">${esc(t)}</div><div role="cell">${a ? `<span class="yes">${icon("check")}</span><span class="sr">Yes</span>` : ""}</div><div role="cell">${b === null ? "Varies" : b ? icon("check") : `${icon("x")}<span class="sr">Usually not</span>`}</div></div>`).join("")}</div></div></section>
+  ${scorecardTeaser()}
+  <section class="sec panel p-ink promise"><div class="wrap"><span class="pill">What you can hold us to</span><h2 class="d-m" style="margin-top:18px;color:#fff">Our promises</h2><div class="caps">${PROMISES.map(([t, d]) => `<div class="cap rv"><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join("")}</div></div></section>
+  ${faqBlock(HOME_FAQ)}
+  ${ctaBlock()}`,
+});
+
+PAGES.about = () => ({
+  title: "About us",
+  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Your neighbors who <span class="hl">build the internet stuff</span></h1><p class="lead">${esc(BRAND.name)} is a small Austin crew. One of us has spent years getting local businesses into the news. One of us builds websites, AI tools and the systems behind them. Together we do the parts of running a business that nobody has time for.</p></div></section>
+  <section class="sec"><div class="wrap"><div class="people">
+    <article class="person rv"><div class="ph" role="img" aria-label="Photo of Amy coming soon">Photo coming soon</div><div><span class="pill" style="justify-self:start">Marketing and press</span><h3>Amy Reilly</h3><p>Amy runs McMurrough &amp; Associates, an Austin marketing and public relations practice with a public record going back to at least 2004. Amy finds the real story, writes it straight, and gets it in front of the reporters who cover it, and sets every price and reads every plan.</p></div></article>
+    <article class="person rv"><div class="ph" role="img" aria-label="Photo of Pavan coming soon">Photo coming soon</div><div><span class="pill" style="justify-self:start">Websites, AI and systems</span><h3>Pavan</h3><p>Pavan builds the websites, AI phone lines and assistants, lead capture, dashboards and automations, and the tests that keep them working. Everything is built in front of you, tested with you, and kept running after launch.</p></div></article>
+  </div><p class="fine" style="margin-top:14px">Bios are drafts awaiting approval. Real photos are on the way.</p></div></section>
+  ${brandLinesBlock()}
+  <section class="sec panel p-mist"><div class="wrap roots">
+    <div class="rv"><span class="pill" style="justify-self:start">Our roots</span><h2 class="d-m" style="margin-top:16px">The method is older <span class="hl">than the tools</span></h2>
+      <p class="lead">Around 2005, Amy's firm described its process in six words, and listed phone scripts, follow-up systems and tracking next to publicity. The idea still holds: attention only pays off when someone answers and follows through. Today the follow-through also means fast websites, simple CRMs and AI that says it's AI.</p>
+      <p class="fine">Source: the firm's archived website, about 2005. Wording pending Amy's OK.</p></div>
+    <ol class="chain rv">${["Research", "Plan", "Publicity", "Marketing", "Advertising", "Repeat"].map((t, i) => `<li><span class="n">0${i + 1}</span><b>${t}</b></li>`).join("")}</ol>
+  </div></section>
+  <section class="sec panel p-ink promise"><div class="wrap"><span class="pill">How we behave</span><h2 class="d-m" style="margin-top:18px;color:#fff">Plain rules we don't bend</h2><div class="caps">${PROMISES.map(([t, d]) => `<div class="cap rv"><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join("")}</div><div class="row" style="margin-top:22px">${btn("Read the words we work by", "#/credo", { v: "neon" })}</div></div></section>
+  ${ctaBlock()}`,
+});
+
+PAGES.pricing = () => ({
+  title: "Pricing",
+  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Priced for <span class="hl">your problem</span>, not a package</h1><p class="lead">We don't post prices, because a one-truck plumber and a three-location venue need different things. After a first conversation, Amy sets the price and puts it in writing before any work starts.</p><div class="row">${btn("Build my plan", "#/start", { v: "neon", size: "l" })}${btn("Ask our AI", null, { v: "ink", size: "l", attrs: "data-open-chat" })}</div></div></section>
+  <section class="sec"><div class="wrap"><div class="head rv"><h2 class="d-m">What shapes your price</h2></div><div class="steps">${[["Which services", "Start with one. Add more when it's working."], ["How big", "Pages, locations, phone lines, how many calls."], ["How hands-on", "Done for you, built together, or taught to you."], ["How long", "One-time builds, or month-to-month care."]].map(([t, d], i) => `<div class="step rv"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join("")}</div></div></section>
+  <section class="sec panel p-mist"><div class="wrap callbox"><div class="rv"><span class="pill">Always included</span><h2 class="d-m" style="margin:16px 0">Every plan, every price</h2><ul class="ticks">${["A sit-down before anything is sold", "A written plan with the price on it", "You approve every word and post", "Every AI says it's an AI", "You own your website and domain", "If something we built breaks, we fix it"].map((t) => `<li>${icon("check")}<span>${t}</span></li>`).join("")}</ul></div><div class="rv" style="display:grid;place-items:center">${mocks.care()}</div></div></section>
+  ${faqBlock([["Why no prices on the site?", "Because we'd be guessing. We'd rather understand the problem and give you one honest number in writing."], ["Do you lock me into a contract?", "We'll agree the terms in writing before we start. Care after launch runs month to month."], ["Is the first conversation free?", "Yes. If we can't help, we'll tell you who can."]])}
+  ${ctaBlock()}`,
+});
+
+// ---------------------------------------------------------------- plan builder
+const plan = { name: "", kind: null, pain: [], have: [], pace: null };
+PAGES.start = () => ({
+  title: "Build my plan", dark: true,
+  html: `<section class="panel p-photo page-hero plan-hero"><div class="bg">${photo("meeting-notes", { decor: true, eager: true })}</div><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><span class="pill" style="justify-self:start">${icon("spark")} Free · no email needed to see it</span><h1 class="d-xl" style="color:#fff">Build my plan <span class="neon-word">in four taps</span></h1><p class="lead">Answer four quick questions and your plan builds itself as you tap. Like what you see? Send it to us. All it takes to get started is a short conversation.</p>
+    <ul class="plan-promises">${[["check", "Not a quote.", "Amy sets prices after you talk."], ["shield", "Nothing goes live", "without your OK."], ["users", "A person reads", "every plan we get."]].map(([ic, b, s]) => `<li><span class="ic">${icon(ic)}</span><span><b>${b}</b> ${s}</span></li>`).join("")}</ul></div></section>
+  <section class="sec plan-sec"><div class="wrap plan-grid">
+    <div class="plan-left">
+      <div class="plan-prog"><span data-plan-prog-t>0 of 4 answered</span><span class="pp-bar" aria-hidden="true"><i data-plan-prog></i></span></div>
+      <label class="plan-name"><b>Your business name <small>(optional)</small></b><input class="field" data-pname placeholder="Example Plumbing Co." value="${esc(plan.name)}" autocomplete="organization"></label>
+      <div class="qs">${PLAN_STEPS.map((s, i) => `<div class="q-block" data-q="${s.key}"><div class="q-h"><span class="q-n" aria-hidden="true">${i + 1}</span><h3>${esc(s.q)}${s.multi ? ' <span class="fine" style="font-style:normal">(pick any)</span>' : ""}</h3><span class="q-ok" aria-hidden="true">${icon("check")}</span></div><div class="opts">${s.options.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${s.multi ? plan[s.key].includes(v) : plan[s.key] === v}">${esc(l)}</button>`).join("")}</div></div>`).join("")}</div>
+    </div>
+    <aside class="plan-right" aria-label="Your draft plan"><div class="plan-paper"><div class="pp-head"><span class="label">Your draft plan</span><span class="pp-stamp">Not a quote</span></div><div class="plan-out" data-plan-out aria-live="polite"></div></div></aside>
+  </div></section>
+  <section class="sec panel p-ink plan-send" id="plan-send" aria-labelledby="ps-h"><div class="wrap ps-grid">
+    <div class="ps-copy rv"><span class="pill" style="justify-self:start">Next step</span><h2 class="d-m" id="ps-h" style="color:#fff">Send us your plan. <span class="neon-word">We'll take it from there.</span></h2><p class="lead">All we need is a short conversation: a few questions about your business, in plain words. No sales deck.</p>
+      <ol class="ps-steps">${PLAN_NEXT.map(([ic, t, d], i) => `<li><span class="ic">${icon(ic)}</span><span><small>0${i + 1}</small><b>${esc(t)}</b><span>${esc(d)}</span></span></li>`).join("")}</ol></div>
+    <form class="ps-form rv" data-plan-send novalidate>
+      <div class="ps-head"><span class="ps-av" aria-hidden="true">${icon("mail")}</span><div><b>Send it to Amy</b><small>Your plan is attached automatically.</small></div></div>
+      <label>Your name<input class="field" name="n" autocomplete="name" required aria-describedby="ps-err-n"><small class="err" id="ps-err-n" hidden>Please add your name.</small></label>
+      <label>Best way to reach you<input class="field" name="c" required placeholder="Phone number or email" aria-describedby="ps-err-c"><small class="err" id="ps-err-c" hidden>Add a phone number or an email, so we can get back to you.</small></label>
+      <label>Best time for a short call<select class="field" name="t">${["Any time", "Mornings", "Afternoons", "Evenings"].map((x) => `<option>${x}</option>`).join("")}</select></label>
+      <label><span>Anything else? <small>(optional)</small></span><textarea class="field" name="m" rows="3" placeholder="What's going on, in your own words"></textarea></label>
+      <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+      ${btn("Send my plan", null, { v: "neon", size: "l", attrs: 'type="submit"', cls: "btn-block" }).replace('type="button" ', "")}
+      <p class="fine" style="margin:0">${BRAND.inbox ? "Opens your own email app with everything filled in. You press send." : "A person reads every plan. We use these details only to get back to you."}</p>
+      <p class="note" data-ps-sent tabindex="-1" hidden></p>
+    </form>
+  </div></section>`,
+  mount: (root) => {
+    const out = $("[data-plan-out]", root);
+    let text = "";
+    const progress = () => {
+      const done = [plan.kind, plan.pain.length, plan.have.length, plan.pace].filter(Boolean).length;
+      $("[data-plan-prog-t]", root).textContent = done === 4 ? "All four answered. Your plan is ready." : `${done} of 4 answered`;
+      $("[data-plan-prog]", root).style.setProperty("--p", String(done / 4));
+      $$("[data-q]", root).forEach((q) => { const k = q.dataset.q; q.classList.toggle("done", Array.isArray(plan[k]) ? plan[k].length > 0 : !!plan[k]); });
+    };
+    const draw = () => {
+      progress();
+      if (!plan.pain.length) {
+        text = `Draft plan${plan.name ? " for " + plan.name : ""} · ${BRAND.name}\nNo problem picked yet.`;
+        out.innerHTML = `<div class="pp-empty"><p><b>Your plan shows up here.</b> Start with question 2: what's hurting most right now?</p>${["Websites", "Front Desk", "Get Found"].map((n) => `<div class="pp-ghost" aria-hidden="true"><i></i><span><b>${n}</b><small></small></span></div>`).join("")}</div>`;
+        return;
+      }
+      const picks = [...new Set([...plan.pain.map((p) => PLAN_MAP[p]).filter(Boolean), ...(plan.have.includes("website") ? [] : ["websites"]), "care"])];
+      const why = { "front-desk": "So calls after hours get a real answer.", "get-found": "So people find you on Google, Maps and AI answers.", websites: "So people land somewhere fast and clear.", systems: "So every lead gets an owner and a follow-up.", "ai-agents": "So the busywork drafts itself for your OK.", spotlight: "So your story reaches reporters.", "content-video": "So you show up without spending your evenings posting.", care: "So it keeps working after launch." };
+      const pace = { done: "We do it, you approve it.", together: "We build it side by side.", teach: "We build it and teach you to run it." }[plan.pace] || "We'll decide together how hands-on you want to be.";
+      const unsure = plan.pain.includes("unsure");
+      const row = (k, i) => { const [people, ai, approve, first] = SERVICE_PLAN[k]; return `<div class="plan-card"><a class="plan-row" href="#/services/${k}" style="text-decoration:none"><span class="ic">${icon(SVC[k].icon)}</span><div><b>${i}. ${esc(SVC[k].name)}</b><small>${esc(why[k])}</small></div>${icon("arrow")}</a><dl class="plan-dl"><div><dt>${icon("users")}People</dt><dd>${esc(people)}</dd></div><div><dt>${icon("spark")}AI</dt><dd>${esc(ai)}</dd></div><div><dt>${icon("check")}You approve</dt><dd>${esc(approve)}</dd></div><div><dt>${icon("arrow")}First thing you get</dt><dd>${esc(first)}</dd></div></dl></div>`; };
+      const start = unsure ? `<div class="plan-card"><a class="plan-row" href="#/tools/lead-leak-check" style="text-decoration:none"><span class="ic">${icon("search")}</span><div><b>1. A look under the hood</b><small>Not sure? We start by checking your site, profile, phone and follow-up, and show you what we find.</small></div>${icon("arrow")}</a></div>` : "";
+      out.innerHTML = `<p class="pp-for">${plan.name ? `For <b>${esc(plan.name)}</b>` : "For your business"}</p>${start}${picks.map((k, i) => row(k, i + 1 + (unsure ? 1 : 0))).join("")}<p class="note">${esc(pace)} This is a draft built from your answers by simple rules, not a quote. Amy reads every plan and sets the price after a first conversation.</p><div class="row">${btn("Send this plan to Amy", null, { v: "neon", size: "l", attrs: "data-plan-go-send" })}${btn("Copy my plan", null, { v: "soft", attrs: "data-plan-copy" })}${btn("Save as a file", null, { v: "soft", attrs: "data-plan-save hidden" })}${btn("Ask our AI about it", null, { v: "ink", attrs: "data-open-chat" })}</div><p class="fine" data-plan-msg aria-live="polite"></p>`;
+      const lead = unsure ? 2 : 1;
+      text = [`Draft plan${plan.name ? " for " + plan.name : ""} · ${BRAND.name}`, "Built from your answers by simple rules. Not a quote. Amy reads every plan and sets the price after a first conversation.", "",
+        ...(unsure ? ["1. A look under the hood: we check your site, profile, phone and follow-up, and show you what we find.", ""] : []),
+        ...picks.flatMap((k, i) => { const [people, ai, approve, first] = SERVICE_PLAN[k]; return [`${i + lead}. ${SVC[k].name}: ${why[k]}`, `   People: ${people}`, `   AI: ${ai}`, `   You approve: ${approve}`, `   First thing you get: ${first}`, ""]; }),
+        pace].join("\n");
+      const msg = $("[data-plan-msg]", out);
+      $("[data-plan-go-send]", out).addEventListener("click", () => {
+        $("#plan-send", root).scrollIntoView({ behavior: motionOff() ? "auto" : "smooth", block: "start" });
+        setTimeout(() => $("[data-plan-send] [name=n]", root)?.focus({ preventScroll: true }), motionOff() ? 0 : 600);
+      });
+      $("[data-plan-copy]", out).addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(text); msg.textContent = "Copied. Paste it anywhere."; }
+        catch {
+          // Clipboard can be blocked inside an embedded viewer: show the text, selected, so it can be copied by hand.
+          msg.textContent = "Copying isn't allowed here. Select the text below and copy it.";
+          let ta = $("[data-plan-ta]", out);
+          if (!ta) { ta = document.createElement("textarea"); ta.className = "field"; ta.rows = 9; ta.readOnly = true; ta.dataset.planTa = ""; ta.setAttribute("aria-label", "Your plan as text"); msg.after(ta); }
+          ta.value = text; ta.select();
+        }
+      });
+      getDownloads().then((dl) => {
+        const b = $("[data-plan-save]", out); if (!dl || !b) return;
+        b.hidden = false;
+        b.addEventListener("click", async () => {
+          try { await dl.save({ filename: "my-draft-plan.txt", data: text }); msg.textContent = "Saved."; }
+          catch (e) {
+            msg.textContent = e?.code === "declined" ? "Not saved." : e?.code === "rate_limited" ? "One moment, then try again." : "Saving isn't available here.";
+            if (!["declined", "rate_limited"].includes(e?.code)) b.hidden = true;
+          }
+        });
+      });
+    };
+    let nameT = null;
+    $("[data-pname]", root).addEventListener("input", (e) => { plan.name = e.target.value.trim(); clearTimeout(nameT); nameT = setTimeout(draw, 600); });
+    $$("[data-q]", root).forEach((q) => {
+      const step = PLAN_STEPS.find((s) => s.key === q.dataset.q);
+      $$("button", q).forEach((b) => b.addEventListener("click", () => {
+        if (step.multi) {
+          const set = plan[step.key];
+          set.includes(b.dataset.v) ? set.splice(set.indexOf(b.dataset.v), 1) : set.push(b.dataset.v);
+          b.setAttribute("aria-pressed", String(set.includes(b.dataset.v)));
+        } else {
+          plan[step.key] = b.dataset.v;
+          $$("button", q).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        }
+        draw();
+      }));
+    });
+    // Send: checks the two required fields, then posts the plan to /api/inquiry. If that isn't set up,
+    // it hands the plan to the visitor's own email app once an inbox is approved, or says plainly that nothing was sent.
+    const form = $("[data-plan-send]", root);
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const n = form.elements.n.value.trim(); const c = form.elements.c.value.trim();
+      [["n", n], ["c", c]].forEach(([k, v]) => { form.elements[k].setAttribute("aria-invalid", String(!v)); $(`#ps-err-${k}`, form).hidden = !!v; });
+      if (!n || !c) { (n ? form.elements.c : form.elements.n).focus(); return; }
+      const note = form.elements.m.value.trim();
+      const body = [`Name: ${n}`, `Reach me at: ${c}`, `Best time for a call: ${form.elements.t.value}`, ...(note ? [`Note: ${note}`] : []), "", text].join("\n");
+      const sent = $("[data-ps-sent]", form);
+      const submit = $("[type=submit]", form);
+      submit.disabled = true;
+      const result = await sendInquiry({ kind: "plan", name: n, contact: c, time: form.elements.t.value, message: note, plan: text, website: form.elements.website?.value || "" });
+      submit.disabled = false;
+      if (result === "sent") {
+        sent.textContent = "Sent. A person on our team reads every plan and will get back to you.";
+      } else if (result === "failed") {
+        sent.textContent = "Something went wrong, so nothing was sent. Please try again in a minute.";
+      } else if (BRAND.inbox) {
+        window.location.href = `mailto:${BRAND.inbox}?subject=${encodeURIComponent(`My plan${plan.name ? " for " + plan.name : ""}`)}&body=${encodeURIComponent(body)}`;
+        sent.textContent = "Your email app should open with your plan filled in. Press send there, and Amy will get back to you.";
+      } else {
+        sent.textContent = "Thanks. This is a preview of the site, so nothing was sent. Before launch, your plan and details go straight to Amy's inbox.";
+      }
+      sent.hidden = false; sent.focus();
+    });
+    draw();
+  },
+});
+
+PAGES.contact = () => ({
+  title: "Contact",
+  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Tell us <span class="hl">what's going on</span></h1><p class="lead">A real person reads this. Tell us the problem in your own words and we'll set up a sit-down.</p></div></section>
+  <section class="sec" style="padding-top:20px"><div class="wrap"><form class="tool-box" data-contact novalidate>
+    <p class="fine" style="margin:0">Your name and the message are required.</p>
+    <label style="display:grid;gap:6px;font-weight:600">Your name<input class="field" name="n" autocomplete="name" required aria-describedby="err-n"><small class="err" id="err-n" hidden>Please add your name.</small></label>
+    <label style="display:grid;gap:6px;font-weight:600">Business name<input class="field" name="b" autocomplete="organization" value="${esc(plan.name)}"></label>
+    <label style="display:grid;gap:6px;font-weight:600">What's going on?<textarea class="field" name="m" rows="5" required aria-describedby="err-m">${plan.pain.length ? esc("My plan: " + [...new Set(plan.pain.map((p) => (PLAN_MAP[p] ? SVC[PLAN_MAP[p]].name : "A look under the hood")))].join(", ")) : ""}</textarea><small class="err" id="err-m" hidden>Tell us a little about what's going on.</small></label>
+    <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+    ${btn("Send to Amy", null, { v: "neon", size: "l", attrs: 'type="submit"' }).replace('type="button" ', "")}
+    <p class="note" data-sent hidden>This is a preview of the site, so nothing was sent. Before launch, this form goes straight to Amy's inbox.</p>
+  </form>
+  <div class="reach rv">${[["users", "Who reads this", "A person on our team. Not a bot, and not a ticket queue."], ["phone", "Phone", "Shown here once it's approved."], ["mail", "Email", "Shown here once it's approved."], ["home", "Where we work", "Austin and Central Texas. Ask us about elsewhere."]].map(([ic, t, d]) => `<div><span class="ic">${icon(ic)}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div></div></section>`,
+  mount: wireContact,
+});
+
+// Sends a form to /api/inquiry. Resolves "sent", "off" (endpoint missing or not configured) or "failed".
+async function sendInquiry(payload) {
+  try {
+    const res = await fetch("/api/inquiry", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+    if (res.ok) return "sent";
+    // 503: not configured. 404, 405, 501: a host with no endpoint at all.
+    return [404, 405, 501, 503].includes(res.status) ? "off" : "failed";
+  } catch {
+    return "off";
+  }
+}
+
+// ---------------------------------------------------------------- free tools
+PAGES.tools = (parts) => {
+  if (parts[1] === "lit-up") return litUpPage();
+  const t = parts[1] && TOOLS.find((x) => x.slug === parts[1]);
+  if (parts[1] && !t) return PAGES["404"]();
+  if (!t) return {
+    title: "Free AI tools",
+    html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Free tools, <span class="hl">no sign-up</span></h1><p class="lead">Small tools we built to show how we work. The AI ones say they're AI and only ever write drafts for you.</p></div></section>
+    <section class="sec" style="padding-top:20px"><div class="wrap"><div class="svc-chips">${TOOLS.map((x) => `<a class="svc-chip rv" href="#/tools/${x.slug}"><span class="ic">${icon(x.icon)}</span>${x.ai ? '<span class="tag tag-built">Uses AI</span>' : '<span class="tag">No AI</span>'}<b>${esc(x.name)}</b><small>${esc(x.menu)}</small></a>`).join("")}</div></div></section>${ctaBlock()}`,
+  };
+  return { title: t.name, html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/tools">${icon("back")}Free tools</a><h1 class="d-l">${esc(t.name)}</h1><p class="lead">${esc(t.menu)}.</p></div></section><section class="sec" style="padding-top:20px"><div class="wrap">${toolBody(t.slug)}</div></section>${t.slug === "profile-checkup" ? auditBlock() : ""}${ctaBlock()}`, mount: (root) => wireTool(t.slug, root) };
+};
+
+function toolBody(slug) {
+  if (slug === "agency-scorecard") return scorecardBody();
+  if (slug === "quote-card") return quoteCardBody();
+  if (slug === "press-room") return `<div class="pr-room" data-pr>
+    <div class="tool-box pr-in"><p class="label">1 · Pick the moment</p><div class="opts" data-pr-m>${PR_MOMENTS.map((m, i) => `<button type="button" data-v="${m.key}" aria-pressed="${i === 0}">${esc(m.label)}</button>`).join("")}</div>
+      <label style="display:grid;gap:6px;font-weight:600">Business or artist name<input class="field" data-pr-biz placeholder="Example Plumbing Co." autocomplete="organization"></label>
+      <label style="display:grid;gap:6px;font-weight:600">What's true and new?<textarea class="field" data-pr-news rows="4" placeholder="We're opening a second location in Round Rock on March 3. It's the first plumbing shop in town with a free weekend repair class."></textarea></label>
+      <p class="fine" style="margin:0">Interactive example. Nothing here is sent to anyone.</p></div>
+    <div class="pr-out">
+      <div class="pr-card"><p class="label">2 · Check the facts</p><div data-pr-facts>${PR_FACTS.map((f, i) => `<label class="check-row"><input type="checkbox" data-pr-fact="${i}"><span>${esc(f)}</span></label>`).join("")}</div><p class="fine" data-pr-fcount style="margin:0"></p></div>
+      <div class="pr-card"><p class="label">3 · Story angles</p><ol class="pr-angles" data-pr-angles></ol><div class="tool-out" data-t-out aria-live="polite" hidden></div>${btn("Ask our AI for angles", null, { v: "ink", size: "s", attrs: "data-t-go" })}<p class="fine" data-t-note style="margin:0">AI drafts angles. A person picks one and checks every fact.</p></div>
+      <div class="pr-card"><p class="label">4 · Press kit</p><div data-pr-kit></div></div>
+      <div class="pr-card pr-wide"><p class="label">5 · Pitch draft</p><pre class="tool-out" data-pr-pitch></pre><p class="fine" style="margin:0">Demo draft. Amy writes and sends real pitches, one reporter at a time.</p></div>
+      <div class="pr-card"><p class="label">6 · Approve</p>${btn("I approve this draft", null, { v: "neon", attrs: "data-pr-approve" })}<p class="note" data-pr-state aria-live="polite">Check all five facts first.</p></div>
+      <div class="pr-card"><p class="label">7 · Follow-up plan</p><ul class="pr-follow">${[["Day 0", "Amy sends the pitch to reporters who cover this beat"], ["Day 3", "One polite follow-up, only if there's something new to add"], ["Day 10", "Close the loop and log what happened"]].map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join("")}</ul><p class="fine" style="margin:0">No reporter replies are shown here, because we won't fake them. Editors decide what runs.</p></div>
+    </div></div>`;
+  if (slug === "lead-leak-check") return `<div class="tool-box"><div>${LEAK_CHECKS.map(([q], i) => `<label class="check-row"><input type="checkbox" data-lk="${i}"><span>${esc(q)}</span></label>`).join("")}</div><div style="display:flex;gap:18px;align-items:center"><span class="score" data-lk-score>8</span><span class="fine">possible leaks. Tick what's true today.</span></div><div data-lk-fixes></div><p class="fine" style="margin:0">A simple checklist. It doesn't measure anything on its own.</p></div>`;
+  if (slug === "blog-ideas") return `<div class="tool-box"><label style="display:grid;gap:6px;font-weight:600">What does your business do?<input class="field" data-t-biz placeholder="Family-run plumbing company in Round Rock"></label><label style="display:grid;gap:6px;font-weight:600">Questions customers ask you<textarea class="field" data-t-in placeholder="How long does a water heater last? Is a tankless heater worth it? Why is my drain slow?"></textarea></label>${btn("Get five post ideas", null, { v: "neon", attrs: "data-t-go" })}<div class="tool-out" data-t-out aria-live="polite">Five post ideas show up here.</div><p class="fine" data-t-note style="margin:0">AI ideas only. A person writes and checks every post, and you approve it.</p></div>`;
+  if (slug === "review-reply") return `<div class="tool-box"><label style="display:grid;gap:6px;font-weight:600">Your business name<input class="field" data-t-biz placeholder="Example Plumbing Co."></label><label style="display:grid;gap:6px;font-weight:600">Paste the review<textarea class="field" data-t-in placeholder="They showed up on time and fixed the leak fast, but the invoice was confusing."></textarea></label>${btn("Draft a reply", null, { v: "neon", attrs: "data-t-go" })}<div class="tool-out" data-t-out aria-live="polite">Your draft shows up here.</div><p class="fine" data-t-note style="margin:0">An AI writes the draft. You read it, change it, and post it yourself.</p></div>`;
+  if (slug === "story-finder") return `<div class="tool-box"><label style="display:grid;gap:6px;font-weight:600">What does your business do?<input class="field" data-t-biz placeholder="Family-run holiday lighting company in Austin"></label><label style="display:grid;gap:6px;font-weight:600">Anything new or unusual lately?<textarea class="field" data-t-in placeholder="We lit up a children's hospital wing for free. Our oldest customer has been with us 15 years."></textarea></label>${btn("Find story ideas", null, { v: "neon", attrs: "data-t-go" })}<div class="tool-out" data-t-out aria-live="polite">Three story ideas show up here.</div><p class="fine" data-t-note style="margin:0">AI ideas only. Every fact has to be true, and editors decide what runs.</p></div>`;
+  if (slug === "profile-checkup") return `<div class="tool-box"><div>${PROFILE_CHECKS.map(([q], i) => `<label class="check-row"><input type="checkbox" data-pc="${i}"><span>${esc(q)}</span></label>`).join("")}</div><div style="display:flex;gap:18px;align-items:center"><span class="score" data-score>0</span><span class="fine">out of 100</span></div><div data-fixes></div><p class="fine" style="margin:0">A self-check based only on your answers. It doesn't look at your real profile, and the number isn't a rating of your business.</p></div>`;
+  if (slug !== "missed-call-math") return `<div class="tool-box"><p class="note" style="margin:0">This tool isn't built yet.</p>${btn("See every free tool", "#/tools", { v: "ink", size: "s" })}</div>`;
+  return `<div class="tool-box"><div class="num-grid"><label>Calls you miss in a typical week<input class="field" type="number" min="0" inputmode="numeric" value="5" data-n="calls"></label><label>Out of 10 missed callers, how many would have booked?<input class="field" type="number" min="0" max="10" inputmode="numeric" value="3" data-n="rate"></label><label>Average job value ($)<input class="field" type="number" min="0" inputmode="numeric" value="300" data-n="value"></label></div><div class="tool-out" data-mc aria-live="polite"></div><p class="fine" style="margin:0">Your numbers, your estimate. This isn't a promise of what any service will do.</p></div>`;
+}
+
+// Tools whose box is the shared "AI draft" layout (input, button, output, note).
+const AI_DRAFT_TOOLS = ["blog-ideas", "review-reply", "story-finder"];
+
+// K24: one rule for every tool. What a visitor types stays for this visit while they move around the site
+// (the studio, scorecard, quote card and plan keep their own state the same way). Nothing is stored after the tab closes, and nothing is sent.
+const toolMemo = Object.create(null);
+function memoForm(slug, root) {
+  const box = $("[data-pr]", root) || $(".tool-box", root); if (!box) return;
+  const fields = $$("input, textarea, select", box);
+  const isTick = (el) => el.type === "checkbox" || el.type === "radio";
+  const saved = toolMemo[slug];
+  if (saved) fields.forEach((el, i) => { if (saved[i] === undefined) return; if (isTick(el)) el.checked = saved[i]; else el.value = saved[i]; });
+  const save = () => { toolMemo[slug] = fields.map((el) => (isTick(el) ? el.checked : el.value)); };
+  box.addEventListener("input", save); box.addEventListener("change", save);
+}
+
+// Returns a cleanup that the router runs on navigation.
+function wireTool(slug, root) {
+  if (!["agency-scorecard", "quote-card"].includes(slug)) memoForm(slug, root);
+  if (slug === "agency-scorecard") return wireScorecard(root) || null;
+  if (slug === "quote-card") return wireQuoteCard(root) || null;
+  if (slug === "profile-checkup") {
+    const draw = () => {
+      const boxes = $$("[data-pc]", root); const score = boxes.filter((b) => b.checked).length * 10;
+      $("[data-score]", root).textContent = score;
+      const fixes = boxes.filter((b) => !b.checked).map((b) => PROFILE_CHECKS[b.dataset.pc][1]);
+      $("[data-fixes]", root).innerHTML = fixes.length ? `<p class="label">Your fix list</p><ul class="ticks">${fixes.map((f) => `<li>${icon("check")}<span>${esc(f)}</span></li>`).join("")}</ul>` : `<p class="note">All ten. Nice work. We'd still check what AI tools say about you.</p>`;
+    };
+    $$("[data-pc]", root).forEach((b) => b.addEventListener("change", draw)); draw(); return;
+  }
+  if (slug === "missed-call-math") {
+    const draw = () => {
+      const n = (k) => Math.max(0, Number($(`[data-n="${k}"]`, root).value) || 0);
+      const month = Math.round(n("calls") * 4.33 * Math.min(10, n("rate")) / 10 * n("value"));
+      $("[data-mc]", root).innerHTML = `By your numbers, missed calls could be costing about <b>$${month.toLocaleString()}</b> a month in jobs that went elsewhere.<br><small class="fine">How we got it: ${n("calls")} missed calls a week × 4.33 weeks × ${Math.min(10, n("rate"))} in 10 who'd book × $${n("value").toLocaleString()} a job.</small>`;
+    };
+    $$("[data-n]", root).forEach((i) => i.addEventListener("input", draw)); draw(); return;
+  }
+  if (slug === "lead-leak-check") {
+    const draw = () => {
+      const boxes = $$("[data-lk]", root); const open = boxes.filter((b) => !b.checked);
+      $("[data-lk-score]", root).textContent = open.length;
+      $("[data-lk-fixes]", root).innerHTML = open.length
+        ? `<p class="label">Where leads may be slipping away</p><ul class="ticks">${open.map((b) => { const [, fix, prod] = LEAK_CHECKS[b.dataset.lk]; return `<li>${icon("check")}<span>${esc(fix)} <a href="#/products/${prod}">${esc(PRD[prod].name)}</a></span></li>`; }).join("")}</ul>`
+        : `<p class="note">No obvious leaks. We'd still look at your numbers together.</p>`;
+    };
+    $$("[data-lk]", root).forEach((b) => b.addEventListener("change", draw)); draw(); return;
+  }
+  if (slug === "press-room") return wirePressRoom(root);
+  if (!AI_DRAFT_TOOLS.includes(slug)) return null;
+  const out = $("[data-t-out]", root); const note = $("[data-t-note]", root); let ctl = null;
+  $("[data-t-go]", root).addEventListener("click", async () => {
+    const biz = $("[data-t-biz]", root).value.trim() || "our business"; const txt = $("[data-t-in]", root).value.trim();
+    if (!txt) { out.textContent = slug === "review-reply" ? "Paste a review first." : slug === "blog-ideas" ? "Add a few questions customers ask first." : "Tell us a little about what's new first."; return; }
+    const prompt = slug === "review-reply"
+      ? `Write a short, warm public reply (under 80 words) from the owner of "${biz}" to this customer review. Thank them, respond to any specific complaint honestly without arguing, invite them to reach out directly if there's a problem, and never offer discounts or gifts in exchange for reviews. Don't invent facts or names. Reply with only the reply text.\n\nReview:\n${txt}`
+      : slug === "blog-ideas"
+        ? `Suggest five helpful blog post ideas for "${biz}", built only from these real customer questions. For each: a plain title a customer would search for, and one sentence on what the post should answer. Don't invent prices, statistics, awards or guarantees. Plain text, numbered 1-5.\n\nCustomer questions:\n${txt}`
+        : `Suggest three true local news story angles for "${biz}" based only on these facts. For each: a short headline, one sentence on why a local reporter might care, and which kind of outlet fits (local TV, newspaper, trade press, podcast). Don't invent numbers, awards or quotes. Plain text, numbered 1-3.\n\nFacts:\n${txt}`;
+    const smp = await getSample();
+    if (!smp) {
+      const qs = txt.split(/[?\n]+/).map((q) => q.trim()).filter(Boolean).slice(0, 5);
+      out.textContent = slug === "review-reply" ? `Thank you for taking the time to share this. We're glad the work went well, and we hear you about the invoice. We'd like to make it clearer, so please reach out to us directly and we'll walk through it with you. — ${biz}`
+        : slug === "blog-ideas" ? [...qs.map((q) => `${q}? A straight answer from ${biz}.`), "What to expect on your first visit.", "Five questions to ask before you hire anyone.", "What we see most often this season."].slice(0, 5).map((t, i) => `${i + 1}. ${t}`).join("\n")
+          : `1. A local first: what you did that nobody nearby has done.\n2. A people story: the customer or crew member behind the work.\n3. A timely tip: what neighbors should know this season.`;
+      note.textContent = "Our AI isn't available in this view, so here's a simple template instead."; return;
+    }
+    ctl?.abort(); ctl = new AbortController(); out.textContent = "Thinking...";
+    try { await smp(prompt, { signal: ctl.signal, modelTier: "quick", cache: false, onText: ({ text }) => { out.textContent = text; } }); note.textContent = "AI draft. Check every word before you use it."; }
+    catch (e) { if (e?.name !== "AbortError") { out.textContent = e?.code === "rate_limited" ? "Our AI is busy. Try again in a minute." : "The AI couldn't write this right now."; } }
+  });
+  return () => ctl?.abort();
+}
+
+// PR campaign room: everything rebuilds from the inputs on each change. Approval unlocks only when every fact is checked.
+function wirePressRoom(root) {
+  const box = $("[data-pr]", root); let moment = PR_MOMENTS[0]; let approved = false; let ctl = null;
+  const biz = () => $("[data-pr-biz]", box).value.trim() || "Example Plumbing Co.";
+  const news = () => $("[data-pr-news]", box).value.trim();
+  const factsDone = () => $$("[data-pr-fact]", box).filter((b) => b.checked).length;
+  const draw = () => {
+    $("[data-pr-angles]", box).innerHTML = moment.angles.map((a, i) => `<li${i === 0 ? ' class="pick"' : ""}>${esc(a)}${i === 0 ? ' <span class="tag tag-built">Lead angle</span>' : ""}</li>`).join("");
+    const kitChecked = new Set($$("[data-pr-kitbox]:checked", box).map((b) => b.value));
+    $("[data-pr-kit]", box).innerHTML = moment.kit.map((k) => `<label class="check-row"><input type="checkbox" data-pr-kitbox value="${esc(k)}"${kitChecked.has(k) ? " checked" : ""}><span>${esc(k)}</span></label>`).join("");
+    const n = factsDone();
+    $("[data-pr-fcount]", box).textContent = `${n} of ${PR_FACTS.length} facts checked`;
+    $("[data-pr-pitch]", box).textContent = `Subject: ${moment.angles[0]}: ${biz()}\n\nHi [reporter's name],\n\n${news() || "[What's true and new, in two sentences.]"}\n\nWhy it might matter to your readers: ${moment.angles[0].toLowerCase()}.\n\nI can share photos, a fact sheet and time with the owner.\n\nThanks,\n[Name]\n[Approved email]`;
+    const approve = $("[data-pr-approve]", box); const state = $("[data-pr-state]", box);
+    const ready = n === PR_FACTS.length;
+    approve.disabled = !ready || approved;
+    state.textContent = approved ? "Approved for the demo. In real life, Amy sends it personally. Nothing is sent from this page." : ready ? "Ready for your OK." : `Check all ${PR_FACTS.length} facts first.`;
+  };
+  $$("[data-pr-m] button", box).forEach((b) => b.addEventListener("click", () => {
+    moment = PR_MOMENTS.find((m) => m.key === b.dataset.v); approved = false;
+    $$("[data-pr-m] button", box).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    $("[data-t-out]", box).hidden = true; draw();
+  }));
+  box.addEventListener("input", (e) => { if (e.target.matches("[data-pr-biz], [data-pr-news]")) { approved = false; draw(); } });
+  box.addEventListener("change", (e) => { if (e.target.matches("[data-pr-fact]")) { approved = false; draw(); } });
+  $("[data-pr-approve]", box).addEventListener("click", () => { if (factsDone() === PR_FACTS.length) { approved = true; draw(); } });
+  $("[data-t-go]", box).addEventListener("click", async () => {
+    const out = $("[data-t-out]", box); const note = $("[data-t-note]", box); out.hidden = false;
+    if (!news()) { out.textContent = "Tell us what's true and new first."; return; }
+    const smp = await getSample();
+    if (!smp) { out.textContent = "Our AI isn't available in this view. The three angles above are our templates for this kind of moment."; return; }
+    ctl?.abort(); ctl = new AbortController(); out.textContent = "Thinking...";
+    try {
+      await smp(`Suggest three true local news angles for "${biz()}" for a ${moment.label.toLowerCase()}, based only on these facts. For each: a short headline and one sentence on why a local reporter might care. Don't invent numbers, awards, quotes or outlets. Plain text, numbered 1-3.\n\nFacts:\n${news()}`, { signal: ctl.signal, modelTier: "quick", cache: false, onText: ({ text }) => { out.textContent = text; } });
+      note.textContent = "AI draft. A person picks one and checks every fact.";
+    } catch (e) { if (e?.name !== "AbortError") out.textContent = e?.code === "rate_limited" ? "Our AI is busy. Try again in a minute." : "The AI couldn't write this right now."; }
+  });
+  draw();
+  return () => ctl?.abort();
+}
+
+// ---------------------------------------------------------------- see it work (the lab)
+PAGES["see-it-work"] = () => {
+  const demos = [
+    { tag: "Staged sample", title: "Hear a 9 p.m. call", body: "A scripted after-hours call. The AI says it's an AI, takes the details, and a person calls back.", mock: mocks.rec(), action: btn("Play the sample", null, { v: "neon", attrs: "data-open-call" }) },
+    { tag: "Interactive example", title: "PR campaign room", body: "Pick a moment, check the facts, see angles, a press kit and a pitch draft come together.", mock: mocks.kit(), action: btn("Open the room", "#/tools/press-room", { v: "ink" }) },
+    { tag: "Rule-based", title: "Build my plan", body: "Four quick questions. A draft plan with who does what, before you give us any details.", mock: mocks.brief("Your business"), action: btn("Build my plan", "#/start", { v: "ink" }) },
+    { tag: "Working demo", title: "Chat with our AI", body: "Our own website assistant. It says it's an AI and never quotes a price.", mock: mocks.chat(), action: btn("Start a chat", null, { v: "ink", attrs: "data-open-chat" }) },
+    { tag: "Rule-based", title: "Lead-leak check", body: "Eight questions that show where calls, forms and quotes slip away.", mock: mocks.audit(), action: btn("Run the check", "#/tools/lead-leak-check", { v: "ink" }) },
+    { tag: "On request", title: "Mystery shop", body: "With your OK, a person on our team contacts your business like a customer would, then reports what happened.", mock: mocks.calls(), action: btn("How it works", "#/mystery-shop", { v: "ink" }) },
+    { tag: "Staged sample", title: "Austin at 9 p.m., step by step", body: "One customer from search to review, from three points of view, plus a call lab of ten hard moments.", mock: mocks.notify(), action: btn("Follow the night", "#/nine-pm", { v: "ink" }) },
+    FILM_URL
+      ? { tag: "Built", title: "Austin at 9 p.m., in 3D", body: "A scroll-driven film we built to show what a website can feel like.", mock: mocks.video(), action: btn("Open the 3D film", FILM_URL, { v: "ink", attrs: EXT }) }
+      : { tag: "Interactive example", title: "Which sign made the phone ring?", body: "Filter a sample week of calls by source and see which ones got answered.", mock: mocks.dash(), action: btn("Try call capture", "#/products/call-capture", { v: "ink" }) },
+  ];
+  return {
+    title: "See it work",
+    html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">See it work <span class="hl">before you buy anything</span></h1><p class="lead">Call a live AI phone line, open two live websites, follow a customer through everything we build, or build a draft plan. Every demo says exactly what it is.</p>
+      <ul class="truth">${[["Interactive example", "Works on this page with sample data."], ["Staged sample", "Scripted. Not a real call or customer."], ["Rule-based", "Simple rules, no AI pretending."], ["Working demo", "Uses AI when our live assistant is on, and says so when it's off."], ["Client work", "Real, shown only with permission."]].map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join("")}</ul></div></section>
+    ${liveSection(LIVE_WORK, { title: `Real work you can try <span class="hl">right now</span>`, lead: "A live AI phone line you can call and test yourself, and three live websites we built or brought back. Open them and look around." })}
+    ${signalBlock()}
+    <section class="sec panel p-mist"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Try one</span><h2 class="d-m">${demos.length} demos, honestly labelled</h2></div>
+      <div class="labs labs-4">${demos.map((d) => `<article class="lab rv"><div class="lab-media" aria-hidden="true"><span class="dotgrid"></span>${d.mock}</div><div class="lab-body"><span class="tag ${/Working|Built/.test(d.tag) ? "tag-live" : "tag-built"}" style="align-self:flex-start">${esc(d.tag)}</span><h3>${esc(d.title)}</h3><p>${esc(d.body)}</p>${d.action}</div></article>`).join("")}</div></div></section>
+    ${ctaBlock()}`,
+    mount: (root) => wireSignal(root),
+  };
+};
+
+PAGES.terms = () => ({
+  title: "Terms",
+  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-l">Terms, coming soon</h1><p class="lead">This is a preview site. Real terms will be written with counsel before launch. Until then: nothing on this site is an offer, a quote or a promise of results, and every project starts with a written agreement.</p></div></section>`,
+});
+
+PAGES.accessibility = () => ({
+  title: "Accessibility",
+  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-l">Accessibility</h1><p class="lead">We aim for WCAG 2.2 AA. We test with a keyboard, zoom and reduced motion, and we fix what we find. A screen-reader pass is planned before launch. We haven't had an outside audit yet, so we don't claim full conformance. If something on this site doesn't work for you, tell us on the contact page and a person will fix it.</p><div class="row">${btn("Tell us", "#/contact", { v: "neon" })}</div></div></section>`,
+});
+
+
+// ---------------------------------------------------------------- resources: glossary, use cases, mystery shop, sitemap
+PAGES.glossary = (parts) => ({
+  title: "Plain-words glossary", anchor: parts[1] ? `g-${parts[1]}` : null,
+  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Tech words, <span class="hl">in plain words</span></h1><p class="lead">The terms people throw around when they sell you software, explained the way we'd explain them across a table. Each one links to where it shows up in our work.</p>
+    <nav class="gl-jump" aria-label="Jump to a term">${GLOSSARY.map((g) => `<a href="#/glossary/${g.slug}">${esc(g.term)}</a>`).join("")}</nav></div></section>
+  <section class="sec" style="padding-top:20px"><div class="wrap"><dl class="gl">${GLOSSARY.map((g) => `<div class="gl-row rv" id="g-${g.slug}"><dt>${esc(g.term)}</dt><dd><p>${esc(g.def)}</p><a class="link-arrow" href="#/products/${g.product}">${esc(PRD[g.product].name)}<span class="chip-a">${icon("arrow")}</span></a></dd></div>`).join("")}</dl></div></section>
+  ${ctaBlock()}`,
+});
+
+PAGES["use-cases"] = () => ({
+  title: "Use cases",
+  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Use cases, <span class="hl">by the problem</span></h1><p class="lead">Real problems local owners have, and what we'd build for each, across ${INDUSTRIES.length} trades. Every one is a pattern, not a client story: client work lives on the Our work page.</p><div class="row">${btn("Follow a customer", "#/see-it-work", { v: "neon", size: "l" })}${btn("Build my plan", "#/start", { v: "ink", size: "l" })}</div></div></section>
+  <section class="sec" style="padding-top:20px"><div class="wrap"><div class="uc-tabs" role="tablist" aria-label="Pick a trade">${INDUSTRIES.map((i, k) => `<button type="button" role="tab" class="uc-tab" id="uct-${i.slug}" aria-selected="${k === 0}" aria-controls="uc-panel" tabindex="${k === 0 ? 0 : -1}" data-uc="${k}">${icon(i.icon)}${esc(i.name)}</button>`).join("")}</div>
+    <div class="uc-panel" id="uc-panel" role="tabpanel" data-uc-panel></div></div></section>
+  <section class="sec panel p-ink"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Before and after</span><h2 class="d-m" style="color:#fff">What changes, trade by trade</h2></div>
+    <div class="uc-list">${INDUSTRIES.map((ind) => `<a class="uc rv" href="#/industries/${ind.slug}"><span class="ic">${icon(ind.icon)}</span><b>${esc(ind.name)}</b><ul>${ind.pains.slice(0, 2).map(([without, withUs]) => `<li><s>${esc(without)}</s><span>${esc(withUs)}</span></li>`).join("")}</ul><span class="link-arrow">See ${esc(ind.hi)}<span class="chip-a">${icon("arrow")}</span></span></a>`).join("")}</div></div></section>
+  ${ctaBlock()}`,
+  mount: (root) => wireUseCases(root),
+});
+
+PAGES["mystery-shop"] = () => ({
+  title: "Mystery shop",
+  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/see-it-work">${icon("back")}See it work</a><span class="tag tag-progress">On request</span><h1 class="d-xl">A mystery shop, <span class="hl">done by a person</span></h1><p class="lead">With your OK, someone on our team contacts your business the way a customer would: a call, a form, a text you'd normally get. Then we tell you plainly what happened and what we'd fix first.</p><div class="row">${btn("Ask for a mystery shop", "#/contact", { v: "neon", size: "l" })}${btn("Run the lead-leak check", "#/tools/lead-leak-check", { v: "ink", size: "l" })}</div></div></section>
+  <section class="sec"><div class="wrap"><div class="steps steps-3">${[["You say yes first", "We only mystery-shop a business whose owner has asked us to."], ["A person reaches out", "Not an AI. We take notes and don't record anyone."], ["You get a one-page report", "How fast you answered, what the customer heard, and the first three fixes."]].map(([t, d], i) => `<div class="step rv"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join("")}</div>
+  <p class="fine" style="margin-top:14px">Amy sets the price, if any, after a first conversation.</p></div></section>
+  ${ctaBlock()}`,
+});
+
+PAGES.sitemap = () => {
+  const grp = (title, links) => `<div class="sm-col rv"><h2 class="h-xs">${esc(title)}</h2><ul>${links.map(([t, h, ext]) => `<li><a href="${h}" ${ext ? EXT : ""}>${esc(t)}</a></li>`).join("")}</ul></div>`;
+  return {
+    title: "Sitemap",
+    html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-l">Every page on this site</h1></div></section>
+    <section class="sec" style="padding-top:20px"><div class="wrap sm">
+      ${grp("Pages", SITE_PAGES.filter(([, h]) => h !== "#/sitemap" && !h.includes("/lab")).map(([t, h]) => [t, h]))}
+      ${grp("Services", SERVICES.map((s) => [s.name, `#/services/${s.slug}`]))}
+      ${PILLARS.map((pl) => grp(pl.name, productsOf(pl.slug).map((p) => [p.name, `#/products/${p.slug}`]))).join("")}
+      ${grp("Who we help", INDUSTRIES.map((i) => [i.name, `#/industries/${i.slug}`]))}
+      ${grp("Our work", WORK.map((w) => [w.title, `#/work/${w.slug}`]))}
+      ${grp("Free tools", TOOLS.map((t) => [t.name, `#/tools/${t.slug}`]))}
+      ${grp("Guides", GUIDES.map((g) => [g.title, `#/guides/${g.slug}`]))}
+
+    </div></section>`,
+  };
+};
+
+PAGES["ai-promise"] = () => ({
+  title: "Our AI promise",
+  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Our AI <span class="hl">promise</span></h1><p class="lead">The rules every AI we build follows, for every client.</p></div></section>
+  <section class="sec" style="padding-top:20px"><div class="wrap"><ul class="ticks" style="max-width:760px;font-size:1.1rem">${["It says it's an AI, at the start of every call and chat.", "It says when a call is recorded.", "It never calls or texts anyone first.", "Anything it writes for your customers is a draft a person approves.", "It doesn't make up prices, promises or facts. When it's not sure, it hands off to a person.", "It tells people to call 911 in an emergency.", "We read what it says every month and fix what's wrong.", "We don't offer our AI phone line to medical, dental or therapy offices."].map((t) => `<li>${icon("check")}<span>${t}</span></li>`).join("")}</ul></div></section>${ctaBlock()}`,
+});
+
+PAGES.privacy = () => ({
+  title: "Privacy",
+  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-l">Privacy, in plain words</h1><p class="lead">This is a preview site. The plan builder and forms don't send anything anywhere. The chat assistant sends your messages to an AI model only to write a reply, and doesn't ask for personal details. A full privacy policy will be written with counsel before launch.</p></div></section>`,
+});
+
+PAGES["404"] = () => ({ title: "Not found", html: `<section class="panel p-grain page-hero"><div class="wrap"><h1 class="d-l">That page wandered off.</h1><p class="lead">Try the home page or ask our AI.</p><div class="row">${btn("Go home", "#/", { v: "neon" })}${btn("Search the site", null, { v: "ink", attrs: "data-open-search" })}${btn("Ask our AI", null, { v: "ink", attrs: "data-open-chat" })}</div></div></section>` });
+
+// ---------------------------------------------------------------- v14: problem picker, product wall, depth blocks
+function problemBlock() {
+  return `<section class="sec pb-sec" aria-labelledby="pb-h"><div class="wrap">
+    <div class="head-split rv"><div class="head"><span class="pill" style="justify-self:start">Start with the problem</span><h2 class="d-m" id="pb-h">What's bugging you <span class="hl">this week?</span></h2></div><p class="lead">Pick the one that sounds like you. Each opens the fix: how it works, who does what, and the rule it never breaks.</p></div>
+    <div class="pb-grid">${PROBLEMS.map((x) => { const p = PRD[x.fix]; return `<a class="pb pb-ph rv" href="#/products/${p.slug}"><span class="pb-bg" aria-hidden="true">${photo(PROBLEM_PHOTO[x.fix] || PRODUCT_PHOTO[x.fix] || "owner-store", { sizes: "(max-width: 640px) 100vw, (max-width: 1100px) 33vw, 25vw", decor: true })}</span><span class="pb-q">${esc(x.q)}</span><span class="pb-fix"><span class="ic">${icon(p.icon)}</span><span><small>The fix</small><b>${esc(p.name)}</b></span><span class="go" aria-hidden="true">${icon("arrow")}</span></span></a>`; }).join("")}</div>
+  </div></section>`;
+}
+
+// Two rows of every product's sample screen, drifting in opposite directions. The second copy of each row is decorative.
+function wallBlock() {
+  const half = Math.ceil(PRODUCTS.length / 2);
+  const tile = (p, dup) => `<a class="wtile" href="#/products/${p.slug}"${dup ? ' tabindex="-1" aria-hidden="true"' : ""}><span class="wt-thumb" aria-hidden="true"><span class="pt-scale">${mockAny(p.mock)}</span></span><span class="wt-name"><span class="ic">${icon(p.icon)}</span>${esc(p.name)}</span></a>`;
+  const row = (list, rev) => `<div class="wall-row${rev ? " rev" : ""}"><div class="wall-track">${list.map((p) => tile(p, false)).join("")}${list.map((p) => tile(p, true)).join("")}</div></div>`;
+  return `<section class="panel p-ink wall-sec" aria-labelledby="wall-h"><div class="wrap head center rv"><span class="pill">Everything we build</span><h2 class="d-m" id="wall-h" style="color:#fff">${PRODUCTS.length} things. <span class="neon-word">One crew.</span></h2><p class="lead">Every screen here is a sample of something we build. Tap one to see how it works and who does what.</p></div>
+    <div class="wall" data-wall>${row(PRODUCTS.slice(0, half), false)}${row(PRODUCTS.slice(half), true)}</div>
+    <div class="row center" style="margin-top:22px"><button type="button" class="pause-chip" data-wall-pause>${icon("pause")}<span>Pause</span></button>${btn("Browse all of it", "#/services", { v: "neon", size: "s" })}</div>
+  </section>`;
+}
+function wireWall(root) {
+  const wall = $("[data-wall]", root); const b = $("[data-wall-pause]", root); if (!wall || !b) return null;
+  const set = (p) => { wall.classList.toggle("paused", p); b.innerHTML = `${icon(p ? "play" : "pause")}<span>${p ? "Play" : "Pause"}</span>`; b.setAttribute("aria-label", p ? "Start the moving wall" : "Pause the moving wall"); };
+  b.addEventListener("click", () => set(!wall.classList.contains("paused")));
+  set(motionOff());
+  return null;
+}
+
+function depthBlock(pl) {
+  const d = PILLAR_DEPTH[pl.slug]; if (!d) return "";
+  return `<section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Before we start</span><h2 class="d-m">What we need. <span class="hl">What we won't do.</span></h2></div>
+    <div class="nw">
+      <div class="nw-card rv"><p class="label">What we need from you</p><ul class="ticks">${d.needs.map((t) => `<li>${icon("check")}<span>${esc(t)}</span></li>`).join("")}</ul></div>
+      <div class="nw-card nw-wont rv"><p class="label">What we won't do</p><ul class="ticks">${d.wont.map((t) => `<li>${icon("x")}<span>${esc(t)}</span></li>`).join("")}</ul></div>
+    </div></div></section>`;
+}
+// Who a product is for (industries whose solutions or services include it) and what usually comes next (the next kind of work).
+function fitBlock(p) {
+  const fits = INDUSTRIES.filter((i) => (SOLUTIONS[i.slug] || []).some(([, , prod]) => prod === p.slug) || i.services.includes(p.service));
+  const at = PILLARS.findIndex((x) => x.slug === p.pillar);
+  const nextPl = PILLARS[(at + 1) % PILLARS.length];
+  return `<section class="sec" style="padding-top:0"><div class="wrap fit">
+    <div class="rv"><h2 class="label">Who it's for</h2><div class="fit-chips">${fits.length ? fits.map((i) => `<a class="fchip" href="#/industries/${i.slug}">${icon(i.icon)}${esc(i.name)}</a>`).join("") : `<span class="fchip">${icon("users")}Any local business or artist</span>`}</div>
+      ${p.pillar === "ai" ? `<p class="fine" style="margin-top:12px">Our AI phone and chat lines aren't offered to medical, dental or therapy offices.</p>` : ""}
+      ${guidesFor([p.slug]).length ? `<h2 class="label" style="margin:28px 0 12px">Read the guide</h2><div class="gcards gcards-1">${guidesFor([p.slug]).slice(0, 1).map((g) => guideCard(g)).join("")}</div>` : ""}</div>
+    <div class="rv"><h2 class="label">What usually comes next · ${esc(nextPl.verb)}</h2><div class="fit-next">${productsOf(nextPl.slug).slice(0, 3).map((x) => productTile(x, { thumb: false })).join("")}</div></div>
+  </div></section>`;
+}
+
+// ---------------------------------------------------------------- every question in one place
+function allFaqs() {
+  const groups = [{ id: "general", name: "General", items: HOME_FAQ, href: "#/how-we-work", icon: "chat" }];
+  PILLARS.forEach((pl) => groups.push({ id: pl.slug, name: pl.name, items: PILLAR_DEPTH[pl.slug]?.faq || [], href: `#/products/${pl.slug}`, icon: pl.icon }));
+  groups.push({ id: "trades", name: "By trade", items: INDUSTRIES.flatMap((i) => (IND_FAQ[i.slug] || []).map(([q, a]) => [`${i.name}: ${q}`, a])), href: "#/industries", icon: "users" });
+  SERVICES.forEach((s) => { if (s.faq?.length) groups.push({ id: `svc-${s.slug}`, name: s.name, items: s.faq, href: `#/services/${s.slug}`, icon: s.icon }); });
+  const merged = [];
+  groups.forEach((g) => { const m = merged.find((x) => x.name === g.name); if (m) m.items = [...m.items, ...g.items.filter(([q]) => !m.items.some(([q2]) => q2 === q))]; else merged.push({ ...g, items: [...g.items] }); });
+  return merged.filter((g) => g.items.length);
+}
+PAGES.faq = (parts) => {
+  const groups = allFaqs(); const total = groups.reduce((n, g) => n + g.items.length, 0);
+  return {
+    title: "Questions and answers", dark: true, anchor: parts[1] ? `q-${parts[1]}` : null,
+    html: `<section class="panel p-photo page-hero faq-hero"><div class="bg">${photo("interview", { decor: true, eager: true })}</div><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><span class="pill" style="justify-self:start">${icon("chat")} ${total} questions</span><h1 class="d-xl" style="color:#fff">Every question, <span class="neon-word">answered straight</span></h1><p class="lead">What owners ask us before they hire anyone, in one place. If yours isn't here, ask our AI or tell a person.</p>
+      <label class="faq-find"><span class="sr">Filter the questions</span>${icon("search")}<input class="field" type="search" data-faq-find placeholder="Try: price, reviews, AI, own my site" autocomplete="off"></label>
+      <div class="faq-pop" aria-label="Popular questions">${HOME_FAQ.slice(0, 4).map(([q], i) => `<a href="#/faq/general-${i}">${esc(q)}</a>`).join("")}</div></div></section>
+    <section class="sec faq-sec"><div class="wrap faq-layout">
+      <nav class="faq-nav" aria-label="Topics"><p class="label">Topics</p><ul>${groups.map((g) => `<li><a href="#/faq/${g.id}-0" data-faq-nav="${g.id}"><span class="ic">${icon(g.icon)}</span><span>${esc(g.name)}</span><small>${g.items.length}</small></a></li>`).join("")}</ul>
+        <div class="faq-ask"><b>Still stuck?</b><span>Our AI says it's an AI, and it tells you how to reach a person.</span>${btn("Ask our AI", null, { v: "neon", size: "s", attrs: "data-open-chat" })}</div></nav>
+      <div class="faq-hub">
+      ${groups.map((g) => `<section class="faq-g rv" data-faq-g="${g.id}" aria-labelledby="fg-${g.id}"><div class="faq-gh"><span class="ic">${icon(g.icon)}</span><h2 class="h-xs" id="fg-${g.id}">${esc(g.name)}</h2><span class="faq-c">${g.items.length}</span>${arrowLink("Go there", g.href)}</div>
+        <div class="faq-list">${g.items.map(([q, a], i) => `<details class="qa" id="q-${g.id}-${i}" data-faq-q><summary>${esc(q)}<span class="chev">${icon("chevron")}</span></summary><div class="ans"><p>${esc(a)}</p></div></details>`).join("")}</div></section>`).join("")}
+      <div class="note" data-faq-none hidden>Nothing matches that. ${btn("Ask our AI", null, { v: "ink", size: "s", attrs: "data-open-chat" })}</div>
+      </div>
+    </div></section>
+    ${ctaBlock()}`,
+    mount: (root) => {
+      if (parts[1]) { const d = document.getElementById(`q-${parts[1]}`); if (d) d.open = true; }
+      const find = $("[data-faq-find]", root);
+      find.addEventListener("input", () => {
+        const toks = find.value.toLowerCase().split(/\s+/).filter(Boolean); let shown = 0;
+        $$("[data-faq-g]", root).forEach((g) => {
+          let n = 0;
+          $$("[data-faq-q]", g).forEach((q) => { const hit = toks.every((t) => q.textContent.toLowerCase().includes(t)); q.hidden = !hit; if (hit) n++; });
+          g.hidden = !n; shown += n;
+          const link = $(`[data-faq-nav="${g.dataset.faqG}"]`, root); if (link) { link.parentElement.hidden = !n; $("small", link).textContent = String(n); }
+        });
+        $("[data-faq-none]", root).hidden = shown > 0;
+      });
+      // Highlight the topic being read in the side list.
+      const links = $$("[data-faq-nav]", root);
+      const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((e) => {
+        if (!e.isIntersecting) return;
+        links.forEach((l) => l.toggleAttribute("aria-current", l.dataset.faqNav === e.target.dataset.faqG));
+      }), { rootMargin: "-30% 0px -60% 0px" }) : null;
+      $$("[data-faq-g]", root).forEach((g) => io?.observe(g));
+      return () => io?.disconnect();
+    },
+  };
+};
+
+// ---------------------------------------------------------------- from hello to a year later
+PAGES.journey = () => ({
+  title: "Your first year",
+  html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/how-we-work">${icon("back")}How we work</a><h1 class="d-xl">From hello <span class="hl">to a year later</span></h1><p class="lead">What working with us looks like, stage by stage. These are stages, not dates: your timing is agreed in writing before anything starts.</p><div class="row">${btn("Build my plan", "#/start", { v: "neon", size: "l" })}${btn("Read the trust center", "#/trust", { v: "ink", size: "l" })}</div></div></section>
+  <section class="sec"><div class="wrap jr">
+    <ol class="jr-list">${JOURNEY.map((j, i) => `<li class="jr-step rv" data-jr="${i}"><span class="jr-n" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span><div><h2 class="h-s"><span class="sr">Stage ${i + 1}: </span>${esc(j.t)}</h2><p>${esc(j.d)}</p><dl class="jr-dl"><div><dt>${icon("user")}You</dt><dd>${esc(j.you)}</dd></div><div><dt>${icon("users")}Us</dt><dd>${esc(j.us)}</dd></div><div><dt>${icon("spark")}AI</dt><dd>${esc(j.ai)}</dd></div></dl></div></li>`).join("")}</ol>
+    <div class="jr-stage" aria-hidden="true"><div class="jr-sticky"><span class="dotgrid"></span><p class="label jr-lab" data-jr-lab></p><div class="jr-mock" data-jr-mock></div><div class="jr-bar"><i data-jr-bar></i></div><p class="fine jr-fine">Sample screens. Not a real client.</p></div></div>
+  </div></section>
+  ${ctaBlock({ title: ["Start at stage one.", "Tell us what's going on."] })}`,
+  mount: (root) => {
+    const steps = $$("[data-jr]", root); const lab = $("[data-jr-lab]", root); const mockEl = $("[data-jr-mock]", root); const bar = $("[data-jr-bar]", root);
+    let cur = -1;
+    const show = (i) => {
+      if (i === cur) return; cur = i; const j = JOURNEY[i];
+      steps.forEach((s, k) => { s.classList.toggle("on", k === i); s.classList.toggle("past", k < i); });
+      lab.textContent = `Stage ${String(i + 1).padStart(2, "0")} of ${JOURNEY.length} · ${j.t}`;
+      mockEl.innerHTML = `<div class="fade-swap">${mockAny(j.mock)}</div>`;
+      bar.style.transform = `scaleX(${(i + 1) / JOURNEY.length})`;
+    };
+    show(0);
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) show(Number(e.target.dataset.jr)); }), { rootMargin: "-45% 0px -45% 0px" });
+    steps.forEach((s) => io.observe(s));
+    return () => io.disconnect();
+  },
+});
+
+// ---------------------------------------------------------------- trust center
+PAGES.trust = () => ({
+  title: "Trust center", dark: true,
+  html: `<section class="panel p-photo page-hero tr-hero"><div class="bg">${photo("owner-phone-counter", { decor: true, eager: true })}</div><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><span class="pill" style="justify-self:start">${icon("shield")} Trust center</span><h1 class="d-xl" style="color:#fff">What you can <span class="neon-word">hold us to</span></h1><p class="lead">Who owns what, how our AI behaves, how we handle messages and access, and the things we won't do for anyone. This is how we propose to work; the final terms go in writing before any work starts.</p>
+    <ul class="tr-glance">${TRUST.map((g, i) => `<li><button type="button" data-tr-jump="${i}"><span class="ic">${icon(g.icon)}</span><span>${esc(g.t)}</span></button></li>`).join("")}</ul></div></section>
+  <section class="sec tr-sec"><div class="wrap"><div class="trust">${TRUST.map((g, i) => `<article class="tr-card rv${g.icon === "x" ? " tr-wont" : ""}" id="tr-${i}"><div class="tr-top"><span class="ic">${icon(g.icon)}</span><span class="tr-n">${pad2(i + 1)}</span></div><h2 class="h-xs">${esc(g.t)}</h2><ul class="ticks">${g.items.map((t) => `<li>${icon(g.icon === "x" ? "x" : "check")}<span>${esc(t)}</span></li>`).join("")}</ul></article>`).join("")}</div>
+    <p class="fine" style="margin-top:16px">Plain-words summary, not a contract. Real terms and a full privacy policy will be written with counsel before launch.</p></div></section>
+  <section class="sec tr-hear-sec"><div class="wrap"><div class="tr-hear rv">
+    <div><span class="pill" style="justify-self:start">Hear it for yourself</span><h2 class="d-m" style="color:#fff">The first thing our AI says</h2><p class="lead">Every AI we build introduces itself as an AI, before anything else. Here's how a sample after-hours call starts.</p><div class="row">${btn("Play the sample call", null, { v: "neon", attrs: "data-open-call" })}${btn("Read our AI promise", "#/ai-promise", { v: "ghost", tile: false })}</div></div>
+    <figure class="tr-line"><span class="tr-badge">${icon("phone")} Sample greeting</span><blockquote>“Thanks for calling Example Plumbing Co. I'm the after-hours AI assistant, and this call is recorded. How can I help?”</blockquote><figcaption>Your business's name goes where the example is. You approve the words.</figcaption></figure>
+  </div></div></section>
+  <section class="sec panel p-mist"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Read more</span><h2 class="d-m">The details</h2></div>
+    <div class="svc-chips svc-chips-3">${[["spark", "Our AI promise", "The rules every AI we build follows", "#/ai-promise"], ["shield", "Privacy", "What this site does with what you type", "#/privacy"], ["users", "Accessibility", "What we test, and what we don't claim", "#/accessibility"], ["layers", "Terms", "How every project starts", "#/terms"], ["calendar", "Your first year", "Every stage, from hello to a year later", "#/journey"], ["chat", "Questions and answers", "Every question owners ask us", "#/faq"]].map(([ic, t, d, h]) => `<a class="svc-chip rv" href="${h}"><span class="ic">${icon(ic)}</span><b>${t}</b><small>${d}</small><span class="link-arrow">Read<span class="chip-a">${icon("arrow")}</span></span></a>`).join("")}</div></div></section>
+  ${ctaBlock()}`,
+  mount: (root) => {
+    $$("[data-tr-jump]", root).forEach((a) => a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const card = document.getElementById(`tr-${a.dataset.trJump}`); if (!card) return;
+      card.scrollIntoView({ behavior: motionOff() ? "auto" : "smooth", block: "center" });
+      card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
+    }));
+  },
+});
+
+// ---------------------------------------------------------------- site search (press / or Ctrl+K)
+const SEARCH_KINDS = ["Page", "Product", "Service", "Who we help", "Solution", "Our work", "Free tool", "Guide", "Words we work by", "Question", "Glossary"];
+const SITE_PAGES = [
+  ["Home", "#/", "home", "Start here"], ["Services", "#/services", "layers", "Everything we build, by kind of work"], ["Who we help", "#/industries", "users", "Trades, shops, venues and artists"],
+  ["Our work", "#/work", "star", "Live, built, in progress or concept"], ["See it work", "#/see-it-work", "play", "Interactive demos, honestly labelled"], ["How we work", "#/how-we-work", "users", "People first, AI where it helps"],
+  ["Your first year", "#/journey", "calendar", "From hello to a year later"], ["Words we work by", "#/credo", "spark", "Twelve lines we hold ourselves to"], ["Trust center", "#/trust", "shield", "What you can hold us to"], ["About us", "#/about", "user", "Amy and Pavan"],
+  ["Free tools", "#/tools", "spark", "Small tools, no sign-up, AI ones labelled"], ["Austin at 9 p.m.", "#/nine-pm", "phone", "One customer, one problem, three points of view"], ["Call lab", "#/nine-pm/lab", "shield", "Ten hard moments for an AI phone line"], ["Pricing", "#/pricing", "check", "Amy sets every price, in writing"], ["Build my plan", "#/start", "spark", "Four taps to a draft plan"], ["Contact", "#/contact", "mail", "A person reads it"],
+  ["Questions and answers", "#/faq", "chat", "Every question in one place"], ["Guides", "#/guides", "layers", "Plain-words guides with checklists"], ["Use cases", "#/use-cases", "briefcase", "Problems and what we'd build"], ["Plain-words glossary", "#/glossary", "layers", "Tech words, explained"],
+  ["Mystery shop", "#/mystery-shop", "search", "A person tests your business, with your OK"], ["Our AI promise", "#/ai-promise", "spark", "The rules every AI we build follows"], ["Privacy", "#/privacy", "shield", "In plain words"],
+  ["Terms", "#/terms", "layers", "How every project starts"], ["Accessibility", "#/accessibility", "users", "What we test"], ["Sitemap", "#/sitemap", "layers", "Every page"],
+];
+let searchIdx = null;
+function searchIndex() {
+  if (searchIdx) return searchIdx;
+  const out = [];
+  const norm = (x) => x.toLowerCase().replace(/[^\p{L}\p{N}\s]+/gu, " ");
+  const add = (k, ic, t, s, h, extra = "") => out.push({ k, ic, t, s, h, tl: norm(t), hay: norm(`${t} ${s} ${extra}`) });
+  SITE_PAGES.forEach(([t, h, ic, s]) => add("Page", ic, t, s, h));
+  PRODUCTS.forEach((p) => add("Product", p.icon, p.name, p.line, `#/products/${p.slug}`, `${p.problem} ${PIL[p.pillar].name} ${PIL[p.pillar].verb}`));
+  PILLARS.forEach((pl) => add("Service", pl.icon, pl.name, pl.problem, `#/products/${pl.slug}`, `${pl.verb} ${pl.build}`));
+  SERVICES.forEach((s) => { add("Service", s.icon, s.name, s.menu, `#/services/${s.slug}`, s.lead); s.features.forEach((f) => add("Service", s.icon, f.title, `Part of ${s.name}`, `#/services/${s.slug}/${f.id}`, f.body)); });
+  INDUSTRIES.forEach((i) => add("Who we help", i.icon, i.name, i.line, `#/industries/${i.slug}`, i.hi));
+  Object.entries(SOLUTIONS).forEach(([k, list]) => list.forEach(([n, d], i) => add("Solution", IND[k].icon, n, `${IND[k].name} · ${d}`, `#/industries/${k}/s-${i}`)));
+  WORK.forEach((w) => add("Our work", "star", w.title, `${w.status} · ${w.client}`, `#/work/${w.slug}`));
+  TOOLS.forEach((t) => add("Free tool", t.icon, t.name, t.menu, `#/tools/${t.slug}`));
+  CREDO.forEach((c) => add("Words we work by", "spark", c.line, c.means, "#/credo"));
+  GUIDES.forEach((g) => add("Guide", g.icon, g.title, g.lead, `#/guides/${g.slug}`, g.sections.map(([h, p]) => `${h} ${p}`).join(" ")));
+  allFaqs().forEach((g) => g.items.forEach(([q, a], i) => add("Question", "chat", q, g.name, `#/faq/${g.id}-${i}`, a)));
+  GLOSSARY.forEach((g) => add("Glossary", "layers", g.term, g.def, `#/glossary/${g.slug}`));
+  return (searchIdx = out);
+}
+// Words are loosely stemmed ("calls" finds "call"). Entries matching every word rank first, then by how
+// many words match; title matches rank above body matches. Filler words are ignored.
+const SEARCH_STOP = new Set("a an the my i im to for of and or in on is it me do you your with can how what does are we our".split(" "));
+const searchWords = (q) => q.toLowerCase().replace(/[^\p{L}\p{N}\s]+/gu, " ").split(/\s+/).filter((t) => t && !SEARCH_STOP.has(t))
+  .map((t) => (t.length > 4 && t.endsWith("ing") ? t.slice(0, -3) : t.length > 3 && t.endsWith("s") && !t.endsWith("ss") ? t.slice(0, -1) : t));
+function searchFor(q) {
+  const toks = searchWords(q); if (!toks.length) return [];
+  return searchIndex().map((e) => {
+    let sc = 0; let hit = 0;
+    for (const t of toks) {
+      if (!e.hay.includes(t)) continue;
+      hit++; sc += e.tl.startsWith(t) ? 6 : ` ${e.tl}`.includes(` ${t}`) ? 4 : e.tl.includes(t) ? 3 : 1;
+    }
+    if (!hit) return null;
+    return { e, sc: (hit === toks.length ? 20 : 0) + hit * 5 + sc - SEARCH_KINDS.indexOf(e.k) * 0.01 };
+  }).filter(Boolean).sort((a, b) => b.sc - a.sc).slice(0, 30).map((x) => x.e);
+}
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const markHits = (text, toks) => {
+  if (!toks.length) return esc(text);
+  return text.split(new RegExp(`(${toks.map(escRe).join("|")})`, "ig")).map((part, i) => (i % 2 ? `<mark>${esc(part)}</mark>` : esc(part))).join("");
+};
+const SEARCH_POPULAR = ["#/start", "#/products/ai-phone", "#/products/google-profile", "#/products/website-builder", "#/products/call-capture", "#/see-it-work", "#/journey", "#/trust", "#/faq"];
+
+function renderSearch() {
+  const el = document.createElement("div");
+  el.className = "srch"; el.id = "srch"; el.hidden = true;
+  el.innerHTML = `<div class="srch-dim" data-srch-close></div><div class="srch-box" role="dialog" aria-modal="true" aria-labelledby="srch-t">
+    <h2 class="sr" id="srch-t">Search the site</h2>
+    <div class="srch-in">${icon("search")}<input type="search" data-srch-q role="combobox" aria-expanded="true" aria-controls="srch-list" aria-autocomplete="list" aria-label="Search services, trades, tools and questions" placeholder="Search services, trades, tools, questions" autocomplete="off" spellcheck="false"><button type="button" class="srch-x" data-srch-close aria-label="Close search">Esc</button></div>
+    <div class="srch-list" id="srch-list" role="listbox" aria-label="Results" data-srch-list></div>
+    <div class="srch-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span><span class="srch-ct" data-srch-ct aria-live="polite"></span></div>
+  </div>`;
+  document.body.appendChild(el);
+  const input = $("[data-srch-q]", el); const list = $("[data-srch-list]", el); const count = $("[data-srch-ct]", el); const closeBtn = $(".srch-x", el);
+  let opener = null; let active = 0; let items = [];
+  const byHref = Object.fromEntries(searchIndex().map((e) => [e.h, e]));
+  const setActive = (n) => {
+    const opts = $$("[role=option]", list); if (!opts.length) { input.removeAttribute("aria-activedescendant"); return; }
+    active = (n + opts.length) % opts.length;
+    opts.forEach((o, k) => o.setAttribute("aria-selected", String(k === active)));
+    input.setAttribute("aria-activedescendant", opts[active].id);
+    opts[active].scrollIntoView({ block: "nearest" });
+  };
+  const draw = () => {
+    const q = input.value.trim(); const toks = searchWords(q);
+    items = q ? searchFor(q) : SEARCH_POPULAR.map((h) => byHref[h]).filter(Boolean);
+    if (!items.length) {
+      list.innerHTML = `<div class="srch-none"><b>Nothing matches “${esc(q)}”.</b><span>Try a trade or a problem, like “missed calls” or “reviews”, or ask our AI.</span>${btn("Ask our AI", null, { v: "ink", size: "s", attrs: "data-open-chat" })}</div>`;
+      count.textContent = "No results"; input.removeAttribute("aria-activedescendant"); return;
+    }
+    const groups = []; const seen = {};
+    items.forEach((e) => { const k = q ? e.k : "Popular"; if (!seen[k]) groups.push((seen[k] = { k, list: [] })); seen[k].list.push(e); });
+    let n = 0;
+    list.innerHTML = groups.map((g, gi) => `<div role="group" aria-labelledby="sg-${gi}"><div class="srch-g" id="sg-${gi}" role="presentation">${esc(g.k)}</div>${g.list.map((e) => `<a class="srch-o" role="option" id="so-${n++}" href="${e.h}" tabindex="-1" aria-selected="false"><span class="ic">${icon(e.ic)}</span><span class="srch-tx"><b>${markHits(e.t, toks)}</b><small>${esc(e.s)}</small></span><span class="srch-k">${esc(e.k)}</span></a>`).join("")}</div>`).join("");
+    count.textContent = q ? `${items.length} result${items.length === 1 ? "" : "s"}` : "Popular";
+    setActive(0);
+  };
+  const go = (href) => { close(false); if (location.hash === href) render(); else location.hash = href; };
+  const open = (from) => {
+    window.__closeMenus?.();
+    opener = from instanceof HTMLElement ? from : null;
+    el.hidden = false; document.body.style.overflow = "hidden";
+    input.value = ""; draw();
+    requestAnimationFrame(() => { el.classList.add("show"); input.focus(); });
+  };
+  function close(restore = true) {
+    el.classList.remove("show"); el.hidden = true; document.body.style.overflow = "";
+    if (restore) opener?.focus?.();
+  }
+  window.__openSearch = open;
+  input.addEventListener("input", draw);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); setActive(active + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setActive(active - 1); }
+    else if (e.key === "Enter") { const o = $$("[role=option]", list)[active]; if (o) { e.preventDefault(); go(o.getAttribute("href")); } }
+  });
+  list.addEventListener("click", (e) => { const o = e.target.closest("[role=option]"); if (o) { e.preventDefault(); go(o.getAttribute("href")); } else if (e.target.closest("[data-open-chat]")) close(false); });
+  list.addEventListener("mousemove", (e) => { const o = e.target.closest("[role=option]"); if (o) setActive($$("[role=option]", list).indexOf(o)); });
+  $$("[data-srch-close]", el).forEach((b) => b.addEventListener("click", () => close()));
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+    else if (e.key === "Tab") { e.preventDefault(); (document.activeElement === input ? closeBtn : input).focus(); }
+  });
+  const typing = (t) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+  document.addEventListener("keydown", (e) => {
+    if (!el.hidden) return;
+    if ((e.key === "/" && !typing(e.target)) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) { e.preventDefault(); open(document.activeElement); }
+  });
+  document.addEventListener("click", (e) => { const t = e.target.closest("[data-open-search]"); if (t) { e.preventDefault(); open(t); } });
+}
+
+// ---------------------------------------------------------------- page chrome: reading progress and back to top
+function renderChrome() {
+  const bar = document.createElement("div"); bar.className = "sprog"; bar.setAttribute("aria-hidden", "true"); bar.innerHTML = "<i></i>";
+  const top = document.createElement("button"); top.type = "button"; top.className = "totop"; top.setAttribute("aria-label", "Back to top"); top.innerHTML = icon("chevron");
+  document.body.append(bar, top);
+  const fill = $("i", bar); let queued = false;
+  const update = () => {
+    queued = false;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    fill.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
+    top.classList.toggle("show", scrollY > 1400);
+  };
+  addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+  addEventListener("resize", update);
+  top.addEventListener("click", () => { scrollTo({ top: 0, behavior: motionOff() ? "auto" : "smooth" }); $("#main").focus({ preventScroll: true }); });
+  window.__chrome = update;
+}
+
+// The plan as plain text, for copying or saving.
+// A plain browser download.
+const browserSaver = {
+  save: async ({ filename, data }) => {
+    const type = filename.endsWith(".svg") ? "image/svg+xml" : "text/plain;charset=utf-8";
+    const url = URL.createObjectURL(new Blob([data], { type }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: filename });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  },
+};
+const getDownloads = () => Promise.resolve(browserSaver);
+const FAQ_PHOTO = { story: "newspapers-table", visibility: "owner-phone-counter", web: "laptop-website", ai: "call-at-dusk", systems: "studio-team" };
+
+// ---------------------------------------------------------------- v15: season map, try-it, guides
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const GUIDE = bySlug(GUIDES);
+const guidesFor = (slugs) => GUIDES.filter((g) => g.products.some((p) => slugs.includes(p)));
+const pad2 = (n) => String(n).padStart(2, "0");
+
+// A twelve-month bar strip: busy, steady and slow months for a trade, with this month marked.
+function seasonBlock(ind) {
+  const s = SEASONS[ind.slug]; if (!s) return "";
+  const now = new Date().getMonth();
+  const kind = (i) => (s.busy.includes(i) ? "busy" : s.slow.includes(i) ? "slow" : "mid");
+  const word = { busy: "busy", mid: "steady", slow: "slow" };
+  return `<section class="sec panel p-ink" aria-labelledby="yr-h"><div class="wrap">
+    <div class="head-split rv"><div class="head"><span class="pill" style="justify-self:start">Your year</span><h2 class="d-m" id="yr-h" style="color:#fff">Ready <span class="neon-word">before the rush</span></h2></div><p class="lead">A typical year for ${esc(ind.hi)} around Austin, and what we'd do at each point. Yours may be different, so we start from your own calls.</p></div>
+    <ol class="yr rv" aria-label="Typical busy and slow months">${MONTHS.map((m, i) => `<li class="yr-m yr-${kind(i)}${i === now ? " now" : ""}"><i></i><b>${m}</b><span class="sr">: ${word[kind(i)]}${i === now ? ", this month" : ""}</span></li>`).join("")}</ol>
+    <div class="yr-key rv" aria-hidden="true"><span><i class="k-busy"></i>Busy</span><span><i class="k-mid"></i>Steady</span><span><i class="k-slow"></i>Slow</span><span><i class="k-now"></i>This month</span></div>
+    <div class="steps steps-3 yr-moves">${["Before the rush", "During the rush", "After the rush"].map((t, i) => `<div class="step rv"><span class="n">${pad2(i + 1)}</span><h3>${t}</h3><p>${esc(s.moves[i])}</p></div>`).join("")}</div>
+    <p class="fine" style="margin-top:14px;color:var(--on-ink-mute)">A typical pattern, not data about your business.</p>
+  </div></section>`;
+}
+
+function tryButton(p, v = "soft") {
+  const t = TRY_IT[p.slug]; if (!t) return btn("See it work", "#/see-it-work", { v, size: "l" });
+  const [label, target] = t;
+  if (target === "call") return btn(label, null, { v, size: "l", attrs: "data-open-call" });
+  if (target === "chat") return btn(label, null, { v, size: "l", attrs: "data-open-chat" });
+  return btn(label, target, { v, size: "l" });
+}
+
+function guideCard(g, { dark = false } = {}) {
+  return `<a class="gcard rv${dark ? " gcard-dark" : ""}" href="#/guides/${g.slug}"><span class="gc-top"><span class="ic">${icon(g.icon)}</span><span class="tag">${g.mins} min read</span></span><b>${esc(g.title)}</b><small>${esc(g.lead)}</small><span class="link-arrow">Read the guide<span class="chip-a">${icon("arrow")}</span></span></a>`;
+}
+function guidesBlock(list, title, { dark = false } = {}) {
+  if (!list.length) return "";
+  return `<section class="sec${dark ? " panel p-ink" : ""}"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Plain-words guides</span><h2 class="d-m"${dark ? ' style="color:#fff"' : ""}>${esc(title)}</h2></div><div class="gcards">${list.map((g) => guideCard(g, { dark })).join("")}</div></div></section>`;
+}
+
+const guideChecks = {};
+PAGES.guides = (parts) => {
+  if (parts[1]) return GUIDE[parts[1]] ? guidePage(GUIDE[parts[1]], parts[2]) : PAGES["404"]();
+  return {
+    title: "Guides",
+    html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><h1 class="d-xl">Plain-words guides, <span class="hl">free to keep</span></h1><p class="lead">Short guides we wrote for owners who'd rather do it themselves, or want to know what good looks like before they hire anyone. Each one ends with a checklist.</p></div></section>
+    <section class="sec" style="padding-top:20px"><div class="wrap"><div class="gcards">${GUIDES.map((g) => guideCard(g)).join("")}</div><p class="fine" style="margin-top:16px">Written by us. Plain-words summaries, not legal advice.</p></div></section>
+    ${ctaBlock()}`,
+  };
+};
+
+function guidePage(g, sub) {
+  const others = GUIDES.filter((x) => x !== g);
+  const done = (guideChecks[g.slug] ??= new Set());
+  return {
+    title: g.title, anchor: sub ? `gs-${sub}` : null,
+    html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/guides">${icon("back")}Guides</a><div class="row"><span class="tag">${icon(g.icon)} Guide</span><span class="tag">${g.mins} min read</span></div><h1 class="d-l">${esc(g.title)}</h1><p class="lead">${esc(g.lead)}</p></div></section>
+    <section class="sec" style="padding-top:24px"><div class="wrap gd">
+      <nav class="gd-toc" aria-label="In this guide"><p class="label">In this guide</p><ol>${g.sections.map(([h], i) => `<li><a href="#/guides/${g.slug}/${i}" data-gtoc="${i}"><span>${pad2(i + 1)}</span>${esc(h)}</a></li>`).join("")}<li><a href="#/guides/${g.slug}/check" data-gtoc="check"><span>${icon("check")}</span>Your checklist</a></li></ol></nav>
+      <article class="gd-body">
+        ${g.sections.map(([h, p], i) => `<section class="gd-s rv" id="gs-${i}" data-gsec="${i}"><span class="gd-n" aria-hidden="true">${pad2(i + 1)}</span><h2 class="h-s">${esc(h)}</h2><p>${esc(p)}</p></section>`).join("")}
+        <section class="gd-check rv" id="gs-check" data-gsec="check" aria-labelledby="gch-h"><div class="gd-ch-h"><h2 class="h-xs" id="gch-h">Your checklist</h2><span class="gd-ct" data-gct aria-live="polite"></span></div><div class="gd-bar" aria-hidden="true"><i data-gbar></i></div>
+          ${g.check.map((c, i) => `<label class="check-row"><input type="checkbox" data-gc="${i}"${done.has(i) ? " checked" : ""}><span>${esc(c)}</span></label>`).join("")}
+          <p class="fine" style="margin:10px 0 0">Ticks stay on this page only. Nothing is saved or sent.</p></section>
+        <p class="note">${esc(g.note)}</p>
+        ${g.tool ? `<div class="row">${btn(`Try it: ${TOOLS.find((t) => t.slug === g.tool).name}`, `#/tools/${g.tool}`, { v: "neon", size: "l" })}${btn("Build my plan", "#/start", { v: "ink", size: "l" })}</div>` : `<div class="row">${btn("Build my plan", "#/start", { v: "neon", size: "l" })}${btn("Hear a sample call", null, { v: "ink", size: "l", attrs: "data-open-call" })}</div>`}
+      </article>
+    </div></section>
+    <section class="sec panel p-mist"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Where we can help</span><h2 class="d-m">Rather have us do it?</h2></div><div class="ptiles ptiles-wide">${g.products.map((s) => productTile(PRD[s])).join("")}</div></div></section>
+    ${guidesBlock(others, "More guides")}
+    ${ctaBlock()}`,
+    mount: (root) => {
+      const boxes = $$("[data-gc]", root); const ct = $("[data-gct]", root); const bar = $("[data-gbar]", root);
+      const draw = () => { ct.textContent = `${done.size} of ${boxes.length}`; bar.style.transform = `scaleX(${done.size / boxes.length})`; };
+      boxes.forEach((b) => b.addEventListener("change", () => { const i = Number(b.dataset.gc); b.checked ? done.add(i) : done.delete(i); draw(); }));
+      draw();
+      // Table of contents follows the section in the middle of the screen.
+      const links = $$("[data-gtoc]", root);
+      const io = new IntersectionObserver((es) => es.forEach((e) => {
+        if (!e.isIntersecting) return;
+        links.forEach((a) => (a.dataset.gtoc === e.target.dataset.gsec ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
+      }), { rootMargin: "-40% 0px -55% 0px" });
+      $$("[data-gsec]", root).forEach((s) => io.observe(s));
+      return () => io.disconnect();
+    },
+  };
+}
+
+// Use cases: one trade at a time, picked from tabs.
+function wireUseCases(root) {
+  const tabs = $$("[data-uc]", root); const panel = $("[data-uc-panel]", root); if (!panel) return null;
+  const show = (k, focus = false) => {
+    const ind = INDUSTRIES[k];
+    tabs.forEach((t, i) => { t.setAttribute("aria-selected", String(i === k)); t.tabIndex = i === k ? 0 : -1; });
+    panel.setAttribute("aria-labelledby", tabs[k].id);
+    panel.innerHTML = `<div class="head-split"><div class="head"><span class="pill" style="justify-self:start">${icon(ind.icon)} ${esc(ind.name)}</span><h2 class="d-m">For ${esc(ind.hi)}</h2></div><div style="display:grid;gap:14px;justify-items:start"><p class="lead">${esc(ind.line)}</p>${arrowLink(`Everything for ${ind.hi}`, `#/industries/${ind.slug}`)}</div></div>${solutionGrid(ind)}`;
+    observeReveals(panel);
+    if (focus) tabs[k].focus();
+  };
+  tabs.forEach((t, k) => {
+    t.addEventListener("click", () => show(k));
+    t.addEventListener("keydown", (e) => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { e.preventDefault(); show((k + d + tabs.length) % tabs.length, true); } });
+  });
+  show(0);
+  return null;
+}
+
+// ---------------------------------------------------------------- v16: words we work by, one crew, agency scorecard, lit-up studio, review cards
+// Each word is its own span so a line can "light up" word by word. Spaces stay real text, so lines still wrap normally.
+const litWords = (line) => esc(line).split(" ").map((w, i) => `<span class="w" style="--i:${i}">${w}</span>`).join(" ");
+const slugify = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "card";
+const saveError = (e) => (e?.code === "declined" ? "Not saved." : e?.code === "rate_limited" ? "One moment, then try again." : "Saving isn't available here.");
+
+// A pull quote from our own lines. It lights up when it scrolls into view (the .rv reveal adds .in).
+function pullQuote(n) {
+  const c = CREDO[n];
+  return `<section class="pq-sec" aria-label="Words we work by"><div class="wrap"><figure class="pq rv"><blockquote><p class="lit-words">${litWords(c.line)}</p></blockquote>
+    <figcaption><span class="label">Words we work by · ${pad2(n + 1)} of ${CREDO.length}</span><span class="pq-means">${esc(c.means)}</span>${arrowLink("All twelve lines", "#/credo")}</figcaption></figure></div></section>`;
+}
+
+// Home band: one of our lines at a time, words lighting up in turn. Sits where the old single quote was.
+function credoBand() {
+  const c = CREDO[0];
+  return `<section class="panel p-photo quote-band credo-band" aria-labelledby="cb-h"><div class="bg">${photo("printing-press", { decor: true })}</div><div class="wrap">
+    <div class="cb-main rv" data-cb>
+      <h2 class="label cb-lab" id="cb-h">Words we work by <span class="cb-n" data-cb-n>01 / ${CREDO.length}</span></h2>
+      <blockquote class="cb-q"><p class="lit-words on" data-cb-q>${litWords(c.line)}</p><cite data-cb-means>${esc(c.means)}</cite></blockquote>
+      <div class="cb-ctl"><button type="button" class="round-btn" data-cb-prev aria-label="Previous line">${icon("back")}</button><button type="button" class="round-btn" data-cb-next aria-label="Next line">${icon("arrow")}</button><button type="button" class="pause-chip" data-cb-pause>${icon("pause")}<span>Pause</span></button>${arrowLink("All twelve lines", "#/credo")}</div>
+      <p class="fine" style="margin:0">Our own lines, not client quotes.</p>
+    </div>
+    <div class="glass-card rv"><span class="big">Since 2004</span><span>Amy's Austin marketing and PR practice has a public record going back to 2004.</span><small class="pending">Wording pending Amy's OK</small>${btn("Meet the team", "#/about", { v: "neon" })}</div>
+  </div></section>`;
+}
+function wireCredoBand(root) {
+  const box = $("[data-cb]", root); if (!box) return null;
+  const q = $("[data-cb-q]", box); const means = $("[data-cb-means]", box); const n = $("[data-cb-n]", box);
+  let cur = 0;
+  const show = (i) => {
+    cur = i; const c = CREDO[i];
+    q.classList.remove("on"); q.innerHTML = litWords(c.line); means.textContent = c.means; n.textContent = `${pad2(i + 1)} / ${CREDO.length}`;
+    void q.offsetWidth; q.classList.add("on");
+  };
+  const rot = autoRotate(CREDO.length, show, $("[data-cb-pause]", box), 6500);
+  $("[data-cb-prev]", box).addEventListener("click", () => { rot.stopForUser(); rot.go((cur - 1 + CREDO.length) % CREDO.length); });
+  $("[data-cb-next]", box).addEventListener("click", () => { rot.stopForUser(); rot.go((cur + 1) % CREDO.length); });
+  return rot.stop;
+}
+
+// ---------------------------------------------------------------- one crew vs. five vendors
+// Node positions in a 100 x 100 square. "crew" sits on a ring; "vendors" scatters them, with crossed, broken lines.
+const CREW_POS = {
+  crew: [[50, 14], [84.2, 38.9], [71.2, 79.1], [28.8, 79.1], [15.8, 38.9]],
+  vendors: [[18, 15], [82, 13], [84, 60], [42, 87], [17, 64]],
+};
+const VEND_LINKS = [[0, 2], [1, 3], [4, 1], [2, 4], [0, 3]];
+function crewBlock() {
+  const P = CREW_POS.crew; const V = CREW_POS.vendors;
+  const arc = (i) => { const [x1, y1] = P[i]; const [x2, y2] = P[(i + 1) % P.length]; return `M${x1} ${y1} A36 36 0 0 1 ${x2} ${y2}`; };
+  return `<section class="sec panel p-ink crew-sec" aria-labelledby="crew-h"><div class="wrap">
+    <div class="head-split rv"><div class="head"><span class="pill" style="justify-self:start">One crew or five vendors</span><h2 class="d-m" id="crew-h" style="color:#fff">Five kinds of work. <span class="neon-word">No gaps between them.</span></h2></div><p class="lead">Many owners end up with a press person, a search person, a web person, a phone service and a CRM, and nobody owns the handoffs. Flip the switch to see the difference.</p></div>
+    <div class="crew rv" data-crew data-mode="crew">
+      <div class="crew-switch" role="group" aria-label="Show the work as"><button type="button" data-crew-mode="crew" aria-pressed="true">${icon("users")}One crew</button><button type="button" data-crew-mode="vendors" aria-pressed="false">${icon("layers")}Five vendors</button></div>
+      <div class="crew-cap" data-crew-cap aria-live="polite"></div>
+      <div class="crew-map">
+        <svg class="crew-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <circle class="cl-ring" cx="50" cy="50" r="36"/>
+          <g class="cl-crew">${P.map((_, i) => `<path class="cl-arc" d="${arc(i)}"/><path class="cl-pulse" d="${arc(i)}" pathLength="100" style="--d:${(i * 0.6).toFixed(1)}s"/>`).join("")}</g>
+          <g class="cl-vend">${VEND_LINKS.map(([a, b]) => `<line x1="${V[a][0]}" y1="${V[a][1]}" x2="${V[b][0]}" y2="${V[b][1]}"/>`).join("")}</g>
+        </svg>
+        <div class="crew-q" aria-hidden="true">${VEND_LINKS.map(([a, b]) => `<span style="left:${(V[a][0] + V[b][0]) / 2}%;top:${(V[a][1] + V[b][1]) / 2}%">?</span>`).join("")}</div>
+        <div class="crew-hub" aria-hidden="true"><b>One crew</b><small>One plan<br>One set of facts</small></div>
+        ${PILLARS.map((p, i) => `<button type="button" class="crew-n" data-crew-n="${i}" aria-pressed="${i === 0}" style="--cx:${P[i][0]}%;--cy:${P[i][1]}%;--vx:${V[i][0]}%;--vy:${V[i][1]}%"><span class="ic">${icon(p.icon)}</span><b>${esc(p.name)}</b></button>`).join("")}
+      </div>
+    </div>
+  </div></section>`;
+}
+function wireCrew(root) {
+  const box = $("[data-crew]", root); if (!box) return null;
+  const cap = $("[data-crew-cap]", box); const nodes = $$("[data-crew-n]", box); const modes = $$("[data-crew-mode]", box); const arcs = $$(".cl-arc", box);
+  let sel = 0; let mode = "crew";
+  const draw = () => {
+    box.dataset.mode = mode;
+    nodes.forEach((n, k) => n.setAttribute("aria-pressed", String(k === sel)));
+    modes.forEach((m) => m.setAttribute("aria-pressed", String(m.dataset.crewMode === mode)));
+    arcs.forEach((a, k) => a.classList.toggle("on", k === sel));
+    const from = PILLARS[sel]; const to = PILLARS[(sel + 1) % PILLARS.length];
+    const crew = mode === "crew"; const lines = crew ? ONE_CREW.crew : ONE_CREW.vendors;
+    cap.innerHTML = `<p class="label">${crew ? `Handoff ${pad2(sel + 1)} · ${esc(from.name)} ${icon("arrow")} ${esc(to.name)}` : `Where it can break · ${esc(from.name)}`}</p><h3 class="h-xs">${esc(lines[sel])}</h3>
+      <ol class="crew-list${crew ? "" : " crew-gaps"}">${lines.map((t, k) => `<li${k === sel ? ' class="on"' : ""}><button type="button" data-crew-pick="${k}">${icon(crew ? "check" : "x")}<span>${esc(t)}</span></button></li>`).join("")}</ol>
+      ${crew ? "" : `<p class="fine" style="margin:0">What can happen, not a claim about any company.</p>`}`;
+  };
+  box.addEventListener("click", (e) => {
+    const m = e.target.closest("[data-crew-mode]"); const n = e.target.closest("[data-crew-n]"); const p = e.target.closest("[data-crew-pick]");
+    if (m) mode = m.dataset.crewMode; else if (n) sel = Number(n.dataset.crewN); else if (p) sel = Number(p.dataset.crewPick); else return;
+    draw();
+    if (p) $(`[data-crew-pick="${sel}"]`, cap)?.focus();
+  });
+  draw();
+  return null;
+}
+
+// ---------------------------------------------------------------- agency scorecard
+const sc = { names: ["", ""], ans: {} }; // ans["question:agency"] = "yes" | "no" | "unsure"
+const SC_OPTS = [["yes", "Yes"], ["no", "No"], ["unsure", "Not sure"]];
+const scName = (a) => sc.names[a].trim() || `Agency ${"AB"[a]}`;
+function scorecardTeaser() {
+  return `<section class="sec panel p-grain" aria-labelledby="sct-h"><div class="wrap">
+    <div class="head-split rv"><div class="head"><span class="pill" style="justify-self:start">Don't take our word for it</span><h2 class="d-m" id="sct-h">Twelve questions to ask <span class="hl">anyone you hire.</span> Us included.</h2></div><p class="lead">The answers tell you who'll still be there when something breaks. Score up to two agencies side by side, with our answer next to every question.</p></div>
+    <div class="sct">${[0, 3, 5, 9].map((i) => { const x = SCORECARD[i]; return `<article class="sct-card rv"><span class="n">${pad2(i + 1)}</span><h3>${esc(x.q)}</h3><p class="sct-ours"><b>Our answer</b>${esc(x.ours)}</p></article>`; }).join("")}</div>
+    <div class="row" style="margin-top:22px">${btn("Score any agency", "#/tools/agency-scorecard", { v: "neon", size: "l" })}${btn("Read the trust center", "#/trust", { v: "ink", size: "l" })}</div>
+  </div></section>`;
+}
+function scorecardBody() {
+  return `<div class="sc" data-sc>
+    <div class="tool-box sc-names"><p class="label">Who are you comparing?</p><div class="qc-two">${[0, 1].map((a) => `<label style="display:grid;gap:6px;font-weight:600">Agency ${"AB"[a]}<input class="field" data-sc-name="${a}" maxlength="40" placeholder="${a ? "Another agency (optional)" : "An agency you're talking to"}" value="${esc(sc.names[a])}" autocomplete="off"></label>`).join("")}</div><p class="fine" style="margin:0">Ask every agency these twelve, us included, and get the answers in writing. Nothing here is sent anywhere.</p></div>
+    <ol class="sc-list">${SCORECARD.map((x, i) => `<li class="sc-q rv"><div class="sc-qh"><span class="n">${pad2(i + 1)}</span><div><h2 class="h-xs">${esc(x.q)}</h2><p>${esc(x.why)}</p></div></div>
+      <div class="sc-ans"><div class="sc-us"><span class="sc-who">${esc(BRAND.name)}</span><p>${esc(x.ours)}</p>${arrowLink("Where we say it", x.link)}</div>
+      ${[0, 1].map((a) => `<div class="sc-them"><span class="sc-who" data-sc-label="${a}">${esc(scName(a))}</span><div class="seg" role="group" data-sc-group="${a}" aria-label="${esc(`${scName(a)}: ${x.q}`)}">${SC_OPTS.map(([v, l]) => `<button type="button" data-sc-v="${i}:${a}:${v}" aria-pressed="${sc.ans[`${i}:${a}`] === v}">${l}</button>`).join("")}</div></div>`).join("")}</div></li>`).join("")}</ol>
+    <div class="sc-sum" data-sc-sum aria-live="polite"></div>
+    <div class="row">${btn("Copy my scorecard", null, { v: "ink", size: "l", attrs: "data-sc-copy" })}${btn("Save as a file", null, { v: "soft", size: "l", attrs: "data-sc-save hidden" })}${btn("Ask us all twelve", "#/contact", { v: "neon", size: "l" })}</div>
+    <p class="fine" data-sc-msg aria-live="polite"></p>
+  </div>`;
+}
+function wireScorecard(root) {
+  const box = $("[data-sc]", root); const sum = $("[data-sc-sum]", box); const msg = $("[data-sc-msg]", box);
+  const count = (a, v) => SCORECARD.filter((_, i) => sc.ans[`${i}:${a}`] === v).length;
+  const used = (a) => sc.names[a].trim() || SCORECARD.some((_, i) => sc.ans[`${i}:${a}`]);
+  const draw = () => {
+    sum.innerHTML = `<p class="label">Your tally</p><div class="sc-bars">${[0, 1].map((a) => { const y = count(a, "yes"); const n = count(a, "no"); const u = count(a, "unsure"); return `<div class="sc-bar"><b>${esc(scName(a))}</b><span class="sc-track"><i style="--w:${(y / SCORECARD.length) * 100}%"></i></span><small>${y} yes · ${n} no · ${u} not sure · ${SCORECARD.length - y - n - u} not asked yet</small></div>`; }).join("")}</div><p class="fine" style="margin:0">Our own answers sit next to each question. Ask us to put them in writing, too.</p>`;
+  };
+  box.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sc-v]"); if (!b) return;
+    const [i, a, v] = b.dataset.scV.split(":"); const k = `${i}:${a}`;
+    if (sc.ans[k] === v) delete sc.ans[k]; else sc.ans[k] = v; // a second tap clears the answer
+    $$(`[data-sc-v^="${k}:"]`, box).forEach((x) => x.setAttribute("aria-pressed", String(sc.ans[k] === x.dataset.scV.split(":")[2])));
+    draw();
+  });
+  $$("[data-sc-name]", box).forEach((inp) => inp.addEventListener("input", () => {
+    const a = Number(inp.dataset.scName); sc.names[a] = inp.value;
+    $$(`[data-sc-label="${a}"]`, box).forEach((l) => { l.textContent = scName(a); });
+    $$(`[data-sc-group="${a}"]`, box).forEach((g, i) => g.setAttribute("aria-label", `${scName(a)}: ${SCORECARD[i].q}`));
+    draw();
+  }));
+  const text = () => [`Agency scorecard · ${BRAND.name} free tools`, "Twelve questions to ask any agency, us included. Get every answer in writing.", "",
+    ...SCORECARD.flatMap((x, i) => [`${i + 1}. ${x.q}`, `   ${BRAND.name}: ${x.ours}`,
+      ...[0, 1].filter(used).map((a) => `   ${scName(a)}: ${({ yes: "Yes", no: "No", unsure: "Not sure" })[sc.ans[`${i}:${a}`]] || "Not asked yet"}`), ""])].join("\n");
+  $("[data-sc-copy]", box).addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(text()); msg.textContent = "Copied. Paste it anywhere."; }
+    catch { msg.textContent = "Copying isn't allowed here. Use Save as a file, or take a screenshot."; }
+  });
+  getDownloads().then((dl) => {
+    const b = $("[data-sc-save]", box); if (!dl || !b) return;
+    b.hidden = false;
+    b.addEventListener("click", async () => { try { await dl.save({ filename: "agency-scorecard.txt", data: text() }); msg.textContent = "Saved."; } catch (e) { msg.textContent = saveError(e); } });
+  });
+  draw();
+}
+
+// ---------------------------------------------------------------- your business, lit up
+const lit = { name: "", trade: "plumbing", town: "Austin", ai: {} };
+const litKey = () => `${lit.name}|${lit.trade}|${lit.town}`;
+// AI lines that break a standing rule are dropped and the rule-based line is used instead.
+const LIT_BANNED = /24\/7|never miss|guarantee|#1|number one|\bbest\b|\bpartners?\b|ADA compliant|\$\s?\d|\d\s?%|\bfree\b/i;
+
+function signHtml(text, sub = "Austin") {
+  const t = text.trim() || "Your name here";
+  const letters = [...t].map((ch, i) => (ch === " " ? " " : `<span style="--i:${i}">${esc(ch)}</span>`)).join("");
+  return `<span class="sign-t" style="--len:${Math.max(7, [...t].length)}">${letters}</span><span class="sign-sub">${esc(sub.trim() || "Austin")}</span>`;
+}
+// The saved sign is a standalone SVG. Its font loads when it's opened in a browser; elsewhere it falls back to a rounded sans.
+function signSvg(text, sub) {
+  const size = Math.max(64, Math.min(190, Math.round(2400 / Math.max(6, [...text].length))));
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs><style>@import url('https://fonts.googleapis.com/css2?family=Tilt+Neon&amp;display=swap');</style>
+<filter id="glow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<pattern id="tile" width="120" height="60" patternUnits="userSpaceOnUse"><rect width="120" height="60" fill="#151a33"/><path d="M0 30H120M60 0V30M0 30V60M120 30V60" stroke="#0b0f22" stroke-width="4"/></pattern>
+<radialGradient id="halo" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#ffd23f" stop-opacity="0.22"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient></defs>
+<rect width="1600" height="900" fill="url(#tile)"/><rect width="1600" height="900" fill="url(#halo)"/>
+<text x="800" y="460" text-anchor="middle" font-family="Tilt Neon, Arial Rounded MT Bold, Arial, sans-serif" font-size="${size}" fill="#fff6c8" stroke="#ffd23f" stroke-width="3" filter="url(#glow)">${esc(text)}</text>
+<text x="800" y="${460 + Math.round(size * 0.5) + 60}" text-anchor="middle" font-family="Tilt Neon, Arial, sans-serif" font-size="54" letter-spacing="10" fill="#ffe0ee" stroke="#ff5fa2" stroke-width="2" filter="url(#glow)">${esc(sub.toUpperCase())}</text>
+</svg>`;
+}
+
+function litDraft(s = lit) {
+  const ind = IND[s.trade] || INDUSTRIES[0]; const t = LIT_UP[ind.slug] || LIT_UP.plumbing;
+  const name = s.name || "Your business"; const town = s.town || "Austin";
+  const base = {
+    tagline: t.tag,
+    headline: `${name} ${t.story}`,
+    why: `Local reporters often look for a useful, seasonal tip from someone in ${town} who does the work. Every fact has to be true.`,
+    greeting: `Hi, thanks for calling ${name}. I'm an AI assistant, and this call is recorded. I can help with ${t.ask}, or take a message so a person calls you back. What's going on?`,
+    post: `We're ${name}, ${ind.name.toLowerCase()} in ${town}. ${t.tag} Got a question about ${t.ask}? Ask us, and a person on our team will get back to you.`,
+  };
+  const ai = lit.ai[`${s.name}|${s.trade}|${s.town}`];
+  if (!ai) return { ...base, src: "rules" };
+  const ok = (k, extra = () => true) => typeof ai[k] === "string" && ai[k].trim() && ai[k].length < 420 && !LIT_BANNED.test(ai[k]) && extra(ai[k]);
+  return {
+    tagline: ok("tagline") ? ai.tagline.trim() : base.tagline,
+    headline: ok("headline") ? ai.headline.trim() : base.headline,
+    why: ok("why") ? ai.why.trim() : base.why,
+    greeting: ok("greeting", (s) => /\bAI\b/.test(s) && /record/i.test(s)) ? ai.greeting.trim() : base.greeting,
+    post: ok("post") ? ai.post.trim() : base.post,
+    src: "ai",
+  };
+}
+
+// v18: the home page's live builder. Type a name and a sample website, search profile, phone greeting
+// and news angle are sketched, designed, built and switched on in front of you. Until someone types,
+// it cycles through three fictional samples (with a pause button). Nothing is sent or saved.
+lit.look ??= "clean";
+lit.dev ??= "desktop";
+const BUILD_AT = [0, 650, 1300, 1950];
+const askItems = (ask) => ask.split(/,\s*|\s+or\s+/).map((x) => x.trim().replace(/^(an?|the)\s+/i, "")).filter(Boolean).map((x) => x[0].toUpperCase() + x.slice(1));
+const fill = (tpl, map) => tpl.replace(/\{(\w+)\}/g, (_, k) => map[k] ?? "");
+
+function bldView(s) {
+  const ind = IND[s.trade] || INDUSTRIES[0]; const t = LIT_UP[ind.slug] || LIT_UP.plumbing; const d = litDraft(s);
+  const name = s.name || "Your business"; const town = s.town || "Austin";
+  return { ind, t, d, name, town, initial: ([...name.replace(/^the\s+/i, "")][0] || "Y").toUpperCase(), url: s.demo || !s.name ? "example.com" : `${slugify(s.name).replace(/-/g, "")}.com` };
+}
+function bldSite(v) {
+  return `<div class="bw-bar"><i></i><i></i><i></i><span class="bw-url"><span class="bw-lock"></span><span data-b-url>${esc(v.url)}</span></span><span class="bw-live"><i></i>Live</span></div>
+    <div class="bld-site">
+      <div class="bs-nav"><b class="bs-logo bx"><span class="bs-mono" data-b-mono>${esc(v.initial)}</span><span data-b-name>${esc(v.name)}</span></b><span class="bs-links bx">${BUILDER.nav.map((x) => `<span>${esc(x)}</span>`).join("")}</span><span class="bs-call bx">${icon("phone")}${esc(BUILDER.ctas[0])}</span></div>
+      <div class="bs-hero"><div class="bs-copy"><small class="bx" data-b-where>${esc(v.ind.name)} · ${esc(v.town)}</small><h4 class="bx" data-b-tag>${esc(v.d.tagline)}</h4><p class="bx">${esc(fill(BUILDER.askLine, { ask: v.t.ask }))}</p><div class="bs-btns bx"><span>${esc(BUILDER.ctas[0])}</span><span>${esc(BUILDER.ctas[1])}</span></div></div>
+        <div class="bs-img bx">${photo(v.ind.photo, { sizes: "(max-width: 860px) 60vw, 340px", decor: true })}</div></div>
+      <div class="bs-tiles">${askItems(v.t.ask).map((x, i) => `<span class="bx" style="--d:${i}"><i>${String(i + 1).padStart(2, "0")}</i>${esc(x)}</span>`).join("")}</div>
+      <div class="bs-rev bx">${icon("chat")}<span>${esc(BUILDER.reviews)}</span></div>
+      <div class="bs-chat"><span class="ai">AI</span><span data-b-chat>${esc(fill(BUILDER.chat, { ask: v.t.ask }))}</span></div>
+    </div>`;
+}
+function bldCards(v) {
+  return `<article class="bld-card bld-prof"><p class="bc-l">Search profile <span class="tag">Sample</span></p><div class="bc-img">${photo(v.ind.photo, { sizes: "260px", decor: true })}</div><b data-b-name>${esc(v.name)}</b><span class="bc-sub"><span class="open">Open</span> · <span data-b-where2>${esc(v.ind.name)} · ${esc(v.town)}</span></span><div class="mk-acts">${["Call", "Directions", "Website"].map((x) => `<span class="mk-b soft">${x}</span>`).join("")}</div><small>${esc(BUILDER.profileNote)}</small></article>
+    <article class="bld-card bld-call"><p class="bc-l">${icon("phone")} What callers hear <span class="tag">Sample</span></p><div class="lu-wave" aria-hidden="true">${"<i></i>".repeat(14)}</div><p class="bc-say"><span class="sr" data-b-say-sr>${esc(v.d.greeting)}</span><span aria-hidden="true" data-b-say>${esc(v.d.greeting)}</span></p><div class="bc-foot"><button type="button" class="bc-hear" data-b-hear hidden>${icon("volume")}Hear it</button><small>${esc(BUILDER.callNote)}</small></div></article>
+    <article class="bld-card bld-news"><div class="mast"><span>THE LOCAL PAGE</span><span>SAMPLE</span></div><h3 data-b-head>${esc(v.d.headline)}</h3><small>${esc(BUILDER.newsNote)}</small></article>`;
+}
+
+function litSignBlock() {
+  const s = { ...lit, demo: false };
+  return `<section class="panel p-ink lit-sec bld" aria-labelledby="lit-h"><div class="wrap">
+    <div class="bld-head rv"><span class="pill">${icon("bulb")} ${esc(BUILDER.pill)}</span><h2 class="d-l" id="lit-h">${esc(BUILDER.title)} <span class="neon-word">${esc(BUILDER.titleLit)}</span></h2><p class="lead">${esc(BUILDER.lead)}</p></div>
+    <div class="bld-grid">
+      <form class="bld-ctl lit-form" data-lit-form>
+        <label class="bld-f"><span>Business or artist name</span><input class="field" id="lit-name" data-lit-in maxlength="40" placeholder="Your business name" autocomplete="organization" value="${esc(lit.name)}"></label>
+        <label class="bld-f"><span>What you do</span><select class="field" data-b-trade>${INDUSTRIES.map((i) => `<option value="${i.slug}"${i.slug === lit.trade ? " selected" : ""}>${esc(i.name)}</option>`).join("")}</select></label>
+        <fieldset class="bld-looks"><legend>Website look</legend><div class="opts">${BUILDER.looks.map(([k, l]) => `<button type="button" data-b-look="${k}" aria-pressed="${k === lit.look}">${esc(l)}</button>`).join("")}</div></fieldset>
+        <fieldset class="bld-looks bld-devs"><legend>Preview on</legend><div class="opts">${BUILDER.devices.map(([k, l]) => `<button type="button" data-b-dev="${k}" aria-pressed="${k === lit.dev}">${icon(k === "phone" ? "phone" : "globe")}${esc(l)}</button>`).join("")}</div></fieldset>
+        <div class="lit-wall bld-sign" aria-hidden="true"><div class="sign" data-lit-sign>${signHtml(lit.name, lit.town)}</div><span class="wall-plug"></span></div>
+        <ol class="bld-steps" data-b-steps aria-label="Build steps">${BUILDER.steps.map((x, i) => `<li data-s="${i}"><i>${i + 1}</i>${esc(x)}</li>`).join("")}</ol>
+        <div class="row">${btn("Build it", null, { v: "neon", attrs: 'type="submit"' }).replace('type="button" ', "")}${btn("Let our AI write it", null, { v: "ghost", attrs: "data-b-ai hidden", tile: false })}<button type="button" class="pause-chip" data-b-pause>${icon("pause")}<span>Pause</span></button></div>
+        <p class="fine bld-msg" data-b-msg aria-live="polite"></p>
+      </form>
+      <div class="bld-stage s0" data-bld-stage data-look="${esc(lit.look)}" data-dev="${esc(lit.dev)}" role="group" aria-label="Sample build">
+        <p class="bld-demo" data-b-demo hidden><span class="tag">Fictional sample</span></p>
+        <div class="bld-win" aria-hidden="true" data-b-win>${bldSite(bldView(s))}</div>
+        <div class="bld-cards" data-b-cards>${bldCards(bldView(s))}</div>
+      </div>
+    </div>
+    <div class="row bld-foot">${btn("Make it real: build my plan", "#/start", { v: "neon", size: "l" })}${arrowLink("Open the full studio", "#/tools/lit-up", "data-lit-studio")}</div>
+    <p class="fine">${esc(BUILDER.fine)}</p>
+  </div></section>`;
+}
+
+function wireLitSign(root) {
+  const form = $("[data-lit-form]", root); if (!form) return null;
+  const input = $("[data-lit-in]", form); const sign = $("[data-lit-sign]", root); const stage = $("[data-bld-stage]", root);
+  const steps = $$("[data-b-steps] li", root); const msg = $("[data-b-msg]", root); const pauseBtn = $("[data-b-pause]", root);
+  const demoTag = $("[data-b-demo]", root);
+  let demo = !lit.name; let demoAt = 0; let timers = []; let stopType = () => {}; let t = null; let ctl = null; let built = false;
+  const state = () => (demo ? { ...BUILDER.demo[demoAt], town: "Austin", demo: true } : { ...lit, demo: false });
+
+  const setStep = (n) => {
+    [1, 2, 3].forEach((k) => stage.classList.toggle(`s${k}`, n >= k)); stage.classList.toggle("s0", n === 0);
+    steps.forEach((li, k) => { li.classList.toggle("on", k === n); li.classList.toggle("done", k < n); });
+  };
+  const run = (from = 0) => {
+    timers.forEach(clearTimeout); timers = []; stopType();
+    if (motionOff()) { setStep(3); return; }
+    setStep(from);
+    BUILD_AT.forEach((at, n) => {
+      if (n <= from) return;
+      timers.push(setTimeout(() => {
+        setStep(n);
+        if (n === 3) stopType = typeInto($("[data-b-say]", stage), litDraft(state()).greeting, 1700, { motionOff });
+      }, at - BUILD_AT[from]));
+    });
+  };
+  // A new trade or look redraws the whole stage; a new name only rewrites the words in place.
+  const paint = () => {
+    const s = state(); const v = bldView(s);
+    stage.dataset.look = s.look || "clean";
+    $("[data-b-win]", stage).innerHTML = bldSite(v);
+    $("[data-b-cards]", stage).innerHTML = bldCards(v);
+    demoTag.hidden = !s.demo;
+    // While the samples play, the controls show what each sample is made of.
+    $("[data-b-trade]", form).value = s.trade;
+    $$("[data-b-look]", form).forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.bLook === s.look)));
+    wireHear();
+  };
+  const words = () => {
+    const v = bldView(state());
+    $$("[data-b-name]", stage).forEach((e) => { e.textContent = v.name; });
+    $("[data-b-mono]", stage).textContent = v.initial; $("[data-b-url]", stage).textContent = v.url;
+    $("[data-b-tag]", stage).textContent = v.d.tagline; $("[data-b-head]", stage).textContent = v.d.headline;
+    stopType(); $("[data-b-say]", stage).textContent = v.d.greeting; $("[data-b-say-sr]", stage).textContent = v.d.greeting;
+  };
+  const wireHear = () => getTts().then((tts) => {
+    const b = $("[data-b-hear]", stage); if (!tts || !b) return;
+    b.hidden = false;
+    b.addEventListener("click", async () => {
+      msg.textContent = "Playing the greeting in an AI voice.";
+      try { await tts.speak(litDraft(state()).greeting, { voice: "airy" }); msg.textContent = ""; } catch (e) { msg.textContent = e?.code === "rate_limited" ? "One moment, then try again." : ""; }
+    });
+  });
+  const rot = autoRotate(BUILDER.demo.length, (i) => { if (!demo) return; demoAt = i; paint(); run(1); }, pauseBtn, 6500);
+  // Ending the samples keeps the trade and look on screen, so the visitor's name lands on what they were watching.
+  const endDemo = () => {
+    if (!demo) return;
+    const d = BUILDER.demo[demoAt]; lit.trade = d.trade; lit.look = d.look;
+    demo = false; rot.stop(); pauseBtn.hidden = true;
+  };
+  if (!demo) { rot.stop(); pauseBtn.hidden = true; }
+
+  input.addEventListener("input", () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      lit.name = input.value.trim(); if (lit.name) plan.name = lit.name;
+      sign.innerHTML = signHtml(lit.name, lit.town);
+      if (demo && lit.name) { endDemo(); paint(); run(1); } else if (!demo) words();
+    }, 120);
+  });
+  $("[data-b-trade]", form).addEventListener("change", (e) => { endDemo(); lit.trade = e.target.value; paint(); run(1); });
+  $$("[data-b-look]", form).forEach((b) => b.addEventListener("click", () => { endDemo(); lit.look = b.dataset.bLook; paint(); run(1); }));
+  // The preview size is a viewing choice: it morphs the frame and leaves the samples running.
+  $$("[data-b-dev]", form).forEach((b) => b.addEventListener("click", () => {
+    lit.dev = b.dataset.bDev; stage.dataset.dev = lit.dev;
+    $$("[data-b-dev]", form).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  }));
+  form.addEventListener("submit", (e) => { e.preventDefault(); lit.name = input.value.trim(); if (lit.name) plan.name = lit.name; endDemo(); paint(); run(0); });
+  getSample().then((smp) => {
+    const b = $("[data-b-ai]", form); if (!smp || !b) return;
+    b.hidden = false;
+    b.addEventListener("click", async () => {
+      lit.name = input.value.trim(); endDemo();
+      ctl?.abort(); ctl = new AbortController(); msg.textContent = "Our AI is writing...";
+      const r = await litWriteAI(ctl.signal);
+      if (r === "ok") { words(); run(2); msg.textContent = litDraft().src === "ai" ? "AI drafts. Check every fact before you use any of it." : "Back to the starting lines."; }
+      else if (r === "busy") msg.textContent = "Our AI is busy. Try again in a minute.";
+      else if (r === "error") msg.textContent = "Our AI couldn't write this right now, so these are the starting lines.";
+    });
+  });
+  paint();
+  // The first build plays when the stage scrolls into view.
+  const io = "IntersectionObserver" in window ? new IntersectionObserver((en) => {
+    if (built || !en[en.length - 1].isIntersecting) return; built = true; io.disconnect(); run(0);
+  }, { threshold: 0.3 }) : null;
+  if (io) io.observe(stage); else { built = true; run(0); }
+  return () => { clearTimeout(t); timers.forEach(clearTimeout); stopType(); io?.disconnect(); rot.stop(); ctl?.abort(); getTts().then((x) => x?.stop?.()); };
+}
+
+// Asks our AI for fresh lines for the current name, trade and town. litDraft() swaps any line that breaks a rule back.
+// Returns "ok", "none" (no AI in this view), "busy", "error" or "aborted".
+async function litWriteAI(signal) {
+  const smp = await getSample();
+  if (!smp) return "none";
+  const ind = IND[lit.trade] || INDUSTRIES[0]; const key = litKey();
+  const prompt = `You write short draft marketing lines for a small local business. Business: "${lit.name || "a local business"}". Trade: ${ind.name}. Town: ${lit.town || "Austin"}, Texas.
+Return only a JSON object with these string fields:
+- tagline: under 8 words.
+- headline: a local news headline under 16 words that starts with the business name and offers a useful, seasonal tip. Use [brackets] for any fact the owner must supply.
+- why: one sentence on why a local reporter might care.
+- greeting: under 45 words. What an after-hours AI phone assistant says when it answers. It must say it is an AI assistant and that the call is recorded, offer to take a message so a person calls back, and never quote prices or promise times.
+- post: a friendly first social post under 40 words.
+Rules for every field: no prices, numbers, percentages, statistics, awards, rankings, guarantees or superlatives. Don't invent facts, names, reviews or quotes. Plain words.`;
+  const opts = { signal, modelTier: "quick", cache: false };
+  try {
+    const out = smp.json ? await smp.json(prompt, opts) : JSON.parse((await smp(prompt, opts)).text.replace(/^[^{]*/, "").replace(/[^}]*$/, ""));
+    lit.ai[key] = out && typeof out === "object" ? out : null;
+    return "ok";
+  } catch (e) {
+    if (e?.name === "AbortError") return "aborted";
+    return e?.code === "rate_limited" ? "busy" : "error";
+  }
+}
+
+// ---------------------------------------------------------------- v19: one night, scroll by scroll (home)
+// A pinned stage: scrolling moves the clock from 9:02 p.m. to the morning after, swaps the phone screen,
+// sets the moon and raises the sun. Under reduced motion it's a plain list.
+// The app each phone screen pretends to be. Labels only.
+const NITE_APPS = { answer: "Search", site: "Browser", call: "Phone", notify: "Alerts", job: "Jobs", review: "Mail" };
+function nightStory() {
+  const S = NINE_PM.steps;
+  return `<section class="panel p-ink nite" data-nite aria-labelledby="nite-h" style="--n:${S.length}">
+    <div class="nite-track"><div class="nite-stick">
+      <div class="nite-sky" aria-hidden="true"><i class="nite-stars"></i><i class="nite-moon"></i><i class="nite-sun"></i><i class="nite-glow"></i></div>
+      <div class="wrap nite-grid">
+        <div class="nite-copy">
+          <span class="pill">${icon("play")} ${esc(NIGHT_STORY.pill)}</span>
+          <h2 class="d-l" id="nite-h">${esc(NIGHT_STORY.title)} <span class="neon-word">${esc(NIGHT_STORY.titleLit)}</span></h2>
+          <p class="nite-lead">${esc(NIGHT_STORY.lead)}</p>
+          <p class="nite-clock" aria-hidden="true"><b data-nite-time>${esc(S[0].time)}</b></p>
+          <ol class="nite-steps">${S.map((s, i) => `<li class="nite-step${i === 0 ? " on" : ""}" data-nite-step="${i}"${i === 0 ? ' aria-current="step"' : ""}>
+            <span class="nite-when">${esc(s.time)}</span><h3 class="h-s">${esc(s.t)}</h3>
+            <p><b>${esc(NINE_PM.views[0][1])}:</b> ${esc(s.homeowner)}</p>
+            <p class="nite-owner"><b>${esc(NINE_PM.views[1][1])}:</b> ${esc(s.owner)}</p></li>`).join("")}</ol>
+          <div class="nite-ticks">${S.map((s, i) => `<button type="button" data-nite-go="${i}" aria-label="${esc(`Jump to ${s.time}: ${s.t}`)}"${i === 0 ? ' aria-current="step"' : ""}><i></i></button>`).join("")}</div>
+          <p class="fine nite-fine">${esc(NIGHT_STORY.fine)} ${arrowLink(NIGHT_STORY.more, "#/nine-pm")}</p>
+        </div>
+        <div class="nite-stage" aria-hidden="true"><div class="nite-phone" data-nite-phone><span class="nite-notch"></span>${S.map((s, i) => `<div class="nite-screen${i === 0 ? " on" : ""}${["call", "notify"].includes(s.mock) ? " dark" : ""}" data-nite-screen="${i}"><div class="ns-bar"><b>${/^\d/.test(s.time) ? esc(s.time.replace(/\s*[ap]\.m\./, "")) : ""}</b><span><i></i><i></i><i></i></span></div><p class="ns-app">${esc(NITE_APPS[s.mock] || "Sample")}</p>${s.mock === "call" ? mocks.rec(NIGHT_STORY.callTime) : s.mock === "notify" ? mocks.notify(NIGHT_STORY.alerts) : mockFor(s.mock)}<span class="ns-home"></span></div>`).join("")}</div></div>
+      </div>
+    </div></div>
+  </section>`;
+}
+function wireNight(root) {
+  const sec = $("[data-nite]", root); if (!sec) return null;
+  const track = $(".nite-track", sec); const steps = $$("[data-nite-step]", sec); const screens = $$("[data-nite-screen]", sec);
+  const ticks = $$("[data-nite-go]", sec); const time = $("[data-nite-time]", sec); const phone = $("[data-nite-phone]", sec);
+  const n = steps.length; let at = 0; let raf = 0;
+  const show = (i) => {
+    if (i === at) return; at = i;
+    steps.forEach((s, k) => { s.classList.toggle("on", k === i); if (k === i) s.setAttribute("aria-current", "step"); else s.removeAttribute("aria-current"); });
+    ticks.forEach((t, k) => { if (k === i) t.setAttribute("aria-current", "step"); else t.removeAttribute("aria-current"); t.classList.toggle("done", k < i); });
+    screens.forEach((s, k) => { s.classList.toggle("on", k === i); s.classList.toggle("past", k < i); });
+    time.textContent = NINE_PM.steps[i].time;
+    [time, phone].forEach((el) => { el.classList.remove("tick"); void el.offsetWidth; el.classList.add("tick"); });
+  };
+  const span = () => track.offsetHeight - innerHeight;
+  const update = () => {
+    raf = 0;
+    const still = motionOff();
+    sec.classList.toggle("static", still);
+    if (still) { sec.style.setProperty("--p", "0"); return; }
+    const p = Math.min(1, Math.max(0, -track.getBoundingClientRect().top / Math.max(1, span())));
+    sec.style.setProperty("--p", p.toFixed(3));
+    show(Math.min(n - 1, Math.floor(p * n)));
+  };
+  const ask = () => { if (!raf) raf = requestAnimationFrame(update); };
+  ticks.forEach((t, i) => t.addEventListener("click", () => {
+    const top = scrollY + track.getBoundingClientRect().top + ((i + 0.5) / n) * span();
+    scrollTo({ top, behavior: motionOff() ? "auto" : "smooth" });
+  }));
+  addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask);
+  const mo = new MutationObserver(ask); mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
+  update();
+  return () => { cancelAnimationFrame(raf); removeEventListener("scroll", ask); removeEventListener("resize", ask); mo.disconnect(); };
+}
+
+// ---------------------------------------------------------------- v18: hero helpers
+// Each character is its own span so the headline switches on like a sign; the plain text is there for screen readers.
+const igniteText = (s) => `<span class="sr">${esc(s)}</span><span class="ignite" aria-hidden="true">${[...s].map((ch, i) => (ch === " " ? " " : `<span style="--i:${i}">${esc(ch)}</span>`)).join("")}</span>`;
+function austinNow() {
+  const now = new Date();
+  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", hourCycle: "h23" }).format(now)) % 24;
+  const bits = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit", hour12: true }).formatToParts(now).map((x) => [x.type, x.value]));
+  const time = `${bits.hour}:${bits.minute} ${/^p/i.test(bits.dayPeriod || "") ? "p.m." : "a.m."}`;
+  const line = [...AUSTIN_NOW].reverse().find(([h]) => hour >= h)?.[1] || AUSTIN_NOW[0][1];
+  return { time, line };
+}
+const austinNowHtml = () => { const n = austinNow(); return `<span data-now-t><b>${esc(n.time)}</b> ${esc(n.line)}</span>`; };
+function wireAustinNow(root) {
+  const el = $("[data-now]", root); if (!el) return null;
+  const tick = () => { const t = $("[data-now-t]", el); if (t) t.outerHTML = austinNowHtml(); };
+  const id = setInterval(tick, 30000);
+  return () => clearInterval(id);
+}
+
+function litCards(d) {
+  const ind = IND[lit.trade] || INDUSTRIES[0]; const name = lit.name || "Your business"; const town = lit.town || "Austin";
+  const tag = d.src === "ai" ? '<span class="tag tag-built">AI draft</span>' : '<span class="tag">Starting line</span>';
+  return `<article class="lu-card lu-tag"><p class="label">Tagline ${tag}</p><b class="lu-big">${esc(d.tagline)}</b><small>${esc(name)} · ${esc(town)}</small></article>
+  <article class="lu-card lu-press"><p class="label">Local news angle ${tag}</p><div class="mast"><span>THE LOCAL PAGE</span><span>SAMPLE</span></div><h3>${esc(d.headline)}</h3><p>${esc(d.why)}</p><small class="fine">Sample headline. Editors decide what runs.</small></article>
+  <article class="lu-card lu-prof"><p class="label">Google profile <span class="tag">Sample</span></p><div class="lu-pimg">${photo(ind.photo, { sizes: "360px", decor: true })}</div><b>${esc(name)}</b><span class="lu-psub"><span class="open">Open</span> · ${esc(ind.name)} · ${esc(town)}</span><div class="mk-acts">${["Call", "Directions", "Website"].map((x) => `<span class="mk-b soft">${x}</span>`).join("")}</div><small class="fine">Your real hours, photos and reviews go here.</small></article>
+  <article class="lu-card lu-call"><p class="label">What callers hear ${tag}</p><div class="lu-wave" aria-hidden="true">${"<i></i>".repeat(16)}</div><p class="lu-say">"${esc(d.greeting)}"</p><small class="fine">It always says it's an AI and that the call is recorded. It never calls or texts anyone first.</small></article>
+  <article class="lu-card lu-post"><p class="label">First post ${tag}</p><div class="mk-who"><span class="av">${esc((name[0] || "Y").toUpperCase())}</span><span><b>${esc(name)}</b><small>Draft · waiting for your OK</small></span></div><p>${esc(d.post)}</p></article>`;
+}
+
+function litUpPage() {
+  return {
+    title: "Your business, lit up", dark: true,
+    html: `<section class="panel p-ink page-hero lu-hero"><div class="wrap"><a class="crumb" href="#/tools">${icon("back")}Free tools</a><span class="pill" style="justify-self:start">${icon("bulb")} Rule-based, with optional AI</span><h1 class="d-xl" style="color:#fff">Your business, <span class="neon-word">lit up.</span></h1><p class="lead">Your name in lights, a tagline, a local news angle, a profile card, a first post and the greeting your callers would hear. Change anything and it all redraws.</p></div></section>
+    <section class="sec lu" style="padding-top:20px"><div class="wrap">
+      <div class="lu-studio">
+        <form class="tool-box lu-ctl" data-lu-form>
+          <label style="display:grid;gap:6px;font-weight:600">Business or artist name<input class="field" data-lu-name maxlength="40" placeholder="Example Plumbing Co." autocomplete="organization" value="${esc(lit.name)}"></label>
+          <label style="display:grid;gap:6px;font-weight:600">What you do<select class="field" data-lu-trade>${INDUSTRIES.map((i) => `<option value="${i.slug}"${i.slug === lit.trade ? " selected" : ""}>${esc(i.name)}</option>`).join("")}</select></label>
+          <label style="display:grid;gap:6px;font-weight:600">Town<input class="field" data-lu-town maxlength="30" value="${esc(lit.town)}" autocomplete="address-level2"></label>
+          <fieldset class="lu-goals"><legend>What matters most right now?</legend><div class="opts">${LIT_GOALS.map((g) => `<button type="button" data-lu-goal="${g.key}" aria-pressed="${g.key === lit.goal}">${esc(g.label)}</button>`).join("")}</div></fieldset>
+          <div class="row">${btn("Write it with our AI", null, { v: "neon", attrs: "data-lu-ai" })}${btn("Hear the greeting", null, { v: "ink", attrs: "data-lu-hear" })}</div>
+          <p class="fine" data-lu-note style="margin:0">Starting lines come from simple rules. Our AI can write fresh ones. Check every fact before you use any of it.</p>
+        </form>
+        <div class="lit-wall lu-wall" aria-hidden="true"><div class="sign" data-lu-sign></div><span class="wall-plug"></span></div>
+      </div>
+      <div class="lu-cards" data-lu-cards></div>
+      <div class="lu-plan" data-lu-plan></div>
+      <div class="row" style="margin-top:22px">${btn("Save the sign", null, { v: "soft", size: "l", attrs: "data-lu-save hidden" })}${btn("Copy the words", null, { v: "soft", size: "l", attrs: "data-lu-copy" })}${btn("Make it real: build my plan", "#/start", { v: "neon", size: "l" })}</div>
+      <p class="fine" data-lu-msg aria-live="polite"></p>
+    </div></section>
+    ${ctaBlock({ title: ["Like what you see?", "We'll build the real thing."], photoName: "neon-maker" })}`,
+    mount: wireLitUp,
+  };
+}
+function wireLitUp(root) {
+  const f = $("[data-lu-form]", root); const sign = $("[data-lu-sign]", root); const cards = $("[data-lu-cards]", root);
+  const note = $("[data-lu-note]", root); const msg = $("[data-lu-msg]", root);
+  let ctl = null; let t = null; let signKey = null;
+  const draw = () => {
+    const d = litDraft(); const k = `${lit.name}|${lit.town}`;
+    if (k !== signKey) { sign.innerHTML = signHtml(lit.name, lit.town); signKey = k; }
+    cards.innerHTML = litCards(d);
+    $("[data-lu-plan]", root).innerHTML = litPlan();
+    return d;
+  };
+  const read = () => { lit.name = $("[data-lu-name]", f).value.trim(); lit.town = $("[data-lu-town]", f).value.trim(); lit.trade = $("[data-lu-trade]", f).value; };
+  f.addEventListener("submit", (e) => e.preventDefault());
+  f.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { read(); draw(); }, 140); });
+  f.addEventListener("change", () => { read(); draw(); });
+  $$("[data-lu-goal]", f).forEach((b) => b.addEventListener("click", () => { lit.goal = b.dataset.luGoal; $$("[data-lu-goal]", f).forEach((x) => x.setAttribute("aria-pressed", String(x === b))); read(); draw(); }));
+  $("[data-lu-ai]", f).addEventListener("click", async () => {
+    read();
+    if (!(await getSample())) { note.textContent = "Our AI isn't available in this view, so these are the rule-based starting lines."; return; }
+    ctl?.abort(); ctl = new AbortController(); note.textContent = "Our AI is writing...";
+    const r = await litWriteAI(ctl.signal);
+    if (r === "ok") {
+      const d = draw();
+      note.textContent = d.src === "ai" ? "AI drafts. Check every fact before you use any of it. Any line that broke our rules was swapped back to a starting line." : "Back to the starting lines.";
+    } else if (r === "busy") note.textContent = "Our AI is busy. Try again in a minute.";
+    else if (r === "error") note.textContent = "Our AI couldn't write this right now, so these are the starting lines.";
+  });
+  $("[data-lu-hear]", f).addEventListener("click", async () => {
+    const tts = await getTts();
+    if (!tts) { msg.textContent = "Voice isn't available in this view. The greeting is written on the card."; return; }
+    msg.textContent = "Playing the greeting in an AI voice.";
+    try { await tts.speak(litDraft().greeting, { voice: "airy" }); msg.textContent = ""; }
+    catch (e) { msg.textContent = e?.code === "rate_limited" ? "One moment, then try again." : ""; }
+  });
+  $("[data-lu-copy]", root).addEventListener("click", async () => {
+    const d = litDraft();
+    const text = [`${lit.name || "Your business"} · drafts from ${BRAND.name}`, "Drafts only. Check every fact before you use any of it.", "", `Tagline: ${d.tagline}`, `News angle: ${d.headline}`, `Why it might work: ${d.why}`, `Phone greeting: ${d.greeting}`, `First post: ${d.post}`].join("\n");
+    try { await navigator.clipboard.writeText(text); msg.textContent = "Copied."; }
+    catch { msg.textContent = "Copying isn't allowed here. Select the words on the cards instead."; }
+  });
+  getDownloads().then((dl) => {
+    const b = $("[data-lu-save]", root); if (!dl || !b) return;
+    b.hidden = false;
+    b.addEventListener("click", async () => {
+      try { await dl.save({ filename: `${slugify(lit.name || "your-name")}-neon-sign.svg`, data: signSvg(lit.name || "Your name here", lit.town || "Austin") }); msg.textContent = "Saved."; }
+      catch (e) { msg.textContent = saveError(e); }
+    });
+  });
+  draw();
+  return () => { clearTimeout(t); ctl?.abort(); getTts().then((x) => x?.stop?.()); };
+}
+
+// ---------------------------------------------------------------- review quote card
+const qc = { text: "", who: "", src: QUOTE_SOURCES[0], biz: "", style: "neon" };
+const QC_STYLES = {
+  neon: { bg: "#0e1430", mark: "#ffd23f", ink: "#ffffff", mute: "#c9cde3", bar: "#ffd23f" },
+  paper: { bg: "#f6f5f1", mark: "#e0b400", ink: "#0e1430", mute: "#5a6180", bar: "#ffd23f" },
+  sun: { bg: "#ffd23f", mark: "#0e1430", ink: "#0e1430", mute: "#3a3f5c", bar: "#0e1430" },
+};
+function wrapLines(text, max) {
+  const lines = []; let cur = "";
+  for (const w of text.split(/\s+/).filter(Boolean)) {
+    if (cur && `${cur} ${w}`.length > max) { lines.push(cur); cur = w; } else cur = cur ? `${cur} ${w}` : w;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+// One SVG for both the preview and the saved file. Only the saved file carries the font import.
+function quoteSvg(forFile) {
+  const s = QC_STYLES[qc.style] || QC_STYLES.neon;
+  const text = qc.text.trim() || "Paste a real review to see it here.";
+  const [fs, max] = text.length <= 90 ? [68, 24] : text.length <= 160 ? [56, 29] : text.length <= 240 ? [46, 36] : [38, 44];
+  const lines = wrapLines(text, max).slice(0, 12); const lh = Math.round(fs * 1.22);
+  const start = 560 - Math.round(((lines.length - 1) * lh) / 2);
+  const by = `— ${qc.who.trim() || "A customer"} · ${qc.src}`; const biz = qc.biz.trim() || "Your business";
+  const font = "Instrument Sans, Helvetica, Arial, sans-serif";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080" role="img" aria-label="${esc(`Review card for ${biz}`)}">
+${forFile ? `<defs><style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&amp;display=swap');</style></defs>` : ""}
+<rect width="1080" height="1080" fill="${s.bg}"/>${qc.style === "neon" ? `<circle cx="930" cy="150" r="430" fill="${s.mark}" opacity="0.08"/>` : ""}<rect y="1048" width="1080" height="32" fill="${s.bar}"/>
+<text x="72" y="300" font-family="Georgia, serif" font-size="300" fill="${s.mark}">“</text>
+<text font-family="${font}" font-weight="600" font-size="${fs}" fill="${s.ink}">${lines.map((l, i) => `<tspan x="90" y="${start + i * lh}">${esc(l)}</tspan>`).join("")}</text>
+<text x="90" y="${start + (lines.length - 1) * lh + 80}" font-family="${font}" font-size="32" fill="${s.mute}">${esc(by)}</text>
+<text x="90" y="968" font-family="${font}" font-weight="700" font-size="40" fill="${s.ink}">${esc(biz)}</text>
+<text x="90" y="1012" font-family="${font}" font-size="26" fill="${s.mute}">Shared with the customer's OK</text>
+</svg>`;
+}
+function quoteCardBody() {
+  const field = (label, inner) => `<label style="display:grid;gap:6px;font-weight:600">${label}${inner}</label>`;
+  return `<div class="qc">
+    <div class="tool-box qc-in" data-qc>
+      ${field("The review, word for word", `<textarea class="field" data-qc-text rows="5" maxlength="320" placeholder="Paste a real review a customer left you.">${esc(qc.text)}</textarea>`)}
+      <div class="qc-two">${field("Who said it", `<input class="field" data-qc-who maxlength="40" placeholder="First name and last initial" value="${esc(qc.who)}" autocomplete="off">`)}
+        ${field("Where they said it", `<select class="field" data-qc-src>${QUOTE_SOURCES.map((x) => `<option${x === qc.src ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`)}</div>
+      ${field("Your business name", `<input class="field" data-qc-biz maxlength="40" placeholder="Example Plumbing Co." autocomplete="organization" value="${esc(qc.biz || plan.name)}">`)}
+      <div><p class="label" style="margin-bottom:8px">Style</p><div class="opts" data-qc-style>${[["neon", "Neon night"], ["paper", "Paper"], ["sun", "Lamp yellow"]].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${qc.style === v}">${l}</button>`).join("")}</div></div>
+      <div class="qc-rules"><label class="check-row"><input type="checkbox" data-qc-ok><span>This is a real review from a real customer, copied word for word.</span></label><label class="check-row"><input type="checkbox" data-qc-ok><span>I have their OK to share it, with or without their name.</span></label></div>
+      <div class="row">${btn("Save the card", null, { v: "neon", size: "l", attrs: "data-qc-save hidden disabled" })}</div>
+      <p class="fine" data-qc-msg aria-live="polite" style="margin:0">Nothing is uploaded. The card is made right on this page.</p>
+    </div>
+    <div class="qc-out"><div class="qc-prev" data-qc-prev></div>
+      <div class="note qc-note"><b>The rules we follow, and you should too</b><ul class="ticks">${["Only real reviews from real customers. Never write one yourself, or have staff post them.", "Copy it word for word. Don't trim it to change what it means.", "Never pay, discount or gift anyone for a review.", "Share the good and answer the bad. Don't hide honest complaints."].map((x) => `<li>${icon("check")}<span>${x}</span></li>`).join("")}</ul><p class="fine" style="margin:0">A 2024 federal rule bans fake reviews and testimonials. Plain-words summary, not legal advice.</p>${arrowLink("Read the reviews guide", "#/guides/asking-for-reviews")}</div>
+    </div>
+  </div>`;
+}
+function wireQuoteCard(root) {
+  const box = $("[data-qc]", root); const prev = $("[data-qc-prev]", root); const msg = $("[data-qc-msg]", root); const save = $("[data-qc-save]", root);
+  const oks = $$("[data-qc-ok]", box);
+  const sync = () => {
+    qc.text = $("[data-qc-text]", box).value; qc.who = $("[data-qc-who]", box).value; qc.src = $("[data-qc-src]", box).value; qc.biz = $("[data-qc-biz]", box).value;
+    prev.innerHTML = quoteSvg(false);
+    save.disabled = !(qc.text.trim() && oks.every((b) => b.checked));
+  };
+  box.addEventListener("input", sync); box.addEventListener("change", sync);
+  $$("[data-qc-style] button", box).forEach((b) => b.addEventListener("click", () => {
+    qc.style = b.dataset.v; $$("[data-qc-style] button", box).forEach((x) => x.setAttribute("aria-pressed", String(x === b))); sync();
+  }));
+  getDownloads().then((dl) => {
+    if (!dl) { msg.textContent = "Saving isn't available in this view. Take a screenshot of the card instead."; return; }
+    save.hidden = false;
+    save.addEventListener("click", async () => {
+      if (save.disabled) return;
+      try { await dl.save({ filename: `${slugify(qc.biz || "review")}-review-card.svg`, data: quoteSvg(true) }); msg.textContent = "Saved."; }
+      catch (e) { msg.textContent = saveError(e); }
+    });
+  });
+  sync();
+}
+
+// ---------------------------------------------------------------- words we work by
+PAGES.credo = () => ({
+  title: "Words we work by", dark: true,
+  html: `<section class="panel p-ink page-hero mf-hero"><div class="wrap"><a class="crumb" href="#/about">${icon("back")}About us</a><span class="pill" style="justify-self:start">Words we work by</span><h1 class="d-xl" style="color:#fff">Twelve lines. <span class="neon-word">Hold us to them.</span></h1><p class="lead">Our own words, not client quotes. Each one links to the page where we put it into practice. If we ever break one, tell us.</p></div></section>
+  <section class="sec mf" aria-label="The twelve lines"><div class="wrap"><ol class="mf-list">${CREDO.map((c, i) => `<li class="mf-item" data-mf><span class="mf-n" aria-hidden="true">${pad2(i + 1)}</span><div class="mf-body"><p class="mf-line lit-words">${litWords(c.line)}</p><p class="mf-means">${esc(c.means)}</p>${arrowLink(c.proof[0], c.proof[1])}</div></li>`).join("")}</ol><p class="fine" style="margin-top:20px">Draft wording, pending Amy's OK.</p></div></section>
+  ${crewBlock()}
+  ${scorecardTeaser()}
+  ${ctaBlock({ title: ["Hold us to every line.", "Start with one problem."] })}`,
+  mount: (root) => {
+    wireCrew(root);
+    const items = $$("[data-mf]", root);
+    if (motionOff() || !("IntersectionObserver" in window)) { items.forEach((x) => x.classList.add("on")); return null; }
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("on"); io.unobserve(e.target); } }), { rootMargin: "-30% 0px -30% 0px" });
+    items.forEach((x) => io.observe(x));
+    return () => io.disconnect();
+  },
+});
+
+// Pointer glow on dark panels. Mouse and trackpad only; skipped when motion is reduced.
+function renderGlow() {
+  if (!matchMedia("(hover: hover)").matches) return;
+  let raf = 0; let ev = null;
+  addEventListener("pointermove", (e) => {
+    ev = e; if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0; if (motionOff()) return;
+      const p = ev.target?.closest?.(".p-ink"); if (!p) return;
+      const r = p.getBoundingClientRect(); p.style.setProperty("--gx", `${Math.round(ev.clientX - r.left)}px`); p.style.setProperty("--gy", `${Math.round(ev.clientY - r.top)}px`);
+    });
+  }, { passive: true });
+}
+
+// ---------------------------------------------------------------- v17: the 9 p.m. journey, call lab, depth blocks
+lit.goal ??= "calls";
+
+// "Austin at 9 p.m.": one fictional customer, three points of view. #/nine-pm/lab jumps to the call lab.
+PAGES["nine-pm"] = (parts) => ({
+  title: "Austin at 9 p.m.", dark: true, anchor: parts[1] === "lab" ? "call-lab" : null,
+  html: `<section class="panel p-photo page-hero np-hero"><div class="bg">${photo("night-storefront", { decor: true, eager: true })}</div><div class="wrap"><a class="crumb" href="#/see-it-work">${icon("back")}See it work</a><span class="pill" style="justify-self:start">${icon("play")} Fictional scenario</span><h1 class="d-xl" style="color:#fff">Austin at <span class="neon">9 p.m.</span></h1><p class="lead">One customer. One problem. One connected business. Follow the same night from three points of view.</p><div class="row">${btn("Hear the sample call", null, { v: "neon", attrs: 'data-open-call="plumbing"' })}${btn("Watch the 3D film", FILM_URL, { v: "ink", attrs: EXT })}</div></div></section>
+  <section class="sec np"><div class="wrap">
+    <div class="head rv"><span class="pill" style="justify-self:start">Choose a point of view</span><h2 class="d-m">Same night, <span class="hl">three stories</span></h2><p class="lead">Switch views to see what the homeowner feels, what the owner sees, and what we built to make each step work.</p></div>
+    <div class="np-views" role="group" aria-label="Point of view">${NINE_PM.views.map(([k, l, ic], i) => `<button type="button" data-np-view="${k}" aria-pressed="${i === 0}">${icon(ic)}${esc(l)}</button>`).join("")}</div>
+    <ol class="np-line">${NINE_PM.steps.map((s, i) => `<li class="np-step rv">
+      <div class="np-when"><span class="np-time">${esc(s.time)}</span><b>${esc(s.t)}</b></div>
+      <div class="np-body"><p data-np-text="${i}">${esc(s.homeowner)}</p><div class="tchips">${s.products.filter((x) => PRD[x]).map((x) => `<a href="#/products/${x}">${icon(PRD[x].icon)}${esc(PRD[x].name)}</a>`).join("")}</div></div>
+      <div class="np-mock" ${mockLabel(s.mock)}><span class="dotgrid"></span>${mockAny(s.mock)}</div></li>`).join("")}</ol>
+    <p class="fine">Fictional scenario. Times and events are illustrative, not results from a client.</p>
+  </div></section>
+  <section class="sec panel p-mist np-pics"><div class="wrap">
+    ${[["sink-at-nine", "9:02 p.m. The problem starts at home."], ["phone-workbench", "9:07 p.m. The request lands, quietly."], ["morning-callback", "Next morning. A person calls back."], ["porch-handoff", "After the work. One honest ask."]].map(([ph, cap]) => `<figure class="np-pic rv">${photo(ph, { sizes: "(max-width: 760px) 100vw, 50vw" })}<figcaption>${esc(cap)}</figcaption></figure>`).join("")}
+  </div></section>
+  ${callLabBlock()}
+  ${demoLevelsBlock()}
+  ${ctaBlock({ title: ["Want your 9 p.m. to go like this?", "Let's map yours."], photoName: "night-storefront" })}`,
+  mount: wireNinePm,
+});
+
+function wireNinePm(root) {
+  const views = $$("[data-np-view]", root);
+  views.forEach((b) => b.addEventListener("click", () => {
+    views.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    NINE_PM.steps.forEach((s, i) => {
+      const p = $(`[data-np-text="${i}"]`, root);
+      p.textContent = s[b.dataset.npView];
+      p.classList.remove("swap"); void p.offsetWidth; p.classList.add("swap");
+    });
+  }));
+  wireLab(root);
+  return null;
+}
+
+// The call lab: ten hard moments for an after-hours AI line, and what the team sees after each.
+function labOut(e) {
+  return `<div class="lab-talk"><p class="label">On the call</p><div class="lab-line caller"><b>Caller</b><span>${esc(e.caller)}</span></div><div class="lab-line ai"><b>AI assistant</b><span>${esc(e.ai)}</span></div></div>
+    <div class="lab-card"><p class="label">What the team sees</p><dl>${e.card.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><p class="lab-why">${icon("shield")}<span>${esc(e.why)}</span></p></div>`;
+}
+function callLabBlock() {
+  return `<section class="sec panel p-ink" id="call-lab" data-labbox><div class="wrap">
+    <div class="head rv"><span class="pill" style="justify-self:start">${icon("shield")} Call lab · simulation</span><h2 class="d-m" style="color:#fff">When the call <span class="neon">doesn't go to plan</span></h2><p class="lead">An AI front desk earns trust in the hard moments. Pick one to see what it says, and what the team sees after.</p></div>
+    <div class="clab">
+      <div class="lab-pick" role="group" aria-label="Pick a hard moment">${EDGE_CALLS.map((x, i) => `<button type="button" data-lab-key="${x.key}" aria-pressed="${i === 0}">${esc(x.label)}</button>`).join("")}</div>
+      <div class="lab-out" data-lab-out>${labOut(EDGE_CALLS[0])}</div>
+    </div>
+    <p class="fine lab-fine">How we design it to behave, shown as a simulation. No call, alert or record is made here.</p>
+  </div></section>`;
+}
+function wireLab(root) {
+  const box = $("[data-labbox]", root); if (!box) return;
+  const btns = $$("[data-lab-key]", box); const out = $("[data-lab-out]", box);
+  btns.forEach((b) => b.addEventListener("click", () => {
+    btns.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    out.innerHTML = labOut(EDGE_CALLS.find((e) => e.key === b.dataset.labKey));
+    out.classList.remove("swap"); void out.offsetWidth; out.classList.add("swap");
+  }));
+}
+function labTeaser() {
+  return `<section class="sec"><div class="wrap"><div class="lab-teaser rv"><div><span class="pill" style="justify-self:start">${icon("shield")} Call lab</span><h2 class="d-m">Ten hard moments, <span class="hl">handled in the open</span></h2><p class="lead">A caller asks for a person, smells gas, or tries to trick the AI. See what it says, and what your team sees after.</p></div>${btn("Open the call lab", "#/nine-pm/lab", { v: "neon", size: "l" })}</div></div></section>`;
+}
+function demoLevelsBlock() {
+  return `<section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Try it three ways</span><h2 class="d-m">From a sample <span class="hl">to a real line</span></h2></div>
+    <div class="levels">${DEMO_LEVELS.map((l, i) => `<div class="level rv${l.on ? "" : " off"}"><span class="n">0${i + 1}</span><h3>${esc(l.t)}</h3><p>${esc(l.d)}</p><span class="tag${l.on ? " tag-built" : ""}">${esc(l.state)}</span>${i === 0 ? btn("Hear it", null, { v: "ink", size: "s", attrs: 'data-open-call="plumbing"' }) : i === 1 ? btn("Ask our AI", null, { v: "ink", size: "s", attrs: "data-open-chat" }) : ""}</div>`).join("")}</div></div></section>`;
+}
+
+// Depth blocks that product pages pick up by slug (see PRODUCT_EXTRA).
+function funnelBlock() {
+  return `<section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">From ad to finished job</span><h2 class="d-m">A click is <span class="hl">never a customer</span></h2><p class="lead">We count each step once, from its own source, and never skip a step to make a report look better.</p></div>
+    <ol class="funnel">${FUNNEL.map(([t, d, src, not], i) => `<li class="rv" style="--w:${100 - i * 6}%"><span class="n">0${i + 1}</span><div class="fn-main"><b>${esc(t)}</b><p>${esc(d)}</p></div><div class="fn-meta"><span><small>Counted from</small>${esc(src)}</span><span><small>It isn't</small>${esc(not)}</span></div></li>`).join("")}</ol>
+    <p class="fine">Tracking follows consent rules where the law requires them. Results depend on your business, and we don't promise any.</p></div></section>`;
+}
+function auditBlock() {
+  const col = (x, cls) => `<div class="al-col ${cls} rv"><h3>${esc(x.t)}</h3><ul class="ticks">${x.items.map((t) => `<li>${icon("check")}<span>${esc(t)}</span></li>`).join("")}</ul></div>`;
+  return `<section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Two kinds of check</span><h2 class="d-m">A self-check <span class="hl">isn't an audit</span></h2></div><div class="al">${col(AUDIT_LEVELS.self, "self")}${col(AUDIT_LEVELS.audit, "audit")}</div></div></section>`;
+}
+function aiEvalBlock() {
+  return `<section class="sec panel p-mist"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Our method</span><h2 class="d-m">How we check <span class="hl">what AI assistants say</span></h2><p class="lead">Nobody can promise what an AI assistant will say. We can measure it honestly, and fix what feeds it.</p></div><div class="caps2">${AI_EVAL.map(([t, d], i) => `<div class="cap2 rv"><span class="n">0${i + 1}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join("")}</div></div></section>`;
+}
+function pressroomBlock() {
+  return `<section class="sec panel p-mist"><div class="wrap pr-room2"><div class="rv"><span class="pill" style="justify-self:start">A pressroom</span><h2 class="d-m">Everything a reporter needs, <span class="hl">already approved</span></h2><p class="lead">One page on your site with the facts, photos and contacts a reporter asks for. Nothing goes up until you approve it.</p><figure class="np-pic">${photo("press-desk", { sizes: "(max-width: 860px) 100vw, 40vw" })}</figure></div><div class="caps2 caps2-2">${PRESSROOM.map(([t, d]) => `<div class="cap2 rv"><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join("")}</div></div></section>`;
+}
+const PRODUCT_EXTRA = {
+  "ai-phone": labTeaser, "virtual-receptionist": labTeaser, "voice-assistant": labTeaser, "call-capture": labTeaser,
+  ads: funnelBlock, dashboards: funnelBlock, "call-insights": funnelBlock,
+  "google-profile": auditBlock, "local-seo": auditBlock,
+  "ai-search": aiEvalBlock,
+  "media-kit": pressroomBlock, "press-releases": pressroomBlock,
+};
+
+// How we work: onboarding, approvals and reports.
+function onboardingBlock() {
+  return `<section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">After you say yes</span><h2 class="d-m">Eleven stages, <span class="hl">no surprises</span></h2><p class="lead">What you get at each stage of getting started. You always know what's next and who's doing it.</p></div>
+    <ol class="onb">${ONBOARDING.map(([t, d], i) => `<li class="rv"><span class="n">${String(i + 1).padStart(2, "0")}</span><b>${esc(t)}</b><p>${esc(d)}</p></li>`).join("")}</ol></div></section>`;
+}
+function approvalBlock() {
+  return `<section class="sec panel p-ink"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">${icon("check")} Approvals</span><h2 class="d-m" style="color:#fff">Every word has <span class="neon">a status</span></h2><p class="lead">Website copy, AI answers, press materials and posts all move through the same states. Change approved words, and they go back to review.</p></div>
+    <ol class="states">${APPROVAL_STATES.map(([t, d], i) => `<li class="rv${t === "Approved" ? " ok" : t === "Withdrawn" ? " off" : ""}"><b>${esc(t)}</b><small>${esc(d)}</small></li>`).join("")}</ol></div></section>`;
+}
+function reportBlock() {
+  return `<section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Every month</span><h2 class="d-m">Six questions <span class="hl">every report answers</span></h2><p class="lead">No made-up scores. What we did, what we can show, and what we can't credit to our work.</p></div>
+    <div class="caps2 caps2-3">${REPORT_QS.map(([t, d], i) => `<div class="cap2 rv"><span class="n">0${i + 1}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join("")}</div></div></section>`;
+}
+function brandLinesBlock() {
+  const [first, ...rest] = BRAND_LINES;
+  return `<section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">${esc(first[0])}</span><h2 class="d-l bl-lead">${esc(first[1])}</h2></div>
+    <div class="bl">${rest.map(([k, v]) => `<div class="bl-row rv"><span class="label">${esc(k)}</span><p>${esc(v)}</p></div>`).join("")}</div><p class="fine">Proposed wording, pending Amy's OK.</p></div></section>`;
+}
+
+// Lit-up Studio goal picker: a rule-based four-step sample plan.
+function litPlan() {
+  const g = LIT_GOALS.find((x) => x.key === lit.goal) || LIT_GOALS[0];
+  const ind = IND[lit.trade];
+  return `<div class="lu-plan-card"><div class="lu-plan-h"><span class="pill">${icon("spark")} Sample plan · rule-based</span><h3 class="h-s">${esc(lit.name || "Your business")}: ${esc(g.label.toLowerCase())}</h3><p class="fine">For ${esc(ind ? ind.hi : "local businesses")} in ${esc(lit.town || "Austin")}. A starting point to talk through, not an audit of your business.</p></div>
+    <ol class="lu-steps">${g.steps.map((s, i) => `<li><span class="n">0${i + 1}</span><span>${esc(s)}</span></li>`).join("")}</ol>
+    <div class="tchips">${g.products.filter((x) => PRD[x]).map((x) => `<a href="#/products/${x}">${icon(PRD[x].icon)}${esc(PRD[x].name)}</a>`).join("")}</div></div>`;
+}
+
+// Contact form: required fields are checked here, and errors are tied to their fields.
+function wireContact(root) {
+  const f = $("[data-contact]", root);
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const bad = [];
+    [["n", "err-n"], ["m", "err-m"]].forEach(([name, errId]) => {
+      const el = f.elements[name]; const err = $(`#${errId}`, f); const empty = !el.value.trim();
+      el.setAttribute("aria-invalid", String(empty)); err.hidden = !empty;
+      if (empty) bad.push(el);
+    });
+    if (bad.length) { bad[0].focus(); return; }
+    const sent = $("[data-sent]", root);
+    sent.dataset.preview ??= sent.textContent;
+    const submit = $("[type=submit]", f);
+    submit.disabled = true;
+    const result = await sendInquiry({ kind: "contact", name: f.elements.n.value.trim(), business: f.elements.b.value.trim(), message: f.elements.m.value.trim(), website: f.elements.website?.value || "" });
+    submit.disabled = false;
+    if (result === "sent") sent.textContent = "Sent. A person on our team will read it and get back to you.";
+    else if (result === "failed") sent.textContent = "Something went wrong, so nothing was sent. Please try again in a minute.";
+    else sent.textContent = sent.dataset.preview;
+    sent.hidden = false;
+  });
+  return null;
+}
+
+// ---------------------------------------------------------------- home interactions
+// K26: every strip on the page gets its own arrows (the arrows live in the strip's section).
+function wireStrip(root) {
+  $$("[data-strip]", root).forEach((strip) => {
+    const scope = strip.closest("section") || root;
+    const by = (d) => strip.scrollBy({ left: d * (strip.querySelector(".wcard")?.offsetWidth || 400) + d * 16, behavior: motionOff() ? "auto" : "smooth" });
+    $("[data-strip-prev]", scope)?.addEventListener("click", () => by(-1));
+    $("[data-strip-next]", scope)?.addEventListener("click", () => by(1));
+  });
+  return null;
+}
+
+function autoRotate(count, show, pauseBtn, ms) {
+  let i = 0; let paused = motionOff(); let timer = null; let onScreen = true;
+  const tick = () => { clearTimeout(timer); if (!paused && onScreen && !document.hidden) timer = setTimeout(() => { i = (i + 1) % count; show(i); tick(); }, ms); };
+  // Only advance while the rotator's section is on screen and the tab is visible.
+  const host = pauseBtn?.closest("section");
+  const io = host && "IntersectionObserver" in window ? new IntersectionObserver((entries) => { onScreen = entries[entries.length - 1].isIntersecting; tick(); }) /* the newest entry wins when updates arrive batched */ : null;
+  io?.observe(host);
+  const onVis = () => tick();
+  document.addEventListener("visibilitychange", onVis);
+  const setPaused = (p) => { paused = p; if (pauseBtn) { pauseBtn.innerHTML = `${icon(p ? "play" : "pause")}<span>${p ? "Play" : "Pause"}</span>`; pauseBtn.setAttribute("aria-label", p ? "Start automatic rotation" : "Pause automatic rotation"); } tick(); };
+  pauseBtn?.addEventListener("click", () => setPaused(!paused));
+  setPaused(paused);
+  return { go: (n) => { i = n; show(n); tick(); }, stopForUser: () => setPaused(true), stop: () => { clearTimeout(timer); io?.disconnect(); document.removeEventListener("visibilitychange", onVis); } };
+}
+
+function wireXcards(root) {
+  const wrap = $("[data-xcards]", root); if (!wrap) return null;
+  const cards = $$(".xcard", wrap); const dots = $$("[data-x-dots] button", root);
+  const show = (n) => {
+    cards.forEach((c, k) => { c.classList.toggle("on", k === n); $(".xc-body", c).inert = k !== n; $(".xc-tab", c).inert = k === n; });
+    dots.forEach((d, k) => d.setAttribute("aria-current", String(k === n)));
+  };
+  const rot = autoRotate(cards.length, show, $("[data-x-pause]", root), 7000);
+  $$("[data-x-open]", wrap).forEach((b) => b.addEventListener("click", () => { rot.stopForUser(); rot.go(Number(b.dataset.xOpen)); }));
+  dots.forEach((d, k) => d.addEventListener("click", () => { rot.stopForUser(); rot.go(k); }));
+  return rot.stop;
+}
+
+function wireTabs(root) {
+  const bar = $("[data-ptabs]", root); if (!bar) return null;
+  const panel = $("[data-tpanel]", root); const tabs = $$(".ptab", bar);
+  const show = (n) => {
+    const p = PILLARS[n];
+    tabs.forEach((t, k) => { t.setAttribute("aria-selected", String(k === n)); t.tabIndex = k === n ? 0 : -1; });
+    panel.setAttribute("aria-labelledby", `pt-${p.slug}`);
+    panel.innerHTML = `<span class="dotgrid"></span><div class="tcard fade-swap"><span class="tag" style="align-self:flex-start">0${n + 1} · ${esc(p.verb)}</span><h3 class="h-s">${esc(p.problem)}</h3>${pillarFacts(p)}<div class="tchips">${productsOf(p.slug).map((x) => `<a href="#/products/${x.slug}">${icon(x.icon)}${esc(x.name)}</a>`).join("")}</div>${btn("Explore " + p.name, "#/products/" + p.slug, { v: "ink", cls: "btn-block" })}</div><div class="tmedia fade-swap">${mockFor(p.mock)}</div>`;
+  };
+  const rot = autoRotate(tabs.length, show, $("[data-t-pause]", root), 8000);
+  tabs.forEach((t, k) => {
+    t.addEventListener("click", () => { rot.stopForUser(); rot.go(k); });
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return;
+      const n = (k + d + tabs.length) % tabs.length; rot.stopForUser(); rot.go(n); tabs[n].focus();
+    });
+  });
+  show(0);
+  return rot.stop;
+}
+
+// ---------------------------------------------------------------- shell: header, mega menus, drawer, footer
+const MENUS = {
+  services: { title: "Services", desc: `Five kinds of work, ${PRODUCTS.length} things we build. Marketing and press first, AI where it helps.`, all: ["All services", "#/services"],
+    items: SERVICES.map((s) => [s.icon, s.name, s.menu, `#/services/${s.slug}`]),
+    groups: PILLARS.map((pl) => ({ name: pl.name, verb: pl.verb, icon: pl.icon, href: `#/products/${pl.slug}`, items: productsOf(pl.slug).map((p) => [p.name, `#/products/${p.slug}`]) })) },
+  who: { title: "Who we help", desc: "Trades, shops, venues and artists around Austin.", all: ["All industries", "#/industries"], items: INDUSTRIES.map((i) => [i.icon, i.name, i.line, `#/industries/${i.slug}`]), cols3: true, promo: { img: "musician-stage", title: "Press and websites for musicians", bar: "For artists", href: "#/industries/musicians" } },
+  work: { title: "Our work", desc: "Live, built, in progress or concept. Labelled honestly.", all: ["All our work", "#/work"], items: WORK.map((w) => ["spark", w.title, `${w.status} · ${w.client}`, `#/work/${w.slug}`]), promo: { img: "owner-store", title: "A website that sells smart coolers", bar: "See the case", href: "#/work/fridge-vending-site" } },
+  tools: { title: "Free tools", desc: "Small tools that show how we work. No sign-up.", all: ["All free tools", "#/tools"], items: [...TOOLS.map((t) => [t.icon, t.name, t.menu, `#/tools/${t.slug}`]), ["layers", "Plain-words guides", "Short guides that end in a checklist", "#/guides"], ["chat", "Chat with our AI", "It says it's an AI. Ask it anything.", "chat"]], promo: { img: "studio-team", title: "Build your plan in four taps", bar: "Build my plan", href: "#/start" } },
+};
+const NAV_LINKS = [["How we work", "#/how-we-work", "how-we-work"], ["See it work", "#/see-it-work", "see-it-work"], ["About", "#/about", "about"]];
+
+function megaHtml(key) {
+  const m = MENUS[key];
+  const item = ([ic, t, d, href]) => href === "chat"
+    ? `<button type="button" class="mega-item" data-open-chat style="border:0;background:none;text-align:left"><span class="ic">${icon(ic)}</span><span><b>${esc(t)}</b><small>${esc(d)}</small></span></button>`
+    : `<a class="mega-item" href="${href}"><span class="ic">${icon(ic)}</span><span><b>${esc(t)}</b>${m.cols3 ? "" : `<small>${esc(d)}</small>`}</span></a>`;
+  // Every product, grouped by pillar, in one panel.
+  if (m.groups) return `<div class="mega" id="mega-${key}" data-mega="${key}"><div class="mega-in mega-in-groups">
+    <div class="mega-intro"><h3>${esc(m.title)}</h3><p>${esc(m.desc)}</p><ul class="mega-svcs">${m.items.map(([ic, t, , href]) => `<li><a href="${href}">${icon(ic)}${esc(t)}</a></li>`).join("")}</ul>${btn(m.all[0], m.all[1], { v: "soft", size: "s" })}</div>
+    <div class="mega-groups">${m.groups.map((g) => `<div class="mg"><a class="mg-h" href="${g.href}"><span class="ic">${icon(g.icon)}</span><span><small>${esc(g.verb)}</small><b>${esc(g.name)}</b></span></a><ul>${g.items.map(([t, h]) => `<li><a href="${h}">${esc(t)}</a></li>`).join("")}</ul></div>`).join("")}</div>
+  </div></div>`;
+  return `<div class="mega" id="mega-${key}" data-mega="${key}"><div class="mega-in">
+    <div class="mega-intro"><h3>${esc(m.title)}</h3><p>${esc(m.desc)}</p>${btn(m.all[0], m.all[1], { v: "soft", size: "s" })}</div>
+    <div class="mega-items" style="${m.cols3 ? "grid-template-columns:repeat(3,minmax(0,1fr))" : ""}">${m.items.map(item).join("")}</div>
+    <a class="mega-promo" href="${m.promo.href}" ${m.promo.ext ? EXT : ""}>${photo(m.promo.img, { sizes: "300px", decor: true })}<h4>${esc(m.promo.title)}</h4><span class="glass-bar">${esc(m.promo.bar)}<span class="t">${icon(m.promo.ext ? "external" : "arrow")}</span></span></a>
+  </div></div>`;
+}
+
+function renderShell() {
+  const header = $("#header");
+  header.innerHTML = `<a class="skip" href="#main" data-skip>Skip to content</a>
+  <div class="bar"><a class="logo" href="#/" aria-label="${esc(BRAND.name)} home"><span class="logo-mark" aria-hidden="true"><i></i></span>${esc(BRAND.name)}</a>
+    <nav class="nav" aria-label="Main">${[["services", "Services"], ["who", "Who we help"], ["work", "Our work"], ["tools", "Free tools"]].map(([k, l]) => `<button type="button" class="nav-t" data-menu="${k}" aria-expanded="false" aria-controls="mega-${k}">${l}${icon("chevron")}</button>`).join("")}${NAV_LINKS.map(([l, h, k]) => `<a class="nav-t" href="${h}" data-nav="${k}">${l}</a>`).join("")}</nav>
+    <div class="bar-end"><button type="button" class="srch-btn" data-open-search aria-label="Search the site" aria-keyshortcuts="/ Control+K">${icon("search")}<kbd aria-hidden="true">/</kbd></button><button type="button" class="ask-ai" data-open-chat><span class="dot" aria-hidden="true"></span>Ask our AI</button>${btn("Get my plan", "#/start", { v: "neon", size: "s" })}<button type="button" class="burger" aria-label="Open menu" aria-expanded="false" aria-controls="drawer" data-burger><span></span><span></span><span></span></button></div>
+  </div>${Object.keys(MENUS).map(megaHtml).join("")}`;
+
+  const dlink = ([ic, t, , href]) => href === "chat" ? `<a href="#" data-open-chat><span class="ic">${icon(ic)}</span>${esc(t)}</a>` : `<a href="${href}"><span class="ic">${icon(ic)}</span>${esc(t)}</a>`;
+  const dl = (key) => {
+    const m = MENUS[key];
+    const body = m.groups
+      ? m.groups.map((g) => `<a class="d-group" href="${g.href}"><span class="ic">${icon(g.icon)}</span><b>${esc(g.name)}</b></a>${g.items.map(([t, h]) => `<a class="d-sub" href="${h}">${esc(t)}</a>`).join("")}`).join("")
+      : m.items.map(dlink).join("");
+    return `<details><summary>${esc(m.title)}${icon("chevron")}</summary><div class="d-links">${body}<a href="${m.all[1]}"><span class="ic">${icon("arrow")}</span><b>${esc(m.all[0])}</b></a></div></details>`;
+  };
+  $("#drawer").innerHTML = `<button type="button" class="d-srch" data-open-search>${icon("search")}<span>Search the site</span></button>${["services", "who", "work", "tools"].map(dl).join("")}${NAV_LINKS.map(([l, h]) => `<a class="d-row" href="${h}">${l}</a>`).join("")}<a class="d-row" href="#/pricing">Pricing</a><a class="d-row" href="#/contact">Contact</a>
+    <div class="d-cta">${btn("Build my plan", "#/start", { v: "neon", size: "l", cls: "btn-block" })}${btn("Ask our AI", null, { v: "ink", size: "l", cls: "btn-block", attrs: "data-open-chat" })}${FILM_URL ? btn("Watch Austin at 9 p.m. in 3D", FILM_URL, { v: "soft", size: "l", cls: "btn-block", attrs: EXT }) : ""}</div>`;
+
+  // Service names always show; each service's feature links open with the column's Show all toggle.
+  const svcCol = SERVICES.map((s) => `<div><h5><a href="#/services/${s.slug}">${esc(s.name)}</a></h5><ul class="f-more" hidden>${s.features.map((f) => `<li><a href="#/services/${s.slug}/${f.id}">${esc(f.title)}</a></li>`).join("")}</ul></div>`).join("");
+  const list = (items, keep = 99) => `<ul>${items.map(([t, h, ext], i) => `<li${i >= keep ? ' class="f-more" hidden' : ""}><a href="${h}" ${ext ? EXT : ""}>${esc(t)}${ext ? icon("external") : ""}</a></li>`).join("")}</ul>`;
+  const toggle = (n) => `<button type="button" class="f-toggle" aria-expanded="false" data-ftoggle data-n="${n}">Show all ${n}${icon("chevron")}</button>`;
+  $("#footer").innerHTML = `<div class="bg">${photo("austin-night", { decor: true })}</div><div class="wrap">
+    <div class="f-top"><div><a class="logo" href="#/"><span class="logo-mark" aria-hidden="true"><i></i></span>${esc(BRAND.name)}</a><p>${esc(BRAND.line)} An Austin crew for local businesses and artists.</p><span class="pill pill-glass">${icon("shield")} Every AI we build says it's an AI</span></div>
+      <div class="row">${btn("Get my plan", "#/start", { v: "neon" })}${btn("Ask our AI", null, { v: "ghost", attrs: "data-open-chat", tile: false })}</div></div>
+    <div class="f-cols f-cols-5" aria-label="Everything we build">
+      ${PILLARS.map((pl) => `<div class="f-col"><h4><a href="#/products/${pl.slug}">${esc(pl.name)}</a></h4>${list(productsOf(pl.slug).map((p) => [p.name, `#/products/${p.slug}`]))}</div>`).join("")}
+    </div>
+    <div class="f-cols f-cols-5 f-row2">
+      <div class="f-col"><h4>Services</h4>${svcCol}${toggle(SERVICES.reduce((n, s) => n + s.features.length, 0))}</div>
+      <div class="f-col"><h4>Who we help</h4>${list(INDUSTRIES.map((i) => [i.name, `#/industries/${i.slug}`]), 8)}${toggle(INDUSTRIES.length)}</div>
+      <div class="f-col"><h4>Free AI tools</h4>${list([...TOOLS.map((t) => [t.name, `#/tools/${t.slug}`]), ["Build my plan", "#/start"], ["See it work", "#/see-it-work"]])}</div>
+      <div class="f-col"><h4>Our work</h4>${list(WORK.map((w) => [w.title, `#/work/${w.slug}`]), 5)}${toggle(WORK.length)}</div>
+      <div class="f-col"><h4>Company</h4>${list([["About us", "#/about"], ["How we work", "#/how-we-work"], ["Words we work by", "#/credo"], ["Your first year", "#/journey"], ["Pricing", "#/pricing"], ["Contact", "#/contact"], ["Trust center", "#/trust"], ["Our AI promise", "#/ai-promise"], ["Privacy", "#/privacy"], ["Terms", "#/terms"], ["Accessibility", "#/accessibility"], ...(FILM_URL ? [["Austin at 9 p.m. in 3D", FILM_URL, true]] : [])])}</div>
+    </div>
+    <div class="f-cols f-cols-5 f-row2">
+      ${["property-management", "vending-retail", "professional-offices"].map((k) => `<div class="f-col"><h4><a href="#/industries/${k}">${esc(IND[k].name)}</a></h4>${list(SOLUTIONS[k].map(([n], i) => [n, `#/industries/${k}/s-${i}`]))}</div>`).join("")}
+      <div class="f-col"><h4>Resources</h4>${list([["Questions and answers", "#/faq"], ["Guides", "#/guides"], ["Use cases", "#/use-cases"], ["Plain-words glossary", "#/glossary"], ["Lead-leak check", "#/tools/lead-leak-check"], ["Mystery shop", "#/mystery-shop"], ["See it work", "#/see-it-work"], ["Our AI promise", "#/ai-promise"], ["Sitemap", "#/sitemap"]])}</div>
+      <div class="f-col"><h4><a href="#/glossary">Plain-words glossary</a></h4>${list(GLOSSARY.map((g) => [g.term, `#/glossary/${g.slug}`]), 8)}${toggle(GLOSSARY.length)}</div>
+    </div>
+    <div class="f-base"><span>© 2026 ${esc(BRAND.name)} · ${esc(BRAND.city)}</span><span>${esc(BRAND.note)}</span><button type="button" class="f-srch" data-open-search>${icon("search")}Search the site<kbd aria-hidden="true">/</kbd></button><button type="button" id="motionToggle" aria-pressed="${motionOff()}">${motionOff() ? "Allow motion" : "Reduce motion"}</button></div>
+  </div>`;
+  $$("[data-ftoggle]", $("#footer")).forEach((b) => b.addEventListener("click", () => {
+    // Each footer column has at most one collapsible group, so the toggle owns every .f-more in its column.
+    const open = b.getAttribute("aria-expanded") !== "true";
+    $$(".f-more", b.closest(".f-col")).forEach((el) => { el.hidden = !open; });
+    b.setAttribute("aria-expanded", String(open));
+    b.innerHTML = `${open ? "Show less" : "Show all " + b.dataset.n}${icon("chevron")}`;
+  }));
+  $("#motionToggle").addEventListener("click", (e) => {
+    const b = e.currentTarget;
+    setMotionPref(!motionOff());
+    b.textContent = motionOff() ? "Allow motion" : "Reduce motion";
+    b.setAttribute("aria-pressed", String(motionOff()));
+    // Re-mount the page so running rotators and reveals pick up the new setting, then put the visitor back where they were.
+    render({ keepPlace: true });
+    b.focus({ preventScroll: true });
+  });
+  wireHeader();
+}
+
+let pageDark = false;
+function wireHeader() {
+  const header = $("#header"); const dim = $("#dim"); const drawer = $("#drawer"); const burger = $("[data-burger]");
+  let openKey = null; let hoverT = null;
+  const open = (key) => {
+    openKey = key;
+    $$("[data-menu]").forEach((b) => b.setAttribute("aria-expanded", String(b.dataset.menu === key)));
+    $$(".mega").forEach((m) => m.classList.toggle("show", m.dataset.mega === key));
+    header.classList.toggle("open", !!key); dim.classList.toggle("show", !!key);
+  };
+  const close = () => open(null);
+  window.__closeMenus = () => { close(); setDrawer(false); };
+  const setDrawer = (on) => { drawer.classList.toggle("show", on); burger.setAttribute("aria-expanded", String(on)); burger.setAttribute("aria-label", on ? "Close menu" : "Open menu"); header.classList.toggle("open", on); document.body.style.overflow = on ? "hidden" : ""; $$("main, footer").forEach((el) => { el.inert = on; }); };
+  $$("[data-menu]").forEach((b) => {
+    b.addEventListener("click", () => open(openKey === b.dataset.menu ? null : b.dataset.menu));
+    b.addEventListener("mouseenter", () => { if (matchMedia("(hover: hover)").matches) { clearTimeout(hoverT); open(b.dataset.menu); } });
+  });
+  header.addEventListener("mouseleave", () => { if (openKey && matchMedia("(hover: hover)").matches) hoverT = setTimeout(close, 180); });
+  header.addEventListener("mouseenter", () => clearTimeout(hoverT));
+  $$("[data-nav], .logo, .bar-end .btn").forEach((a) => a.addEventListener("mouseenter", () => { if (matchMedia("(hover: hover)").matches) close(); }));
+  dim.addEventListener("click", close);
+  burger.addEventListener("click", () => setDrawer(!drawer.classList.contains("show")));
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (openKey) { const b = $(`[data-menu="${openKey}"]`); close(); b?.focus(); }
+    else if (drawer.classList.contains("show")) { setDrawer(false); burger.focus(); }
+  });
+  $$(".mega a, .drawer a").forEach((a) => a.addEventListener("click", () => { close(); setDrawer(false); }));
+  $("[data-skip]").addEventListener("click", (e) => { e.preventDefault(); $("#main").focus(); });
+  const solid = () => header.classList.toggle("solid", !pageDark || scrollY > 24);
+  addEventListener("scroll", solid, { passive: true });
+  window.__solid = solid;
+}
+
+// ---------------------------------------------------------------- chat assistant
+function renderChat() {
+  const fab = document.createElement("div"); fab.className = "chat-fab"; fab.id = "chatFab";
+  fab.innerHTML = `<div class="chat-toast" data-toast><span>Have a question? Chat with our AI</span><button type="button" aria-label="Dismiss" data-toast-x>${icon("x")}</button></div><button type="button" class="chat-open" data-open-chat aria-label="Open chat with our AI assistant">${icon("chat")}</button>`;
+  const box = document.createElement("section"); box.className = "chat"; box.id = "chat"; box.setAttribute("aria-label", "Chat with our AI assistant"); box.setAttribute("role", "dialog");
+  box.innerHTML = `<div class="chat-h"><span class="av" aria-hidden="true"><i></i></span><div><b>${esc(BRAND.name)} AI</b><small>An AI assistant, not a person</small></div><button type="button" data-chat-x aria-label="Close chat">${icon("x")}</button></div>
+    <div class="chat-log" data-log aria-live="polite"></div>
+    <div><p class="chat-note">AI answers can be wrong. Prices and plans come from Amy, not the AI.</p><form class="chat-f" data-chat-f><label class="sr" for="chat-in">Your message</label><input id="chat-in" autocomplete="off" placeholder="Ask about websites, AI, press..." maxlength="500"><button type="submit" aria-label="Send">${icon("send")}</button></form></div>`;
+  getSample().then((smp) => { if (!smp) $(".chat-note", box).textContent = "Our live AI is off right now, so these are set answers from our team. Prices and plans come from Amy."; });
+  document.body.append(fab, box);
+  const log = $("[data-log]", box); const input = $("#chat-in"); const history = []; let busy = false; let ctl = null; let opener = null;
+  const add = (who, text) => { const b = document.createElement("div"); b.className = `bub ${who === "user" ? "me" : "ai"}`; b.textContent = text; log.append(b); log.scrollTop = log.scrollHeight; return b; };
+  const sugg = ["What do you do?", "Do you work with musicians?", "How much does it cost?", "Does your AI say it's AI?"];
+  add("ai", `Hi! I'm ${BRAND.name}'s AI assistant. I'm an AI, not a person. Ask me anything about what we do.`);
+  const s = document.createElement("div"); s.className = "chat-sugg"; s.innerHTML = sugg.map((q) => `<button type="button">${esc(q)}</button>`).join(""); log.append(s);
+  $$("button", s).forEach((b) => b.addEventListener("click", () => { s.remove(); ask(b.textContent); }));
+  const offline = (q) => {
+    const t = q.toLowerCase();
+    if (/price|cost|how much|\$/.test(t)) return "We don't post prices. Amy sets the price after a first conversation and puts it in writing. The quickest start is the Build my plan page.";
+    if (/music|band|artist|singer/.test(t)) return "Yes. For artists we build press kits and websites, plan release weeks, and pitch blogs, venues and press. Editors decide what runs.";
+    if (/ai|robot|human|person/.test(t)) return "Always. Every AI we build says it's an AI at the start, and it never calls or texts anyone first.";
+    return "We build websites, AI helpers, Google and AI-answer visibility, an after-hours AI phone line, and real press for local businesses and artists. Try Build my plan for a quick plan.";
+  };
+  const ask = async (q) => {
+    if (busy || !q.trim()) return; busy = true; add("user", q); history.push(["Visitor", q]);
+    const out = add("ai", "Thinking...");
+    const smp = await getSample();
+    if (!smp) { out.textContent = offline(q); history.push(["Assistant", out.textContent]); busy = false; return; }
+    ctl = new AbortController();
+    const prompt = `${CHAT_RULES}\n\nConversation so far:\n${history.slice(-10).map(([w, t]) => `${w}: ${t}`).join("\n")}\n\nWrite the assistant's next reply to the visitor. Reply with only the reply text.`;
+    try { await smp(prompt, { signal: ctl.signal, modelTier: "quick", cache: false, onText: ({ text }) => { out.textContent = text; log.scrollTop = log.scrollHeight; } }); }
+    catch (e) { out.textContent = e?.name === "AbortError" ? "Stopped." : e?.code === "rate_limited" ? "I'm a bit busy. Try again in a minute." : offline(q); }
+    history.push(["Assistant", out.textContent]); busy = false;
+  };
+  $("[data-chat-f]", box).addEventListener("submit", (e) => { e.preventDefault(); const q = input.value; input.value = ""; s.remove(); ask(q); });
+  const setOpen = (on) => { box.classList.toggle("show", on); fab.hidden = on; if (on) setTimeout(() => { if (box.classList.contains("show")) input.focus(); }, 50); };
+  document.addEventListener("click", (e) => { const t = e.target.closest("[data-open-chat]"); if (t) { e.preventDefault(); opener = t; window.__closeMenus?.(); setOpen(true); } });
+  const dismiss = () => { ctl?.abort(); setOpen(false); const back = opener && opener.isConnected && !opener.closest("[hidden], [inert]") ? opener : $(".chat-open"); back?.focus(); opener = null; };
+  $("[data-chat-x]", box).addEventListener("click", dismiss);
+  // Escape closes the chat wherever focus is, unless the search overlay is on top (search handles its own Escape).
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && box.classList.contains("show") && !document.querySelector("#srch.show")) dismiss(); });
+  $("[data-toast-x]", fab).addEventListener("click", () => $("[data-toast]", fab)?.remove());
+  // The nudge is useful once; after a while it just covers content.
+  setTimeout(() => $("[data-toast]", fab)?.remove(), 14000);
+}
+
+// ---------------------------------------------------------------- sample call dialog
+function renderCallDialog() {
+  const d = document.createElement("dialog"); d.className = "dlg"; d.id = "callDlg"; d.setAttribute("aria-labelledby", "dlg-h");
+  const scen = INDUSTRIES.filter((i) => ["plumbing", "hvac", "lighting", "outdoor-living", "restaurants-venues", "musicians"].includes(i.slug));
+  d.innerHTML = `<div class="dlg-in"><div class="dlg-top"><span class="pill">Sample call</span><button type="button" data-dlg-x aria-label="Close">${icon("x")}</button></div>
+    <h2 class="h-xs" id="dlg-h" style="margin:0">Hear our AI answer after hours</h2>
+    <label class="sr" for="dlg-name">Business name</label><input class="field" id="dlg-name" placeholder="Your business name (optional)" autocomplete="organization">
+    <div class="scen" role="group" aria-label="Pick a scenario">${scen.map((i, k) => `<button type="button" data-scen="${i.slug}" aria-pressed="${k === 0}">${esc(i.name)}</button>`).join("")}</div>
+    <div class="row">${btn("Play", null, { v: "neon", attrs: "data-dlg-play" }).replace(icon("arrow"), icon("play"))}<span class="fine" data-dlg-state></span></div>
+    <ol class="caps-list" data-caps aria-live="polite"></ol>
+    <p class="fine" style="margin:0">Scripted sample. Not a real call or customer. The voices are AI voices.</p></div>`;
+  document.body.append(d);
+  let slug = scen[0].slug; let run = 0;
+  const stop = async () => { run++; (await getTts())?.stop?.(); $("[data-dlg-state]", d).textContent = ""; };
+  // K19: one delegated handler, so scenario buttons added later (from a trade page) behave exactly like the built-in ones.
+  $(".scen", d).addEventListener("click", (e) => {
+    const b = e.target.closest("[data-scen]"); if (!b) return;
+    slug = b.dataset.scen; $$("[data-scen]", d).forEach((x) => x.setAttribute("aria-pressed", String(x === b))); stop(); $("[data-caps]", d).innerHTML = "";
+  });
+  $("[data-dlg-play]", d).addEventListener("click", async () => {
+    await stop(); const me = run; const ind = IND[slug];
+    const name = $("#dlg-name").value.trim() || `Example ${ind.name.split(" ")[0]} Co.`;
+    const caps = $("[data-caps]", d); caps.innerHTML = "";
+    const tts = await getTts(); const state = $("[data-dlg-state]", d);
+    for (const [who, raw] of ind.call) {
+      if (me !== run) return;
+      const text = raw.replace("{name}", name);
+      const li = document.createElement("li"); li.className = who; li.innerHTML = `<b>${who === "ai" ? "AI ASSISTANT" : "CALLER"}</b>${esc(text)}`; caps.append(li); caps.scrollTop = caps.scrollHeight;
+      state.textContent = who === "ai" ? "AI assistant speaking" : "Caller speaking";
+      if (tts) { try { await tts.speak(text, { voice: who === "ai" ? "airy" : "rounded" }); } catch { await wait(700 + text.length * 35); } }
+      else await wait(motionOff() ? 200 : 700 + text.length * 35);
+    }
+    if (me === run) state.textContent = "End of sample";
+  });
+  $("[data-dlg-x]", d).addEventListener("click", () => { stop(); d.close(); });
+  d.addEventListener("close", stop);
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-open-call]"); if (!t) return;
+    e.preventDefault();
+    if (t.dataset.openCall && IND[t.dataset.openCall]) { slug = t.dataset.openCall; $$("[data-scen]", d).forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.scen === slug))); if (!$(`[data-scen="${slug}"]`, d)) { const b = document.createElement("button"); b.type = "button"; b.dataset.scen = slug; b.setAttribute("aria-pressed", "true"); b.textContent = IND[slug].name; $(".scen", d).append(b); } }
+    $("[data-caps]", d).innerHTML = ""; d.showModal();
+  });
+}
+
+// ---------------------------------------------------------------- router
+let cleanup = null; let first = true;
+// A malformed escape such as #/%E0 makes decodeURIComponent throw; treat it as an unknown page.
+const parts = () => {
+  let h;
+  try { h = decodeURIComponent(location.hash.replace(/^#\/?/, "")); } catch { return ["404"]; }
+  return !h || h === "main" ? ["home"] : h.split("/").filter(Boolean);
+};
+function render(opts = {}) {
+  const keepPlace = opts.keepPlace === true; const y = scrollY;
+  const p = parts();
+  if (p[0] === "main") return;
+  const fn = Object.hasOwn(PAGES, p[0]) ? PAGES[p[0]] : PAGES["404"];
+  const page = fn(p);
+  window.__closeMenus?.();
+  cleanup?.(); cleanup = null;
+  const main = $("#main");
+  main.innerHTML = page.html;
+  main.classList.remove("pg-enter"); void main.offsetWidth; if (!first && !opts.vt) main.classList.add("pg-enter");
+  document.title = p[0] === "home" ? page.title : `${page.title} · ${BRAND.name}`;
+  pageDark = !!page.dark; $("#header").classList.toggle("dark", pageDark); window.__solid?.();
+  const top = { industries: "who", services: "services", products: "services", tools: "tools", guides: "tools", work: "work" }[p[0]] || null;
+  $$("[data-menu]").forEach((b) => b.toggleAttribute("data-here", b.dataset.menu === top));
+  $$("[data-nav]").forEach((a) => (a.dataset.nav === p[0] ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  cleanup = page.mount?.(main) || null;
+  $$("[data-cta-form]", main).forEach((f) => f.addEventListener("submit", (e) => { e.preventDefault(); plan.name = new FormData(f).get("b")?.toString().trim() || plan.name; location.hash = "#/start"; }));
+  initReveals(main);
+  const target = page.anchor && document.getElementById(page.anchor);
+  // K7: hash routing never matches :target, so deep-linked items get a class (and open, if they are <details>).
+  if (target) { target.classList.add("is-target"); if (target.tagName === "DETAILS") target.open = true; }
+  if (keepPlace) scrollTo(0, y);
+  else if (target) requestAnimationFrame(() => target.scrollIntoView({ behavior: "auto", block: "start" }));
+  else scrollTo(0, 0);
+  if (!first && !keepPlace) main.focus({ preventScroll: true });
+  first = false;
+  // The route this render drew. Page transitions swap a frame or two after the hash changes; tests wait on this.
+  main.dataset.route = location.hash || "#/";
+  window.__chrome?.();
+}
+
+// K23: one reveal observer per page, plus a watcher that hands it any .rv element added later
+// (swapped panels, tool output), so nothing can stay invisible because a caller forgot to register it.
+let revealIO = null; let revealMO = null;
+function revealEls(els) {
+  if (!revealIO) { els.forEach((e) => e.classList.add("in")); return; }
+  els.forEach((e) => revealIO.observe(e));
+}
+function initReveals(main) {
+  revealIO?.disconnect(); revealMO?.disconnect();
+  revealIO = motionOff() || !("IntersectionObserver" in window) ? null
+    : new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); revealIO.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+  revealEls($$(".rv:not(.in)", main));
+  revealMO = new MutationObserver((muts) => muts.forEach((m) => m.addedNodes.forEach((n) => {
+    if (n.nodeType !== 1) return;
+    revealEls([...(n.matches(".rv:not(.in)") ? [n] : []), ...n.querySelectorAll(".rv:not(.in)")]);
+  })));
+  revealMO.observe(main, { childList: true, subtree: true });
+}
+// Kept for callers that insert content themselves; the watcher above makes it optional.
+function observeReveals(root) { revealEls($$(".rv:not(.in)", root)); }
+
+// K25: cross-check the data once at boot. Unknown icons, sample screens, photos, product slugs or pages
+// used to fall back silently; now each one is listed in a console warning and on window.__dataProblems.
+function checkData() {
+  const out = [];
+  const need = (ok, what) => { if (!ok) out.push(what); };
+  const page = (h) => { const k = h.replace(/^#\/?/, "").split("/")[0] || "home"; return k === "home" || Object.hasOwn(PAGES, k); };
+  [...PILLARS, ...SERVICES, ...PRODUCTS, ...INDUSTRIES, ...TOOLS].forEach((x) => need(!x.icon || ICONS[x.icon], `icon "${x.icon}" (${x.slug})`));
+  SITE_PAGES.forEach(([t, h, ic]) => { need(ICONS[ic], `icon "${ic}" (search: ${t})`); need(page(h), `page ${h} (search: ${t})`); });
+  NAV_LINKS.forEach(([t, h]) => need(SITE_PAGES.some(([, sh]) => sh === h), `nav link ${h} missing from the page registry`));
+  Object.keys(PAGES).filter((k) => !["404", "main", "home", "products", "services", "industries", "work", "guides", "tools"].includes(k))
+    .forEach((k) => need(SITE_PAGES.some(([, h]) => h === `#/${k}`), `page #/${k} missing from the page registry`));
+  [...PILLARS, ...SERVICES, ...PRODUCTS, ...NINE_PM.steps].forEach((x) => need(!x.mock || x.mock === "call" || mocks[x.mock], `sample screen "${x.mock}"`));
+  Object.keys(mocks).forEach((k) => need(MOCK_ALT[k], `no description for sample screen "${k}"`));
+  [...INDUSTRIES, ...WORK].forEach((x) => need(!x.photo || PHOTOS[x.photo], `photo "${x.photo}" (${x.slug})`));
+  [...Object.values(SERVICE_MEDIA).flat(), ...Object.values(PRODUCT_PHOTO), ...AI_PHOTOS].forEach((s) => need(PHOTOS[s], `photo "${s}"`));
+  Object.keys(PRODUCT_PHOTO).forEach((s) => need(PRD[s], `PRODUCT_PHOTO key "${s}"`));
+  Object.entries(SOLUTIONS).forEach(([k, list]) => { need(IND[k], `SOLUTIONS trade "${k}"`); list.forEach(([, , p]) => need(!p || PRD[p], `product "${p}" (solutions: ${k})`)); });
+  [...LIT_GOALS.flatMap((g) => g.products), ...NINE_PM.steps.flatMap((s) => s.products)].forEach((p) => need(PRD[p], `product "${p}"`));
+  INDUSTRIES.forEach((i) => { need(SEASONS[i.slug], `season for ${i.slug}`); need(LIT_UP[i.slug], `lit-up lines for ${i.slug}`); i.services.forEach((s) => need(SVC[s], `service "${s}" (${i.slug})`)); });
+  need(NINE_PM.steps.every((s) => s.time && s.t && s.homeowner && s.owner), "night story step missing a field");
+  BUILDER.demo.forEach((d) => { need(IND[d.trade] && LIT_UP[d.trade], `builder sample trade "${d.trade}"`); need(BUILDER.looks.some(([k]) => k === d.look), `builder look "${d.look}"`); });
+  PROBLEMS.forEach((x) => need(PHOTOS[PROBLEM_PHOTO[x.fix]], `problem photo for "${x.fix}"`));
+  [...Object.values(OUTCOME_PHOTO), ...Object.values(SIGNAL_PHOTO)].forEach((s) => need(PHOTOS[s], `photo "${s}"`));
+  OUTCOMES.forEach((o) => need(OUTCOME_PHOTO[o.key], `outcome photo for "${o.key}"`)); SIGNALS.forEach((s) => need(SIGNAL_PHOTO[s.key], `signal photo for "${s.key}"`));
+  LIVE_WORK.forEach((x) => { need(WRK[x.work] && WRK[x.work].status === x.status && (x.kind === "call" || WRK[x.work].link === x.url), `live work case "${x.work}" (status and link match)`); need(x.kind === "call" ? PHOTOS[x.photo] && LIVE_LINE.tel : PHOTOS[x.shot] && /^https:\/\//.test(x.url), `live work "${x.title}"`); });
+  Object.entries(PRODUCT_DEEP).forEach(([k, v]) => { need(PRD[k], `PRODUCT_DEEP key "${k}"`); need(v.gets.length === 6 && v.steps.length === 3, `PRODUCT_DEEP "${k}" shape`); v.gets.forEach(([ic]) => need(ICONS[ic], `icon "${ic}" (${k})`)); });
+  CALL_SAMPLE.calls.forEach((c) => need(CALL_SAMPLE.sources[c[1]], `call sample source ${c[1]}`)); PLAN_NEXT.forEach(([ic]) => need(ICONS[ic], `icon "${ic}" (plan next)`));
+  window.__dataProblems = out;
+  if (out.length) console.warn(`[data check] ${out.length} problem(s):\n- ${out.join("\n- ")}`);
+}
+
+function boot() {
+  document.documentElement.classList.add("js");
+  loadMotionPref();
+  renderShell();
+  renderChat();
+  renderCallDialog();
+  renderSearch();
+  renderChrome();
+  renderGlow();
+  document.body.insertAdjacentHTML("beforeend", '<div class="beam" aria-hidden="true"></div>');
+  addEventListener("hashchange", () => withTransition((vt) => render({ vt }), { motionOff }));
+  initPointerFx({ motionOff });
+  render();
+  checkData();
+}
+boot();
