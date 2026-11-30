@@ -1225,7 +1225,7 @@ PAGES["use-cases"] = () => ({
   <section class="sec" style="padding-top:20px"><div class="wrap"><div class="uc-tabs" role="tablist" aria-label="Pick a trade">${INDUSTRIES.map((i, k) => `<button type="button" role="tab" class="uc-tab" id="uct-${i.slug}" aria-selected="${k === 0}" aria-controls="uc-panel" tabindex="${k === 0 ? 0 : -1}" data-uc="${k}">${icon(i.icon)}${esc(i.name)}</button>`).join("")}</div>
     <div class="uc-panel" id="uc-panel" role="tabpanel" data-uc-panel></div></div></section>
   <section class="sec panel p-ink"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Before and after</span><h2 class="d-m" style="color:#fff">What changes, trade by trade</h2></div>
-    <div class="uc-list">${INDUSTRIES.map((ind) => `<a class="uc rv" href="#/industries/${ind.slug}"><span class="ic">${icon(ind.icon)}</span><b>${esc(ind.name)}</b><ul>${ind.pains.slice(0, 2).map(([without, withUs]) => `<li><s>${esc(without)}</s><span>${esc(withUs)}</span></li>`).join("")}</ul><span class="link-arrow">See ${esc(ind.hi)}<span class="chip-a">${icon("arrow")}</span></span></a>`).join("")}</div></div></section>
+    <div class="uc-list">${INDUSTRIES.map((ind) => `<a class="uc rv" href="#/industries/${ind.slug}"><span class="uc-ph" aria-hidden="true">${photo(ind.photo, { sizes: "(max-width: 640px) 100vw, 33vw", decor: true })}</span><span class="ic">${icon(ind.icon)}</span><b>${esc(ind.name)}</b><ul>${ind.pains.slice(0, 2).map(([without, withUs]) => `<li><s>${esc(without)}</s><span>${esc(withUs)}</span></li>`).join("")}</ul><span class="link-arrow">See ${esc(ind.hi)}<span class="chip-a">${icon("arrow")}</span></span></a>`).join("")}</div></div></section>
   ${ctaBlock()}`,
   mount: (root) => wireUseCases(root),
 });
@@ -1359,6 +1359,8 @@ PAGES.faq = (parts) => {
     html: `<section class="panel p-photo page-hero faq-hero"><div class="bg">${photo("interview", { decor: true, eager: true })}</div><div class="wrap"><a class="crumb" href="#/">${icon("back")}Home</a><span class="pill" style="justify-self:start">${icon("chat")} ${total} questions</span><h1 class="d-xl" style="color:#fff">Every question, <span class="neon-word">answered straight</span></h1><p class="lead">What owners ask us before they hire anyone, in one place. If yours isn't here, ask our AI or tell a person.</p>
       <label class="faq-find"><span class="sr">Filter the questions</span>${icon("search")}<input class="field" type="search" data-faq-find placeholder="Try: price, reviews, AI, own my site" autocomplete="off"></label>
       <div class="faq-pop" aria-label="Popular questions">${HOME_FAQ.slice(0, 4).map(([q], i) => `<a href="#/faq/general-${i}">${esc(q)}</a>`).join("")}</div></div></section>
+    <section class="sec panel p-mist"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Asked most</span><h2 class="d-m">Six answers <span class="hl">owners want first</span></h2></div>
+      <div class="faq-top">${HOME_FAQ.slice(0, 6).map(([q, ans], i) => `<article class="faq-card rv"><span class="n">${pad2(i + 1)}</span><h3>${esc(q)}</h3><p>${esc(ans)}</p></article>`).join("")}</div></div></section>
     <section class="sec faq-sec"><div class="wrap faq-layout">
       <nav class="faq-nav" aria-label="Topics"><p class="label">Topics</p><ul>${groups.map((g) => `<li><a href="#/faq/${g.id}-0" data-faq-nav="${g.id}"><span class="ic">${icon(g.icon)}</span><span>${esc(g.name)}</span><small>${g.items.length}</small></a></li>`).join("")}</ul>
         <div class="faq-ask"><b>Still stuck?</b><span>Our AI says it's an AI, and it tells you how to reach a person.</span>${btn("Ask our AI", null, { v: "neon", size: "s", attrs: "data-open-chat" })}</div></nav>
@@ -2364,12 +2366,12 @@ function wireQuoteCard(root) {
 }
 
 // ---------------------------------------------------------------- words we work by
+const CREDO_PHOTOS = ["neon-maker", "call-at-dusk", "web-devices", "press-desk", "voice-headset", "review-phone", "maps-street", "night-storefront", "porch-handoff", "morning-callback", "home-dusk", "austin-night"];
 PAGES.credo = () => ({
   title: "Words we work by", dark: true,
   html: `<section class="panel p-ink page-hero mf-hero"><div class="wrap"><a class="crumb" href="#/about">${icon("back")}About us</a><span class="pill" style="justify-self:start">Words we work by</span><h1 class="d-xl" style="color:#fff">Twelve lines. <span class="neon-word">Hold us to them.</span></h1><p class="lead">Our own words, not client quotes. Each one links to the page where we put it into practice. If we ever break one, tell us.</p></div></section>
-  <section class="sec mf" aria-label="The twelve lines"><div class="wrap"><ol class="mf-list">${CREDO.map((c, i) => `<li class="mf-item" data-mf><span class="mf-n" aria-hidden="true">${pad2(i + 1)}</span><div class="mf-body"><p class="mf-line lit-words">${litWords(c.line)}</p><p class="mf-means">${esc(c.means)}</p>${arrowLink(c.proof[0], c.proof[1])}</div></li>`).join("")}</ol><p class="fine" style="margin-top:20px">Draft wording, pending Amy's OK.</p></div></section>
+  <section class="sec mf" aria-label="The twelve lines"><div class="wrap"><ol class="mf-list">${CREDO.map((c, i) => `<li class="mf-item" data-mf><span class="mf-n" aria-hidden="true">${pad2(i + 1)}</span><div class="mf-body"><p class="mf-line lit-words">${litWords(c.line)}</p><p class="mf-means">${esc(c.means)}</p>${arrowLink(c.proof[0], c.proof[1])}</div><figure class="mf-ph" aria-hidden="true">${photo(CREDO_PHOTOS[i % CREDO_PHOTOS.length], { sizes: "(max-width: 760px) 1px, 30vw", decor: true })}</figure></li>`).join("")}</ol><p class="fine" style="margin-top:20px">Draft wording, pending Amy's OK.</p></div></section>
   ${crewBlock()}
-  ${scorecardTeaser()}
   ${ctaBlock({ title: ["Hold us to every line.", "Start with one problem."] })}`,
   mount: (root) => {
     wireCrew(root);
