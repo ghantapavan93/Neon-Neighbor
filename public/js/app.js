@@ -496,6 +496,7 @@ PAGES.services = (parts) => {
 const svcChip = (s) => `<a class="svc-chip rv" href="#/services/${s.slug}"><span class="ic">${icon(s.icon)}</span>${statusTag(s.status)}<b>${esc(s.name)}</b><small>${esc(s.menu)}</small><span class="link-arrow">Explore<span class="chip-a">${icon("arrow")}</span></span></a>`;
 
 // The services hub doubles as the product catalog: five pillars, each with its services and every product's sample screen.
+const PILLAR_PHOTO = { story: "press-desk", visibility: "maps-street", web: "web-devices", ai: "voice-headset", systems: "ops-dashboard" };
 function servicesHub(anchorPillar) {
   return {
     title: "Services", anchor: anchorPillar ? `p-${anchorPillar}` : null, mount: (root) => wireCrew(root),
@@ -504,6 +505,7 @@ function servicesHub(anchorPillar) {
     ${crewBlock()}
     ${PILLARS.map((pl, i) => `<section class="sec pil${i % 2 ? " panel p-mist" : ""}" id="p-${pl.slug}" aria-labelledby="ph-${pl.slug}"><div class="wrap">
       <div class="head-split rv"><div class="head"><span class="pill" style="justify-self:start">0${i + 1} · ${esc(pl.verb)}</span><h2 class="d-m" id="ph-${pl.slug}">${esc(pl.name)}</h2></div><p class="lead">${esc(pl.problem)}</p></div>
+      <figure class="pil-ph rv">${photo(PILLAR_PHOTO[pl.slug] || "web-devices", { sizes: "100vw", decor: true })}<figcaption><span class="ic">${icon(pl.icon)}</span>${esc(pl.build || pl.name)}</figcaption></figure>
       <div class="pil-grid">
         <aside class="pil-card rv">${pillarFacts(pl)}<p class="label" style="margin-top:6px">Services</p><div class="pil-svcs">${pl.services.map((k) => `<a href="#/services/${k}"><span class="ic">${icon(SVC[k].icon)}</span>${esc(SVC[k].name)}${icon("arrow")}</a>`).join("")}</div></aside>
         <div class="ptiles">${productsOf(pl.slug).map((p) => productTile(p)).join("")}</div>
@@ -685,8 +687,7 @@ PAGES["how-we-work"] = () => ({
   <section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Compared with</span><h2 class="d-m">Us vs. do-it-yourself software</h2></div>
     <div class="cmp rv" role="table" aria-label="Neon Neighbor compared with do-it-yourself software"><div class="cmp-row" role="row"><div role="columnheader">What you get</div><div role="columnheader">${esc(BRAND.name)}</div><div role="columnheader">DIY software</div></div>
     ${COMPARE.map(([t, a, b]) => `<div class="cmp-row" role="row"><div role="cell">${esc(t)}</div><div role="cell">${a ? `<span class="yes">${icon("check")}</span><span class="sr">Yes</span>` : ""}</div><div role="cell">${b === null ? "Varies" : b ? icon("check") : `${icon("x")}<span class="sr">Usually not</span>`}</div></div>`).join("")}</div></div></section>
-  ${scorecardTeaser()}
-  <section class="sec panel p-ink promise"><div class="wrap"><span class="pill">What you can hold us to</span><h2 class="d-m" style="margin-top:18px;color:#fff">Our promises</h2><div class="caps">${PROMISES.map(([t, d]) => `<div class="cap rv"><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join("")}</div></div></section>
+  <section class="sec"><div class="wrap"><div class="svc-chips svc-chips-3">${[["check", "Twelve questions for any agency", "Ask us these, and anyone else", "#/tools/agency-scorecard"], ["shield", "What you can hold us to", "Our promises, in the trust center", "#/trust"], ["calendar", "Your first year", "Every stage, from hello to a year later", "#/journey"]].map(([ic, t, dd, h]) => `<a class="svc-chip rv" href="${h}"><span class="ic">${icon(ic)}</span><b>${esc(t)}</b><small>${esc(dd)}</small><span class="link-arrow">Open<span class="chip-a">${icon("arrow")}</span></span></a>`).join("")}</div></div></section>
   ${faqBlock(HOME_FAQ)}
   ${ctaBlock()}`,
 });
@@ -1726,9 +1727,10 @@ const slugify = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").repla
 const saveError = (e) => (e?.code === "declined" ? "Not saved." : e?.code === "rate_limited" ? "One moment, then try again." : "Saving isn't available here.");
 
 // A pull quote from our own lines. It lights up when it scrolls into view (the .rv reveal adds .in).
+const PQ_PHOTOS = ["austin-night", "night-storefront", "home-dusk", "call-at-dusk", "neon-maker", "austin-sunset"];
 function pullQuote(n) {
   const c = CREDO[n];
-  return `<section class="pq-sec" aria-label="Words we work by"><div class="wrap"><figure class="pq rv"><blockquote><p class="lit-words">${litWords(c.line)}</p></blockquote>
+  return `<section class="pq-sec pq-photo panel" aria-label="Words we work by"><span class="ph-bg" aria-hidden="true">${photo(PQ_PHOTOS[n % PQ_PHOTOS.length], { sizes: "100vw", decor: true })}</span><div class="wrap"><figure class="pq rv"><blockquote><p class="lit-words">${litWords(c.line)}</p></blockquote>
     <figcaption><span class="label">Words we work by · ${pad2(n + 1)} of ${CREDO.length}</span><span class="pq-means">${esc(c.means)}</span>${arrowLink("All twelve lines", "#/credo")}</figcaption></figure></div></section>`;
 }
 
