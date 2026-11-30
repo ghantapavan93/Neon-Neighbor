@@ -1,6 +1,6 @@
 // Neon Neighbor: hash-routed site. Content lives in n-data.js; this file renders and wires it.
 import {
-  BRAND, FILM_URL, HERO_ART, CASE_HERO, CASE_STOCK, SITE_HOST, TRADE_SAMPLES, WORK_TRADES, PHOTOS, SERVICES, SERVICE_PLAN, INDUSTRIES, WORK, OUTCOMES, WAYS, PROMISES, COMPARE,
+  BRAND, FILM_URL, HERO_ART, PRODUCT_MORE, CASE_HERO, CASE_STOCK, SITE_HOST, TRADE_SAMPLES, WORK_TRADES, PHOTOS, SERVICES, SERVICE_PLAN, INDUSTRIES, WORK, OUTCOMES, WAYS, PROMISES, COMPARE,
   HOME_FAQ, TOOLS, PROFILE_CHECKS, PLAN_STEPS, PLAN_MAP, CHAT_RULES,
   PILLARS, PRODUCTS, SIGNALS, SIGNAL_WHO, SIGNAL_BIZ, PROCESS, LEAK_CHECKS, PR_MOMENTS, PR_FACTS, SOLUTIONS, SOLUTION_NOTES, GLOSSARY,
   PROBLEMS, PILLAR_DEPTH, JOURNEY, TRUST, SEASONS, IND_FAQ, GUIDES, TRY_IT,
@@ -112,6 +112,8 @@ const NOTIFY_DEFAULT = [["hot", "Urgent · now", "No AC, elderly caller. Sent to
 // The trade whose sample text the mock-ups show. Industry pages set it while they render.
 let tradeKey = null;
 const tx = () => TRADE_SAMPLES[tradeKey] || TRADE_SAMPLES.plumbing;
+// On an industry page, sample photos show that trade instead of the default plumbing shot.
+const tradePhoto = () => (tradeKey && IND[tradeKey]?.photo ? ` style="background-image:url(img/${IND[tradeKey].photo}-800.webp)"` : "");
 
 const mocks = {
   site: (name = tx().name) => `<div class="mock m-browser" aria-hidden="true"><div class="m-top"><i></i><i></i><i></i><span class="m-url">${esc(name.toLowerCase().replace(/[^a-z]+/g, ""))}.com</span></div><div class="m-body"><div class="m-hero">${esc(name)}<br>Fast, friendly, local.</div><div class="m-lines"><i></i><i></i><i></i></div><span class="m-btn">Call now</span></div></div>`,
@@ -137,8 +139,8 @@ Object.assign(mocks, {
   kit: () => mk("m-kit", `${mkH("Pressroom", "yoursite.com/press")}<div class="mk-photos"><i class="p1"></i><i class="p2"></i><i class="p3"></i></div>${mkR("Fact sheet", mkT("PDF"))}${mkR("Owner bio", mkT("Ready", "ok"))}${mkR("Press contact", mkT("Approved email"))}`),
   launch: () => mk("m-launch", `${mkH("Launch plan")}${mkR("3 weeks out", mkT("Amy", "ai"), "Pitch long-lead press")}${mkR("1 week out", mkT("Draft", "wait"), "Calendars and newsletters")}${mkR("Launch day", mkT("You", "ok"), "Photos, posts, profile update")}${mkR("Week after", mkT("Amy", "ai"), "Thank-yous and one follow-up")}`),
   avatar: () => mk("m-avatar", `<div class="av-frame"><span class="av-head"></span><span class="av-body"></span><span class="ai-badge">AI-made video</span><span class="big-play">${icon("play")}</span></div><p class="av-cap">"Hi, I'm the owner's AI avatar, made with their OK. Here's a quick tip for this season."</p>`),
-  post: (name = tx().name) => mk("m-post", `<div class="mk-who"><span class="av">${esc(name[0] || "E")}</span><span><b>${esc(name)}</b><small>Draft · waiting for your OK</small></span></div><div class="mk-img"></div><div class="m-lines"><i></i><i></i></div><div class="mk-acts"><span class="mk-b">Approve</span><span class="mk-b soft">Edit</span></div>`),
-  profile: (name = tx().name) => mk("m-profile", `<div class="mk-img"></div><b class="mk-title">${esc(name)}</b><span class="mk-sub"><span class="open">Open</span> · ${esc(tx().hours)} · ${esc(tx().kind)}</span><span class="stars"><small>Your real reviews show here</small></span><div class="mk-acts">${["Call", "Directions", "Website"].map((t) => `<span class="mk-b soft">${t}</span>`).join("")}</div>`),
+  post: (name = tx().name) => mk("m-post", `<div class="mk-who"><span class="av">${esc(name[0] || "E")}</span><span><b>${esc(name)}</b><small>Draft · waiting for your OK</small></span></div><div class="mk-img"${tradePhoto()}></div><div class="m-lines"><i></i><i></i></div><div class="mk-acts"><span class="mk-b">Approve</span><span class="mk-b soft">Edit</span></div>`),
+  profile: (name = tx().name) => mk("m-profile", `<div class="mk-img"${tradePhoto()}></div><b class="mk-title">${esc(name)}</b><span class="mk-sub"><span class="open">Open</span> · ${esc(tx().hours)} · ${esc(tx().kind)}</span><span class="stars"><small>Your real reviews show here</small></span><div class="mk-acts">${["Call", "Directions", "Website"].map((t) => `<span class="mk-b soft">${t}</span>`).join("")}</div>`),
   serp: (name = tx().name) => mk("m-serp", `<div class="m-q">${icon("search")} ${esc(tx().search)}</div><div class="res hit"><small>${esc(name.toLowerCase().replace(/[^a-z]+/g, ""))}.com › ${esc(tx().town.toLowerCase().replace(/[^a-z]+/g, "-"))}</small><b>${esc(tx().page)}</b><span class="m-lines"><i></i></span></div><div class="res"><small>example.com</small><b>${esc(tx().topic)}</b><span class="m-lines"><i></i></span></div>${mkF("Sample results. Rankings can't be promised.")}`),
   review: (name = tx().name) => mk("m-review", `${mkH("Review ask", "Email")}<b class="mk-title">How did we do?</b><p class="mk-p">Thanks for choosing ${esc(endName(name))}. Would you share a quick review? It helps neighbors find us.</p><span class="mk-b">Leave a review</span>${mkF("Sent by your team to every customer, not just the happy ones.")}`),
   blog: () => mk("m-blog", `${mkH("Blog post", "Draft")}<b class="mk-title">${esc(tx().blog)}</b><div class="m-lines"><i></i><i></i><i></i></div><div class="mk-acts">${mkT("From a real job", "ok")}${mkT("Your photos")}${mkT("Waiting for your OK", "wait")}</div>`),
@@ -536,7 +538,7 @@ function productPage(p) {
       <div class="rule-bar rv">${icon("shield")}<span><b>The rule it follows</b>${esc(p.rule)}</span></div></div></section>
     ${productDeep(p)}
     ${PRODUCT_EXTRA[p.slug]?.() || ""}
-    ${depthBlock(pl)}
+    ${needsBlock(p)}
     ${pullQuote(PILLAR_CREDO[pl.slug] ?? 0)}
     <section class="sec"><div class="wrap pp-links">
       <div class="rv"><p class="label">Part of</p><a class="svc-chip" href="#/services/${s.slug}${p.feature ? "/" + p.feature : ""}"><span class="ic">${icon(s.icon)}</span><b>${esc(s.name)}</b><small>${esc(s.menu)}</small><span class="link-arrow">See the service<span class="chip-a">${icon("arrow")}</span></span></a></div>
@@ -544,7 +546,7 @@ function productPage(p) {
     </div></section>
     ${fitBlock(p)}
     <section class="sec panel p-mist"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">${esc(pl.verb)}</span><h2 class="d-m">More in ${esc(pl.name)}</h2></div><div class="ptiles ptiles-wide">${more.map((x) => productTile(x)).join("")}</div></div></section>
-    ${faqBlock(PILLAR_DEPTH[pl.slug]?.faq || [], { title: `${pl.name}: questions owners ask`, photoName: FAQ_PHOTO[pl.slug] })}
+    ${faqBlock(PRODUCT_MORE[p.slug]?.faq || PILLAR_DEPTH[pl.slug]?.faq || [], { title: `${p.name}: questions owners ask`, photoName: FAQ_PHOTO[pl.slug] })}
     ${ctaBlock()}`,
     mount: (root) => wireCallCapture(root),
   };
@@ -1268,6 +1270,15 @@ function wireWall(root) {
   return null;
 }
 
+// What usually comes next after each kind of work.
+const NEXT_PILLAR = { story: "visibility", visibility: "web", web: "ai", ai: "systems", systems: "ai" };
+// A product's own "what we need from you", on a mist panel so the page doesn't run paper into paper.
+function needsBlock(p) {
+  const needs = PRODUCT_MORE[p.slug]?.needs;
+  if (!needs) return depthBlock(PIL[p.pillar]);
+  return `<section class="sec panel p-mist"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Before we start</span><h2 class="d-m">What we need <span class="hl">from you</span></h2></div>
+    <ol class="nd-list">${needs.map((t, i) => `<li class="rv"><span class="n">${pad2(i + 1)}</span><span>${esc(t)}</span></li>`).join("")}</ol></div></section>`;
+}
 function depthBlock(pl) {
   const d = PILLAR_DEPTH[pl.slug]; if (!d) return "";
   return `<section class="sec"><div class="wrap"><div class="head rv"><span class="pill" style="justify-self:start">Before we start</span><h2 class="d-m">What we need. <span class="hl">What we won't do.</span></h2></div>
@@ -1280,7 +1291,7 @@ function depthBlock(pl) {
 function fitBlock(p) {
   const fits = INDUSTRIES.filter((i) => (SOLUTIONS[i.slug] || []).some(([, , prod]) => prod === p.slug) || i.services.includes(p.service));
   const at = PILLARS.findIndex((x) => x.slug === p.pillar);
-  const nextPl = PILLARS[(at + 1) % PILLARS.length];
+  const nextPl = PIL[NEXT_PILLAR[p.pillar]] || PILLARS[(at + 1) % PILLARS.length];
   return `<section class="sec" style="padding-top:0"><div class="wrap fit">
     <div class="rv"><h2 class="label">Who it's for</h2><div class="fit-chips">${fits.length ? fits.map((i) => `<a class="fchip" href="#/industries/${i.slug}">${icon(i.icon)}${esc(i.name)}</a>`).join("") : `<span class="fchip">${icon("users")}Any local business or artist</span>`}</div>
       ${p.pillar === "ai" ? `<p class="fine" style="margin-top:12px">Our AI phone and chat lines aren't offered to medical, dental or therapy offices.</p>` : ""}

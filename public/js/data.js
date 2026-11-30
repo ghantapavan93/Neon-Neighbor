@@ -2414,3 +2414,925 @@ export const CASE_HERO = { "fridge-vending-site": "web-devices", "clg-quote-site
 export const CASE_STOCK = { "artist-press-plan": "Stock photo, not the artist." };
 // Who hosts this copy of the site (the privacy page names it).
 export const SITE_HOST = "Vercel, our web host";
+
+// v21e: per-product depth (what you get, what we need, questions). Drafted from each product's own data.
+export const PRODUCT_MORE = {
+  // ---------------------------------------------------------------- Story and press
+  "messaging": {
+    deep: {
+      title: "What you get with messaging and positioning",
+      lead: "One clear sentence about what you do, built from what your customers already say, plus the lines that back it up.",
+      gets: [
+        ["users", "A sit-down with Amy", "Amy leads the conversation and writes the words with you, not for you."],
+        ["star", "Built from what customers say", "AI pulls themes from your reviews and notes. Amy weighs them and decides what fits."],
+        ["spark", "One clear sentence", "What you do, said once and plainly, so anyone on your team can repeat it."],
+        ["layers", "Lines that back it up", "A few short lines under the sentence that show why it's true."],
+        ["globe", "One message everywhere", "Your website, truck, signs and Google profile all follow from the same words."],
+        ["check", "A one-page guide", "A message guide you can hand to anyone who writes or speaks for your business."],
+      ],
+      steps: [
+        ["We ask what customers say about you", "Amy sits down with you, and AI pulls themes from your reviews and notes for her to weigh."],
+        ["We write one clear sentence", "Plus the lines that back it up, written with you. You approve every word."],
+        ["Everything follows from it", "Your site, signs, truck and profile all use the same words."],
+      ],
+      wont: ["Publish a word you haven't approved", "Invent a claim, a number or an award", "Let AI decide what you stand for", "Use clever words where plain ones work"],
+    },
+    needs: ["Time for a sit-down with Amy about what's true about your business", "Your reviews, and any notes on what customers say about you", "Your yes on the final sentence and the lines under it"],
+    faq: [
+      ["Who writes the message?", "Amy leads the sit-down and writes the words with you. AI can pull themes from your reviews and notes, but Amy and you decide what it says."],
+      ["Where will we use it?", "On your website, your truck and signs, and your Google profile. The one-page guide means anyone who writes for you starts from the same words."],
+      ["What if it doesn't sound like me?", "Then it isn't done. It's built from how your customers describe you, nothing is published without your yes, and we keep changing it until it sounds like you."],
+    ],
+  },
+  "press-releases": {
+    deep: {
+      title: "What you get with a press release",
+      lead: "Real news, checked with you, written the way editors read, and sent by Amy to the reporters who cover it. Editors decide what runs.",
+      gets: [
+        ["search", "The real news, found", "A sit-down to find what's actually new: a milestone, a rescue, a first, a local angle."],
+        ["check", "Every fact checked", "Names, dates and numbers checked with you. You approve each fact before anything goes out."],
+        ["layers", "Written the way editors read", "Clear, short and true, with nothing made up."],
+        ["send", "Sent to the right desks", "Amy sends it to the reporters who cover your kind of story, not a long random list."],
+        ["user", "Follow-up by a person", "Amy follows up herself. AI helps check facts and format, and it never sends anything."],
+        ["globe", "Posted on your site", "The approved release goes on your website, where anyone who looks you up can read it."],
+      ],
+      steps: [
+        ["We find the news and check it", "A sit-down to find what's new, then every name, date and number checked with you."],
+        ["We write it the way editors read", "Clear, short and true. You approve the final version before it goes anywhere."],
+        ["Amy sends it and follows up", "To the reporters who cover it, one at a time. Editors decide what runs."],
+      ],
+      wont: ["Promise coverage. Editors decide what runs", "Invent a quote, a number or an award", "Quote anyone who hasn't said yes to being quoted", "Let AI pitch or send anything to a reporter"],
+    },
+    needs: ["Time to tell us what's true and new", "A source you can show for every number in the release", "Your yes on every fact and on the final release"],
+    faq: [
+      ["Can you promise my release gets picked up?", "No, and nobody honest can. Editors decide what runs. We make the news true, clear and easy to say yes to, and Amy sends it to the people who cover it."],
+      ["What counts as news?", "Something true and new: a milestone, a rescue, a first for the neighborhood. \"We're great\" isn't news. If we can't find a real story, we'll tell you."],
+      ["Does AI write or send it?", "AI helps check facts and format. Amy writes it with you, sends it and follows up. Nothing goes to a reporter until you've approved every word."],
+    ],
+  },
+  "media-kit": {
+    deep: {
+      title: "What you get with a media kit",
+      lead: "One page on your own site with the facts, photos and contacts a reporter needs, so they don't have to wait on you.",
+      gets: [
+        ["check", "A fact sheet you can back up", "The facts about your business, written with you. Only facts you can back up."],
+        ["user", "Your story, ready to use", "Who you are and what you do, approved by you and ready for a reporter to use."],
+        ["layers", "Photos you can use", "Photos you own or have permission to use, picked with you."],
+        ["phone", "Clear contacts", "Who a reporter should reach, and how, right on the page."],
+        ["globe", "A pressroom on your site", "A live page on your own website, plus a kit reporters can download."],
+        ["calendar", "Kept current", "AI flags anything that looks out of date, and we update it with you."],
+      ],
+      steps: [
+        ["We gather it in one place", "Your facts, photos and story, checked with you and kept together."],
+        ["We build your pressroom page", "A page on your site with the fact sheet, photos and contacts, plus a kit to download."],
+        ["Reporters get what they need", "Without waiting on you, and we keep it current."],
+      ],
+      wont: ["Post a fact you can't back up", "Use a photo you don't own or have permission to use", "List a story that didn't actually run", "Put anything up without your OK"],
+    },
+    needs: ["Your facts: when you started, where you work and what you do", "Photos you own, or permission to use them", "Your OK on every item before it goes up"],
+    faq: [
+      ["What goes in a media kit?", "A fact sheet, your story, photos you own or have permission to use, and who to contact. It lives on a pressroom page on your site, with a kit reporters can download."],
+      ["Who keeps it up to date?", "We do, with you. AI flags anything that looks out of date, and nothing changes on the page until you've said OK."],
+      ["Is this the same as an EPK?", "Close. Musicians call it an electronic press kit: the same idea, with bio, photos, music and contacts in one place writers and bookers can trust."],
+    ],
+  },
+  "launch-publicity": {
+    deep: {
+      title: "What you get with launch and event publicity",
+      lead: "A dated plan for the weeks before your big day, the day itself and the week after, with Amy pitching the people who cover it.",
+      gets: [
+        ["calendar", "A dated plan", "Week by week: what goes out before the day, on the day and in the week after."],
+        ["mic", "Local press pitched", "Amy pitches the local reporters who cover openings, launches, shows and big nights."],
+        ["layers", "Calendars and newsletters", "Pitches to the event calendars and newsletters that list days like yours."],
+        ["globe", "Your site and profile lined up", "Your website and Google profile show the same date and details as the pitch."],
+        ["chat", "Posts to match", "AI drafts posts and calendar listings in step with the plan, for your OK."],
+        ["check", "You approve every message", "Every pitch, listing and post waits for your yes before it goes out."],
+      ],
+      steps: [
+        ["We plan before, during and after", "Amy builds a dated timeline for the weeks before, the day itself and the week after."],
+        ["We pitch press, calendars and newsletters", "Amy pitches the people who cover it. AI drafts calendar listings for your OK."],
+        ["Your site, profile and posts match", "Everything says the same thing at the same time. You approve every message."],
+      ],
+      wont: ["Promise coverage. Editors decide what runs", "Make up hype or numbers", "Send a message you haven't approved", "Let AI pitch a reporter"],
+    },
+    needs: ["Your date, time and place, confirmed", "Photos you own, or permission to use them", "Your yes on every pitch, listing and post"],
+    faq: [
+      ["When should we start?", "As soon as you have a date. The plan covers the weeks before, the day itself and the week after, so the sooner we sit down, the more of it we can use."],
+      ["Can you promise press will show up?", "No. Editors decide what runs. Amy pitches the local press, event calendars and newsletters that cover days like yours, with a true story and no made-up hype."],
+      ["What do I approve?", "Every message: pitches, calendar listings and posts. AI drafts listings and posts, and nothing goes out until you say yes."],
+    ],
+  },
+  "commercials": {
+    deep: {
+      title: "What you get with a commercial",
+      lead: "A short spot made from your real work and story, with a script you approve first and AI-made scenes labelled honestly.",
+      gets: [
+        ["chat", "A script you approve first", "We write the script and shot list with you before anything is filmed or made."],
+        ["play", "Real footage or AI scenes", "We film your real work, or make scenes with AI tools from your real photos."],
+        ["volume", "Voice-overs from your script", "AI can help make a voice-over, read from the script you approved."],
+        ["check", "Every frame checked", "We direct and edit, and a person checks every frame before you see the cut."],
+        ["shield", "Labelled honestly", "AI-made work is labelled where it matters, and there are no fake customers."],
+        ["layers", "A spot and a social cut", "A 15 to 30 second spot, plus a cut for social."],
+      ],
+      steps: [
+        ["We write a script with you", "A script and shot list you approve before anything is filmed or made."],
+        ["We film it, or make it", "Real work on camera, or scenes made with AI tools from your real photos."],
+        ["You approve the cut", "Nothing runs anywhere until you've seen the final cut and said yes."],
+      ],
+      wont: ["Show fake customers", "Run AI-made scenes without a label where it matters", "Run a cut you haven't approved", "Use photos you don't own or have permission to use"],
+    },
+    needs: ["Real photos of your product or work, or time for us to film it", "Your yes on the script and shot list", "Your yes on the final cut before it runs"],
+    faq: [
+      ["Do you use AI to make the video?", "Sometimes, and we tell you when. We film real work, or make scenes with AI tools from your real photos. Anything AI-made is checked by a person, approved by you and labelled where it matters."],
+      ["How long is the spot?", "A 15 to 30 second spot, plus a cut for social. The script and shot list come first, and you approve both."],
+      ["Will it show customers?", "No fake ones. The video shows your real work, filmed or made from your real photos, and AI-made scenes are labelled where it matters."],
+    ],
+  },
+  "ai-avatar": {
+    deep: {
+      title: "What you get with AI avatar videos",
+      lead: "Short videos made from your own recorded likeness and approved scripts, only with your written OK, and every one labelled as AI.",
+      gets: [
+        ["shield", "Written OK first", "Only the person on screen can say yes, in writing, before anything is made."],
+        ["mic", "One short recording", "You record a short session, so you don't have to film every video."],
+        ["chat", "Scripts written with you", "Tips, updates and welcomes, scripted with you and approved before any video is made."],
+        ["check", "You approve every video", "You see each finished video and say yes before it's posted."],
+        ["spark", "Labelled as AI, every time", "Each video says it's AI-made before it's posted."],
+        ["globe", "For your site and social", "Three short, labelled videos to start, for your website and social pages."],
+      ],
+      steps: [
+        ["You record and sign", "A short recording session, and a written OK from the person on screen."],
+        ["We script short videos with you", "Tips, updates and welcomes, in your words. You approve every script."],
+        ["Each video is labelled, then posted", "It says it's AI-made, you approve the finished video, and then it goes up."],
+      ],
+      wont: ["Make a video without the person's written OK", "Take a yes from anyone but the person on screen", "Post a video that doesn't say it's AI-made", "Use a script or video you haven't approved"],
+    },
+    needs: ["A short recording session with the person on screen", "That person's signed, written OK", "Your yes on every script and every finished video"],
+    faq: [
+      ["Can I make an avatar of someone on my team?", "Only if they say yes in writing themselves. Only the person on screen can give the OK, and every video says it's AI-made."],
+      ["Will people know it's AI?", "Yes. Each video says it's AI-made before it's posted. That's our rule, not an option."],
+      ["What kind of videos work?", "Short ones: tips, updates and welcomes for your site and social. We script each one with you, and you approve the script and the finished video."],
+    ],
+  },
+  "social-posts": {
+    deep: {
+      title: "What you get with social posts",
+      lead: "A month of posts planned around your season and your real jobs, drafted in your voice, and scheduled only after you say yes.",
+      gets: [
+        ["calendar", "A month, planned", "We plan a month of posts around your season and the jobs you're actually doing."],
+        ["layers", "Your photos first", "Posts start from photos of your real jobs, and we pick the ones that fit."],
+        ["chat", "Captions in your voice", "AI drafts captions, and we edit them to sound like you. You can change any word."],
+        ["globe", "Where your customers look", "Posts for Facebook, Instagram and your Google profile."],
+        ["check", "Nothing posts without you", "Every post is a draft until you approve it."],
+        ["send", "Scheduled after your OK", "Once you approve a post, we schedule it, so you don't have to remember."],
+      ],
+      steps: [
+        ["We plan the month", "Around your season and the real jobs you're doing."],
+        ["We draft each post", "Your photos first, with captions in your voice for you to edit."],
+        ["You approve it, then it's scheduled", "Nothing posts until you say yes."],
+      ],
+      wont: ["Post anything without your OK", "Use photos you don't own or have permission to use", "Invent a job, a customer or a review", "Use AI without telling you"],
+    },
+    needs: ["Photos and notes from your real jobs", "Access to your pages through sign-ins you control, never a shared password", "Your yes on each post before it's scheduled"],
+    faq: [
+      ["Will you post without asking me?", "No. Every post is a draft until you say yes. Once you approve it, it's scheduled."],
+      ["Do you use AI to write them?", "AI drafts captions, and we edit them. You can change any word. Anything AI-made is checked by a person and approved by you."],
+      ["Where do the posts go?", "Facebook, Instagram and your Google profile. We plan the month around your season and real jobs, with your photos first."],
+    ],
+  },
+
+  // ---------------------------------------------------------------- Search and growth
+  "google-profile": {
+    deep: {
+      title: "What Google profile care does",
+      lead: "Your categories, hours, services and photos on Google, fixed once and checked every month, with a record of every change.",
+      gets: [
+        ["store", "The right categories", "A main category that matches the work you most want, not just the broadest one."],
+        ["calendar", "Hours you can trust", "Your real hours, holiday hours included, so people know when you're open."],
+        ["check", "Every service, in plain words", "Each service listed the way customers search for it."],
+        ["layers", "Fresh, real photos", "Your team, your trucks and your finished work, kept fresh."],
+        ["chat", "A post a month", "We draft one post a month for your OK. Nothing posts without your yes."],
+        ["search", "Checked every month", "AI flags drift, like wrong hours or a duplicate listing. We fix it and show you each change."],
+      ],
+      steps: [
+        ["We fix the basics", "Categories, hours, services and photos, made true and complete. We show you each change."],
+        ["We draft a post a month", "One post a month, drafted for your OK."],
+        ["We check it every month", "AI flags anything that drifted. A person fixes it and logs the change."],
+      ],
+      wont: ["Add a fake address", "Stuff extra words into your business name", "Promise a ranking", "Post an update you haven't approved"],
+    },
+    needs: ["Manager access to your Google profile, which you can remove anytime", "Your real hours, holiday hours and the services you offer", "Real photos of your team, trucks or finished work"],
+    faq: [
+      ["How soon will I see changes?", "Profile fixes show up fast. Search results move slower, and nobody can promise a ranking. Every month we show you what we changed."],
+      ["Do you need my Google password?", "No. You add us as a manager through Google's own invite, and you can remove us anytime. We never ask for passwords."],
+      ["Can you list us in towns where we have no office?", "Not with a fake address. Your profile shows only true information. For the towns you cover, real local pages on your site are the honest route."],
+    ],
+  },
+  "local-seo": {
+    deep: {
+      title: "What local SEO does",
+      lead: "A real page for each town and job you actually cover, written with you, plus the plain fixes search tools check on every page.",
+      gets: [
+        ["search", "The searches that matter", "We list the jobs and towns that matter most to you, and start there."],
+        ["home", "A real page for each", "One page per town or job you cover, with real details, not spam."],
+        ["chat", "Written with you", "AI drafts first versions and checks for gaps. We edit, and you approve every page."],
+        ["bolt", "Fast pages", "We fix page speed on every page, so it loads fast on a phone."],
+        ["layers", "Clear titles", "Clear page titles, so people and search tools can tell what each page covers."],
+        ["globe", "Maps and your profile", "A working map on each page, and the pages linked from your Google profile."],
+      ],
+      steps: [
+        ["We list the jobs and towns", "The ones that matter most to you, turned into a list of pages to build."],
+        ["We write a real page for each", "With you, from your real work. AI drafts first versions for us to edit."],
+        ["We fix speed, titles and maps", "On every page, so people and search tools can read it."],
+      ],
+      wont: ["Build spam pages", "Make a page for a town you don't cover", "Promise a ranking", "Publish a page you haven't approved"],
+    },
+    needs: ["A list of the jobs you most want more of", "The towns you actually cover", "Your yes on every page before it goes live"],
+    faq: [
+      ["How soon will I show up in those towns?", "We won't guess. It depends on your area, your competition and where you are today, and nobody can promise a ranking. Every month we show you what we changed."],
+      ["Do you write the pages or do I?", "We write them with you. AI drafts first versions from your notes and checks for gaps, and we edit. You approve each page before it goes live."],
+      ["Is it just new pages?", "No. We also fix the plain things search tools check on every page: speed, titles and maps. And the pages get linked from your Google profile."],
+    ],
+  },
+  "ai-search": {
+    deep: {
+      title: "What AI search visibility does",
+      lead: "Every month, a person asks the major AI tools about your trade and town, saves what they say word for word, and we fix the facts they read from.",
+      gets: [
+        ["chat", "The same questions, every month", "A person asks each AI tool the same questions about your trade and town."],
+        ["users", "Asked by a person", "ChatGPT, Google AI and more, asked by a person. AI never runs the questions itself."],
+        ["layers", "Saved word for word", "Every answer saved as it was given, with screenshots, not guesses."],
+        ["search", "Changes spotted", "AI helps sort the saved answers and spot facts that changed."],
+        ["globe", "Facts fixed at the source", "We fix the facts those tools read from: your Google profile, listings and site."],
+        ["calendar", "A monthly page", "One page of real AI answers about you each month, and what we fixed."],
+      ],
+      steps: [
+        ["We ask the AI tools", "Each month a person asks the major AI tools the same questions about your trade and town."],
+        ["We save what they say", "Word for word, with screenshots. AI helps sort the answers and spot what changed."],
+        ["We fix the facts they read from", "Your profile, listings and site, so the facts are right where those tools look."],
+      ],
+      wont: ["Promise you a spot in an AI answer", "Let AI run the questions on its own", "Report a guess instead of a saved answer", "Put anything untrue on your profile or site"],
+    },
+    needs: ["Your services and the towns you cover, so we ask the right questions", "Manager access to your Google profile and listings, which you can remove anytime", "Your yes on the true facts: hours, services and areas you cover"],
+    faq: [
+      ["Can you get us into AI answers?", "Nobody can promise a spot in an AI answer. We fix the facts those tools read from and show you what they actually say each month."],
+      ["Which AI tools do you check?", "The major ones, like ChatGPT and Google AI, and more. A person asks each one the same questions and saves every answer."],
+      ["What do you fix?", "The facts AI tools read about you, in places like your Google profile, Yelp and your own site: your hours, services and the area you cover."],
+    ],
+  },
+  "review-requests": {
+    deep: {
+      title: "What review requests do",
+      lead: "A simple review ask that goes to every customer after the job, and a reply drafted for every review, which you approve and post.",
+      gets: [
+        ["send", "One simple ask", "One short message with one link, sent by your team after each job."],
+        ["users", "Every customer, not just fans", "Everyone gets the same ask. Picking only happy customers breaks review-site rules."],
+        ["chat", "Reply drafts in your voice", "AI drafts a reply to each new review, good or bad, in your voice."],
+        ["check", "You approve and post", "You edit and approve every reply, then post it yourself."],
+        ["shield", "Follows review-site rules", "No paid reviews, no gating and no filtering, ever."],
+        ["star", "Ready to send today", "A review ask you can start sending today, plus your first reply drafts."],
+      ],
+      steps: [
+        ["Your team sends the ask", "After each job, one simple message to every customer."],
+        ["Replies are drafted for you", "AI drafts a reply to each new review, in your voice."],
+        ["You approve and post each reply", "Nothing is posted in your name until you've read it and said yes."],
+      ],
+      wont: ["Buy reviews, or offer gifts or discounts for them", "Ask only happy customers, or screen people first", "Filter which reviews get shown", "Post a reply you haven't approved"],
+    },
+    needs: ["The link where customers can review you, like your Google profile", "Someone on your team to send the ask after each job", "Your OK on every reply before it's posted"],
+    faq: [
+      ["Can I just ask my happy customers?", "No. Ask everyone. Picking only fans is called review gating, and review sites don't allow it. Every customer gets the same simple ask."],
+      ["Can I offer a discount for a review?", "No. No discounts, gifts or contests in exchange for reviews. Review sites ban paid reviews, and we never buy them."],
+      ["Who sends the asks?", "Your team does, one short message after each job. We set up the ask, and AI drafts replies to new reviews for you to approve and post."],
+    ],
+  },
+  "seo-blog": {
+    deep: {
+      title: "What the SEO blog writer does",
+      lead: "Posts that answer the questions your customers really ask, drafted from your real jobs, edited by a person and approved by you.",
+      gets: [
+        ["chat", "Real questions, answered", "Post ideas come from the questions customers ask you and the jobs you've done."],
+        ["spark", "Five ideas to start", "Five post ideas and the first finished draft, so you can see the approach."],
+        ["layers", "Your facts and photos", "Drafts are built on your facts, with your photos first."],
+        ["user", "Edited by a person", "AI writes first drafts from your notes. A person edits every one."],
+        ["check", "You approve each post", "Nothing goes live until you've read it and said yes."],
+        ["globe", "Answers on your own site", "Each post lives on your site, so the answer is there when someone looks."],
+      ],
+      steps: [
+        ["We turn questions into ideas", "Real questions and jobs become post ideas. We pick the topics with you."],
+        ["We draft with your facts", "AI writes a first draft from your notes and photos. A person edits it."],
+        ["You approve, then it goes live", "Each post waits for your yes. No auto-publishing."],
+      ],
+      wont: ["Auto-publish anything", "Post without a person checking it", "Make up a job, a fact or a number", "Promise a ranking"],
+    },
+    needs: ["The questions customers ask you most", "Notes and photos from your real jobs", "Your yes on each post before it goes live"],
+    faq: [
+      ["Will AI publish posts on its own?", "No. AI writes first drafts from your notes. A person edits every post, and you approve each one before it goes live."],
+      ["What would we write about?", "The questions your customers really ask, and the jobs you've done. You start with five post ideas and the first finished draft."],
+      ["Will posts get me to the top of Google?", "Nobody can promise a ranking. The posts answer real questions on your own site, and we report what changed every month."],
+    ],
+  },
+  "ads": {
+    deep: {
+      title: "What you get with ads and campaigns",
+      lead: "A plain answer on whether ads make sense yet. If they do, the ad, a landing page and tracking, built together, with you setting the spend.",
+      gets: [
+        ["chat", "An honest first answer", "We decide with you whether ads are worth it yet. Sometimes the answer is not yet."],
+        ["layers", "A plan before any spend", "A one-page campaign plan you read before any money is spent."],
+        ["search", "Search and social ads", "Ads on search and social, only where they make sense for your work."],
+        ["arrow", "A page for each ad", "Each ad sends people to a landing page built for it, not your home page."],
+        ["chart", "Reported by source", "We report what came in from each ad, so you can see what it did."],
+        ["shield", "You control the spend", "You set the spend and approve every ad. AI drafts versions and watches for waste."],
+      ],
+      steps: [
+        ["We decide if ads are worth it", "With you, in a one-page plan, before any money is spent."],
+        ["We build the ad, page and tracking", "Together, so each ad has a page to land on and a way to count what it brought in."],
+        ["We report what came in", "From each ad, by source, so you can tell what it did."],
+      ],
+      wont: ["Spend a dollar you haven't approved", "Run an ad you haven't seen", "Promise leads or results", "Count a click as a customer"],
+    },
+    needs: ["The spend you're comfortable with, set by you", "Ad accounts in your name, shared through sign-ins you control", "Your OK on every ad and every dollar"],
+    faq: [
+      ["Should I be running ads?", "Maybe not yet. We decide with you first, in a one-page plan, before any money is spent. If ads don't make sense for you yet, we'll say so."],
+      ["How will I know what the ads did?", "Each ad gets a landing page and tracking, and we report what came in from each one, by source. You see what each ad did, not a guess."],
+      ["Can you promise leads?", "No. You set the spend and approve every ad. We build it carefully, watch for wasted spend and show you plainly what came in."],
+    ],
+  },
+
+  // ---------------------------------------------------------------- Websites
+  "website-builder": {
+    needs: ["A sit-down to plan the pages, and your words about what you do", "Real photos of your work, or time for us to take some", "Access to your domain, kept in your name"],
+    faq: [
+      ["How long does a new site take?", "It depends on the pages and how fast we get your photos and words. We give you a date after the first sit-down, not before."],
+      ["Can I change things while you build?", "Yes. We build it on your screen, so you watch it come together and change it right there. Nothing goes live without your OK."],
+      ["Do I own it, and who hosts it?", "You own the domain, the words and the files. We can host it, or hand you every key with a walkthrough on a call. If you leave, it goes with you."],
+    ],
+  },
+  "redesign": {
+    deep: {
+      title: "What redesign and rescue does",
+      lead: "A page-by-page look at what broke and why, then a plain answer: fix what's worth keeping, and rebuild only where that costs you less.",
+      gets: [
+        ["search", "Every page checked", "AI crawls your site and lists broken links and slow spots. A person checks every page."],
+        ["layers", "A page-by-page report", "What's broken on each page and why, in plain words, before any build."],
+        ["users", "Walked through with you", "We go through the report together, so you know what we found."],
+        ["hammer", "Fix first", "We fix what's worth keeping, and rebuild only where that costs you less."],
+        ["mail", "Domain and email keep working", "Your domain and email stay put while we fix or rebuild."],
+        ["arrow", "No lost pages or links", "Your pages and links keep working, so people who saved one don't hit a dead end."],
+      ],
+      steps: [
+        ["We check every page", "And tell you plainly what broke and why, page by page."],
+        ["We fix first", "And rebuild only where that costs you less. We tell you why before we touch anything."],
+        ["Your domain, email and links keep working", "Through the fix or the rebuild."],
+      ],
+      wont: ["Rebuild when a fix costs you less", "Replace anything without telling you why first", "Lose your domain, email or old links", "Keep your site or domain from you"],
+    },
+    needs: ["Access to your site and hosting, through sign-ins you control", "Access to your domain, kept in your name", "Your OK on the fix-or-rebuild plan before we start"],
+    faq: [
+      ["Can you fix my old site instead of starting over?", "Often, yes. We look first and tell you plainly whether a fix or a rebuild costs you less."],
+      ["Will I lose my domain or email?", "No. Your domain and email keep working, and we make sure your pages and links don't get lost along the way."],
+      ["How will I know what's broken?", "We check every page and give you a page-by-page report of what's broken and why. Then we walk you through it before any build."],
+    ],
+  },
+  "landing-pages": {
+    deep: {
+      title: "What you get with a landing page",
+      lead: "One fast page for one offer, like a season, an event or a new service, with one clear thing to do, switched off cleanly when it ends.",
+      gets: [
+        ["arrow", "One offer, one action", "Each page has one job: one offer, and one clear thing for visitors to do."],
+        ["chat", "The offer, written with you", "We write the offer with you. AI drafts headline versions to compare."],
+        ["bolt", "Fast on a phone", "A fast page built around the offer, that works on a phone."],
+        ["calendar", "Made for a season", "Holiday lighting, spring tune-ups, tour dates: the offers that come and go."],
+        ["send", "Ready for ads or flyers", "A page you can point an ad, a flyer or a post at, instead of your home page."],
+        ["check", "Switched off cleanly", "When the season ends, we take the page down cleanly."],
+      ],
+      steps: [
+        ["We pick one offer and one action", "With you: the offer, and the one thing visitors should do."],
+        ["We build a fast page around it", "Written with you, and ready for ads or flyers."],
+        ["We switch it off when it ends", "Cleanly, when the season or event is over."],
+      ],
+      wont: ["Put up an offer you haven't approved", "Add a fake countdown", "Leave an old offer live after it ends", "Use photos or words you don't have the rights to"],
+    },
+    needs: ["The offer, and the one thing you want visitors to do", "When it starts and ends, so we know when to switch it off", "Your yes on the page before it goes live"],
+    faq: [
+      ["What's a landing page for?", "One offer and one action, like a seasonal service or an event. It's the page you send ad and flyer traffic to, instead of your home page."],
+      ["What happens when the offer ends?", "We switch the page off cleanly, so nobody lands on an old offer."],
+      ["Can you try different headlines?", "AI drafts a few versions of the headline so we can compare them with you. You choose and approve the words that go live."],
+    ],
+  },
+  "smart-forms": {
+    deep: {
+      title: "What smart website forms do",
+      lead: "A short form that asks for what you need to quote, photos too, so the first call is about the job.",
+      gets: [
+        ["check", "Your questions, up front", "We list what you need to quote a job, and the form asks for exactly that."],
+        ["layers", "Photos too", "Customers can add photos of the job, so you see it before you call."],
+        ["phone", "Lands on your phone", "Each request goes to your phone, and to your inbox or CRM."],
+        ["bolt", "Sorted for you", "AI sorts requests by job type and urgency, so urgent ones stand out."],
+        ["shield", "No spam floods", "Built to keep junk out, so real requests don't get buried."],
+        ["user", "Only what you need", "The form asks only for what you need, and says how it's used."],
+      ],
+      steps: [
+        ["We list what you need to quote", "The questions you always ask on the first call, set with you."],
+        ["We build a short form that asks for it", "Those details, photos too, and nothing extra."],
+        ["Each request lands where you look", "On your phone and in your inbox or CRM, sorted by job type and urgency."],
+      ],
+      wont: ["Ask for details you don't need", "Hide how a customer's details are used", "Let AI reply to a customer on its own", "Sell or share the details people send"],
+    },
+    needs: ["The questions you always ask before you quote", "Where each request should go: your phone, inbox or CRM", "Your OK on the form before it goes live"],
+    faq: [
+      ["What should the form ask?", "The questions you always ask on the first call. We list them with you, and the form asks for those details and photos, and nothing more."],
+      ["Where do the requests go?", "To your phone, and to your inbox or CRM. AI sorts each one by job type and urgency."],
+      ["Will it flood me with spam?", "It's built to stop spam floods, so real requests don't get buried. We test it with you before it goes live."],
+    ],
+  },
+  "showcases": {
+    deep: {
+      title: "What interactive showcases do",
+      lead: "A gallery, product tour or 3D view of your real projects, with the story behind each job, so customers can picture theirs.",
+      gets: [
+        ["star", "Projects that sell your work", "We pick the projects that show your work well, with you."],
+        ["layers", "A gallery or a tour", "A project gallery or a product tour, built around those jobs."],
+        ["cube", "3D, when it helps", "A 3D view only where it helps customers picture the finished job."],
+        ["chat", "The story behind each job", "We caption every project with you. AI helps tidy photos and draft captions."],
+        ["phone", "Fast on a phone", "We keep the gallery fast on a phone."],
+        ["shield", "Real projects only", "Only your real work, shown with each client's OK."],
+      ],
+      steps: [
+        ["We pick the projects", "The ones that show your work well, chosen with you."],
+        ["We build a gallery or tour", "Around those projects, with the story behind each one."],
+        ["We keep it fast on a phone", "So customers can look through it on a phone without waiting."],
+      ],
+      wont: ["Show a project that isn't yours", "Show a client's job without their OK", "Pass off an AI-made image as real work", "Add 3D that doesn't help or slows the page"],
+    },
+    needs: ["Photos of your real projects", "Each client's OK to show their job", "The story behind each project, for the captions"],
+    faq: [
+      ["Do I need 3D?", "Only if it helps customers picture the finished job. A fast gallery or product tour may be enough, and we'll tell you which fits."],
+      ["Can I show a client's house?", "Only with that client's OK. We show real projects only, and you choose and caption each one with us."],
+      ["Will it slow my site down?", "We keep it fast on a phone. If a feature would slow the page down without helping, we leave it out."],
+    ],
+  },
+
+  // ---------------------------------------------------------------- AI agents
+  "ai-phone": {
+    needs: ["The facts it may answer from: hours, services, areas you cover", "Your safety lines, and who gets the alert when a call is urgent", "Your OK on the greeting and every answer before it goes live"],
+    faq: [
+      ["Will callers know it's an AI?", "Yes. It says it's an AI at the start of every call, and that the call is recorded. It never pretends to be you or your staff."],
+      ["Can it book jobs or quote prices?", "No. It takes the details and notes a good time to call back. A person on your team calls back, quotes and books."],
+      ["Who is it not for?", "We don't offer the AI phone line to medical, dental or therapy offices. Websites and publicity are still on the table."],
+    ],
+  },
+  "virtual-receptionist": {
+    deep: {
+      title: "What the virtual receptionist does",
+      lead: "One phone line for more than one business. It works out which business the caller wants, answers from that business's facts, and sends the summary to the right person.",
+      gets: [
+        ["layers", "Each business, its own facts", "Every business gets its own approved facts and answers."],
+        ["search", "Finds the right business", "The assistant works out which business the caller wants."],
+        ["users", "The right person gets it", "You decide who handles what. Each summary goes to that person."],
+        ["shield", "Same rules on every line", "It says it's an AI and that the call is recorded, for every business."],
+        ["phone", "Hands off to a person", "It transfers to a person on your rules, and falls back to voicemail if anything fails."],
+        ["check", "Checked before it's live", "We test the answers with you before any line goes live."],
+      ],
+      steps: [
+        ["Each business gets its own facts", "Its own approved facts and answers, set with you."],
+        ["It works out which business", "Then answers the caller from that business's approved facts."],
+        ["The summary goes to the right person", "Who handles what is your call, written down in a routing map."],
+      ],
+      wont: ["Pretend to be a person on any line", "Call or text anyone first", "Quote a price or book a job on its own", "Give medical, legal or money advice"],
+    },
+    needs: ["The facts and answers for each business", "Who handles each kind of call, for each business", "Your OK on every script before any line goes live"],
+    faq: [
+      ["How does it know which business they want?", "It works out which business the caller wants, then answers from that business's approved facts. When it isn't sure, it hands off to a person."],
+      ["Do the same rules apply on every line?", "Yes. On every line it says it's an AI and that the call is recorded, and it never calls or texts anyone first."],
+      ["Who is it not for?", "We don't offer our AI phone line to medical, dental or therapy offices. Websites and publicity are still on the table."],
+    ],
+  },
+  "web-chat": {
+    deep: {
+      title: "What website chat does",
+      lead: "A chat on your site that answers from your own approved facts, says it's an AI, and hands anything it can't answer to a person.",
+      gets: [
+        ["layers", "Loaded with your facts", "Your FAQ, services and policies, approved by you. If it isn't in there, it doesn't say it."],
+        ["shield", "Says it's an AI", "It says it's an AI at the start of every chat. It never pretends to be you or your staff."],
+        ["chat", "Plain answers", "It answers in plain words, from the facts you approved."],
+        ["x", "Never guesses a price", "It never makes up prices, promises or facts."],
+        ["user", "Hands off to a person", "Anything it can't answer, or isn't sure about, goes to a person on your team."],
+        ["check", "Tested with you", "We write and test the answers with you before launch, and keep checking after."],
+      ],
+      steps: [
+        ["We load it with your facts", "Your FAQ, services and policies, written and tested with you."],
+        ["It answers and says it's an AI", "In plain words, from what you approved. It never guesses a price."],
+        ["A person takes the rest", "Anything it can't answer goes to a person on your team."],
+      ],
+      wont: ["Pretend to be a person", "Guess a price or make a promise", "Answer from anything but your approved facts", "Give medical, legal, tax or money advice"],
+    },
+    needs: ["Your FAQ, services and policies, in your words", "Who gets the hand-off when it can't answer", "Your OK on the answers before it goes live"],
+    faq: [
+      ["What if it doesn't know the answer?", "It says so and hands off to a person. It's set to say \"I'm not sure\" rather than guess, and we check its answers with you before launch and after."],
+      ["Can it give prices?", "No. It never guesses or quotes a price. Price questions go to a person on your team."],
+      ["Who is it not for?", "We don't offer our AI phone and chat lines to medical, dental or therapy offices. Websites and publicity are still on the table."],
+    ],
+  },
+  "voice-assistant": {
+    deep: {
+      title: "What the website voice assistant does",
+      lead: "Visitors tap the mic on your site and talk. It says it's an AI first, answers from your approved facts, and turns the rest into a callback a person makes.",
+      gets: [
+        ["mic", "Tap and talk", "A mic on your site for visitors who'd rather talk than type, especially on a phone."],
+        ["shield", "Says it's an AI first", "Before anything else. It also says so if the conversation is recorded."],
+        ["chat", "Answers what you approved", "It answers from your approved facts, in plain words, and never guesses a price."],
+        ["user", "A callback from a person", "Anything it can't answer becomes a callback request for someone on your team."],
+        ["mail", "A written summary", "Each conversation comes with a short summary your team can read."],
+        ["check", "Tested with you", "We write and test the answers with you, on a preview of your site."],
+      ],
+      steps: [
+        ["A visitor taps the mic", "On your site, when they'd rather talk than type."],
+        ["It says it's an AI, then answers", "From your approved facts. It says so if the conversation is recorded."],
+        ["A person makes the callback", "Anything it can't answer becomes a callback your team returns."],
+      ],
+      wont: ["Talk to a visitor before saying it's an AI", "Record without saying so", "Call anyone back on its own", "Guess a price or make up an answer"],
+    },
+    needs: ["The facts it may answer from: hours, services, areas you cover", "Who makes the callback when it can't answer", "Your OK on the answers before it goes live"],
+    faq: [
+      ["Will visitors know it's an AI?", "Yes. It says it's an AI before anything else, and it says so if the conversation is recorded."],
+      ["What happens when it can't answer?", "It turns the question into a callback request, and a person on your team calls back. The assistant never calls anyone itself."],
+      ["Can I try it first?", "Yes. We build a talking demo on a preview of your site, and write and test the answers with you before it goes live."],
+    ],
+  },
+  "text-replies": {
+    deep: {
+      title: "What text replies do",
+      lead: "When a customer texts your business number, it replies, says it's an AI, and answers the questions you approved. It never texts anyone first.",
+      gets: [
+        ["send", "Replies, never starts", "It only answers people who texted your business number first."],
+        ["shield", "Says it's an AI", "It says it's an AI when it replies, so nobody thinks they're texting you."],
+        ["chat", "Answers what you approved", "Your most common questions, answered in plain words from replies you approved."],
+        ["user", "Sensitive questions go to a person", "Anything sensitive, or anything it can't answer, goes to your team."],
+        ["users", "Your team can take over", "Anyone on your team can step into any conversation."],
+        ["x", "STOP means stop", "If someone texts STOP, it's honored right away."],
+      ],
+      steps: [
+        ["A customer texts your number", "They write first. It never starts a conversation."],
+        ["It replies and says it's an AI", "Then answers the questions you approved, in plain words."],
+        ["A person takes the rest", "Anything it can't answer, or anything sensitive, goes to your team."],
+      ],
+      wont: ["Text anyone first", "Keep texting after someone says STOP", "Quote a price or book a job on its own", "Pretend to be a person"],
+    },
+    needs: ["Your top ten questions, and the answers you approve", "Who on your team takes over when it hands off", "Your OK on the reply script before it goes live"],
+    faq: [
+      ["Will it text my customers reminders?", "No. It only replies to texts customers send you. Reminders come from you, or from emails people opted into."],
+      ["What if someone texts STOP?", "It honors STOP right away, and nothing more is sent to that number."],
+      ["Can my team jump in?", "Yes. Your team can take over any conversation. Anything sensitive, or anything it can't answer, goes to a person anyway."],
+    ],
+  },
+  "email-assistant": {
+    deep: {
+      title: "What the email assistant does",
+      lead: "It sorts your new email by what each one needs and drafts replies in your voice. A person edits and sends every one.",
+      gets: [
+        ["mail", "Your inbox, sorted", "New emails sorted by what they need, so good leads don't wait at the bottom."],
+        ["chat", "Drafts in your voice", "Replies drafted in your tone, with your sign-off."],
+        ["send", "You hit send", "Drafts only. A person reads, edits and sends every email."],
+        ["users", "Hand it to your team", "Pass any draft to someone on your team to finish and send."],
+        ["shield", "Sensitive emails flagged", "Anything sensitive is flagged, so a person looks at it closely."],
+        ["layers", "Your common emails, ready", "Reply drafts for your ten most common emails, to start."],
+      ],
+      steps: [
+        ["It reads and sorts new email", "By what each one needs, with anything sensitive flagged."],
+        ["It drafts a reply in your voice", "Your tone and your sign-off, ready for you to read."],
+        ["You edit and send", "Or hand it to your team. Nothing goes out without a person."],
+      ],
+      wont: ["Send an email on its own", "Put a price in a draft that you didn't set", "Give medical, legal, tax or money advice", "Let anyone you didn't approve read your inbox"],
+    },
+    needs: ["Access to your inbox through an official sign-in you control", "Your ten most common emails, and how you like to answer them", "Who on your team handles which kind of email"],
+    faq: [
+      ["Will it send emails for me?", "No. It drafts only. A person reads, edits and sends every email, or hands it to your team."],
+      ["Will the drafts sound like me?", "That's the aim: your tone and your sign-off. We start with your ten most common emails, and you can edit any draft before it goes."],
+      ["Do you need my email password?", "No. Access goes through an official sign-in you control, never a shared password, and you can remove it anytime."],
+    ],
+  },
+  "meeting-notes": {
+    deep: {
+      title: "What meeting notes do",
+      lead: "A short summary and a to-do list from site visits and calls, only when everyone agrees to be recorded, attached to the customer's record.",
+      gets: [
+        ["shield", "Everyone's OK first", "Everyone in the meeting agrees to be recorded, or it stays off."],
+        ["calendar", "You choose the meetings", "You decide which site visits and calls get recorded."],
+        ["layers", "A short summary", "What was said and agreed, written up so it doesn't live only in your head."],
+        ["check", "A to-do list", "The next steps from the meeting, listed plainly."],
+        ["users", "On the customer's record", "The notes attach to that customer's record, where your team will find them."],
+        ["home", "Private to your team", "Recordings and notes stay private to your team."],
+      ],
+      steps: [
+        ["Everyone agrees, or it stays off", "At the start, everyone in the meeting says OK to recording, or nothing is recorded."],
+        ["You get a summary and a to-do list", "AI writes both from the meeting, for you to check."],
+        ["The notes attach to the customer's record", "So the details are there before the next call or visit."],
+      ],
+      wont: ["Record anyone who hasn't said OK", "Record a meeting you didn't choose", "Share recordings outside your team", "Send the notes to a customer on its own"],
+    },
+    needs: ["A way to ask for everyone's OK at the start of each meeting", "Which meetings you want recorded", "Where your customer records live today"],
+    faq: [
+      ["Do customers have to agree?", "Yes. Everyone in the meeting agrees to be recorded at the start, or it stays off."],
+      ["Who can hear the recordings?", "Only your team. Recordings stay private to your team, and the notes attach to the customer's record."],
+      ["What do I get after a meeting?", "A short summary and a to-do list. You can see a sample first, from a mock site visit."],
+    ],
+  },
+  "custom-agents": {
+    deep: {
+      title: "What custom AI helpers do",
+      lead: "Tell us the job that eats your evenings. We test with you whether AI can honestly help, build it step by step, and say so plainly if it can't.",
+      gets: [
+        ["briefcase", "Starts with the job you dread", "Quote drafts, price-sheet answers, intake sorting: the task that eats your evenings."],
+        ["check", "Tested on your examples", "A working test on your own examples, before anything is built."],
+        ["chat", "A plain answer if it can't", "If AI can't honestly help with the job, we tell you so."],
+        ["mail", "Quote drafts you check", "A voicemail or a form turned into a quote draft from your own price rules, for you to check."],
+        ["users", "Answers for your crew", "Your crew asks about prices, steps and policies instead of calling you. Private to your team."],
+        ["search", "Shows its sources", "It does the repetitive part and shows where each answer came from."],
+      ],
+      steps: [
+        ["Tell us the job you dread", "The one task that eats your evenings, every week."],
+        ["We test it with you", "On your own examples, to see whether AI can honestly help."],
+        ["We build it step by step", "And check its work with you. If it can't help, we say so plainly."],
+      ],
+      wont: ["Send anything to a customer without a person's OK", "Pretend AI can do a job it can't", "Use prices or rules you didn't give it", "Hide where an answer came from"],
+    },
+    needs: ["The job you want help with, and how you do it today", "Real examples to test on, like past quotes, forms or questions", "Your price sheets and docs, if it needs to answer from them"],
+    faq: [
+      ["What if AI can't help with my job?", "Then we tell you plainly. We test it with you on your own examples first, before anything is built."],
+      ["Will it send quotes to customers?", "No. It drafts quotes from your own price rules for you to check. Anything that goes to a customer waits for a person's OK."],
+      ["Can my crew use it?", "Yes. It can answer your crew's questions about prices, steps and policies from your own docs. It's private to your team and shows where each answer came from."],
+    ],
+  },
+
+  // ---------------------------------------------------------------- Follow-through
+  "call-capture": {
+    needs: ["A list of every place your number shows up: signs, truck, flyers, ads and site", "Your OK before any phone setting changes", "Someone on your team to mark what each call became"],
+    faq: [
+      ["Will my main number change?", "No. Your main number stays on your Google profile and listings. Tracking numbers go on your signs, truck, flyers and ads, and ring your phone as usual."],
+      ["Are calls recorded?", "Only if you choose to record. If you do, callers hear that the call is recorded first, and you can turn recording off."],
+      ["What do I actually see?", "One plain page: every call with its source, time and outcome, plus a short monthly read-through with us."],
+    ],
+  },
+  "ai-crm": {
+    deep: {
+      title: "What the AI CRM does",
+      lead: "Every customer, call, form and job in one list, with a short note after each conversation, so your team sees the history before every callback.",
+      gets: [
+        ["users", "One record per customer", "Calls, forms and messages land in one place for each customer."],
+        ["chat", "A short note after each talk", "AI adds a short note after each conversation, for your team to read."],
+        ["arrow", "A suggested next step", "AI suggests what to do next. Your team decides."],
+        ["phone", "History before the callback", "Your team sees the whole history before they call someone back."],
+        ["layers", "Set up around how you work", "Your customer list, cleaned up and set up around the way you actually work."],
+        ["home", "Yours to keep", "Your data stays yours. We never sell or share it, and it's yours to export."],
+      ],
+      steps: [
+        ["Everything lands in one record", "Calls, forms and messages, one record per customer."],
+        ["AI adds a short note", "After each conversation, with a suggested next step."],
+        ["Your team sees the history", "Before every callback, so nobody works from memory."],
+      ],
+      wont: ["Sell or share your customer data", "Keep your customer list from you", "Message a customer without a person's OK", "Make you switch CRMs if yours works"],
+    },
+    needs: ["A look at where customer details live today: texts, email, notes", "Your current customer list, if you have one", "Access through official connections you can switch off anytime"],
+    faq: [
+      ["Do I have to switch CRMs?", "No. If you have one that works, we connect to it. If you don't, we set up something simple."],
+      ["Who owns the data?", "You do. We never sell or share it, and your customer list is yours to export if you leave."],
+      ["Does the AI talk to my customers?", "No. It writes short notes and suggests a next step. Your team owns every customer relationship and makes every call."],
+    ],
+  },
+  "smart-tickets": {
+    deep: {
+      title: "What smart tickets do",
+      lead: "Every call, form and text becomes a ticket with an owner and a due date, so no request depends on whoever remembers.",
+      gets: [
+        ["plus", "A ticket for every request", "Every call, form and text opens a ticket, so nothing lives on a sticky note."],
+        ["user", "One owner each", "Each ticket has one person's name on it. Nothing is left unowned."],
+        ["calendar", "A due date", "Every ticket gets a due date, so follow-ups don't drift."],
+        ["bolt", "Urgent first", "AI sorts tickets by urgency, and urgent ones jump the line."],
+        ["chart", "A clear status", "Anyone on your team can see where each request stands."],
+        ["check", "Closed with a note", "Your team closes each ticket with a short note on what happened."],
+      ],
+      steps: [
+        ["Every request opens a ticket", "Calls, forms and texts, each with an owner and a due date."],
+        ["Urgent ones jump the line", "AI sorts tickets by urgency, using the request types you set."],
+        ["Each ticket closes with a note", "A person on your team closes it and says what happened."],
+      ],
+      wont: ["Close a ticket on its own", "Leave a request without an owner", "Mark a job booked before a person books it", "Message a customer without a person's OK"],
+    },
+    needs: ["The kinds of requests you get", "Who owns each kind", "What counts as urgent for you"],
+    faq: [
+      ["Can the AI close tickets?", "No. AI opens tickets and sorts them by urgency. Your team owns and closes every ticket, with a note."],
+      ["What counts as urgent?", "What you say counts. We set your request types with you, and urgent ones jump the line."],
+      ["Where do tickets come from?", "Every call, form and text opens one, so no request depends on someone remembering it."],
+    ],
+  },
+  "calendar": {
+    deep: {
+      title: "What calendar and callbacks do",
+      lead: "Callback windows and visits in one calendar your team can see. The AI can suggest a time. A person confirms every booking.",
+      gets: [
+        ["calendar", "One shared calendar", "Callback windows and visits in one place your whole team can see."],
+        ["home", "Built from your real hours", "Callback windows come from the hours you actually work."],
+        ["chat", "A suggested window", "The assistant can suggest an open window to the caller, as a request."],
+        ["user", "A person confirms", "Every booking is confirmed by a person on your team, never by the AI."],
+        ["bolt", "Reminders for your team", "AI sends your team reminders, so callbacks you promised stay in front of you."],
+        ["check", "Requests aren't bookings", "A suggested time stays a request until a person confirms it."],
+      ],
+      steps: [
+        ["Windows come from your real hours", "We set your callback hours with you, in one shared calendar."],
+        ["The assistant suggests a window", "To the caller, as a request, not a promise."],
+        ["A person confirms the booking", "Someone on your team checks it and confirms it."],
+      ],
+      wont: ["Book a job on its own", "Show a request as a booking", "Suggest a time outside your hours", "Call or text anyone to confirm a time"],
+    },
+    needs: ["Your real hours, and when you can make callbacks", "Who on your team confirms bookings", "Access to your calendar through an official connection"],
+    faq: [
+      ["Can the AI book jobs?", "No. It suggests a time, and a person confirms every booking. Until then, it's a request, not a booking."],
+      ["Where do the callback times come from?", "From your real hours. We set your callback windows with you, so the assistant only suggests times from your own hours."],
+      ["Do I have to switch calendars?", "Usually not. We start with what you use, and connect it through official connections where they exist."],
+    ],
+  },
+  "notifications": {
+    deep: {
+      title: "What smart notifications do",
+      lead: "Urgent requests go to whoever is on call. Everything else waits for a morning summary. You decide what counts as urgent.",
+      gets: [
+        ["shield", "Your definition of urgent", "You decide what counts as urgent, like an active leak. We write the rules with you."],
+        ["bolt", "Urgent goes to on-call", "Urgent alerts go to whoever is on call, not the whole team."],
+        ["calendar", "A morning summary", "Everything else waits in one summary for the morning."],
+        ["phone", "Phone, email or team chat", "Each alert arrives the way that person chose."],
+        ["home", "Quiet hours respected", "The quiet hours you set stay quiet. Only what you call urgent gets through."],
+        ["layers", "An alert map", "One page that shows what goes to whom, and when."],
+      ],
+      steps: [
+        ["You decide what counts as urgent", "Your rules, written with us, plus who is on call."],
+        ["Urgent alerts go to whoever is on call", "AI reads each request and picks the rule you set."],
+        ["Everything else waits for morning", "In one summary, so quiet hours stay quiet."],
+      ],
+      wont: ["Decide what's urgent for you", "Send every alert to everyone", "Wake anyone up outside the rules you set", "Make the final call on an urgent job. A person does"],
+    },
+    needs: ["What counts as urgent for your business", "Who is on call, and when", "How each person wants alerts: phone, email or team chat"],
+    faq: [
+      ["Will every request wake me up?", "No. Only the ones you call urgent go to whoever is on call. Everything else waits for the morning summary."],
+      ["Who decides what's urgent?", "You do. We write the rules with you, AI matches each request to a rule, and a person makes the final call."],
+      ["How do alerts reach us?", "By phone, email or team chat, whichever each person on your alert map prefers."],
+    ],
+  },
+  "dashboards": {
+    deep: {
+      title: "What you get with dashboards and reports",
+      lead: "The few numbers that matter to you, like calls, leads and callbacks, on one plain page, read together with you every month.",
+      gets: [
+        ["chart", "A few numbers that matter", "We pick a few numbers with you, not every number we can find."],
+        ["layers", "One plain page", "Calls, leads and callbacks together, so you can see what's working without digging."],
+        ["check", "Measured numbers only", "If we didn't measure it, it isn't on the page as fact."],
+        ["shield", "Examples labelled", "Any example or forecast is labelled, so you don't mistake it for a real result."],
+        ["chat", "A short summary", "AI pulls the numbers together and writes a short summary in plain words."],
+        ["users", "Read together monthly", "We walk through it with you every month and explain what to change."],
+      ],
+      steps: [
+        ["We pick the numbers that matter", "A few, chosen with you, like calls, leads and callbacks."],
+        ["They update on one plain page", "AI pulls them together and writes a short summary."],
+        ["We read it together every month", "We explain the numbers and what we'd change. You decide."],
+      ],
+      wont: ["Show a number we didn't measure", "Pass off an example or forecast as a real result", "Guess at numbers you didn't give us, like revenue", "Sell or share your data"],
+    },
+    needs: ["The few numbers you most want to watch", "Access to the tools those numbers come from, through official connections", "Time each month to read the report with us"],
+    faq: [
+      ["Will I need to log in every day?", "Only if you want to. We walk through the report together each month."],
+      ["Are the numbers real?", "Measured numbers only, and examples and forecasts are labelled. We don't guess at revenue. If you choose to share it, it's shown as what you told us."],
+      ["What's on the page?", "The few numbers that matter to you, like calls, leads and callbacks, plus a short summary in plain words."],
+    ],
+  },
+  "call-insights": {
+    deep: {
+      title: "What you get with call insights",
+      lead: "Your calls and chats grouped by topic, so you see the questions people ask most, and we fix your site, profile and scripts to answer them.",
+      gets: [
+        ["layers", "Grouped by topic", "AI groups your calls and chats by what people asked about."],
+        ["chart", "Top questions each month", "Each month you see the questions that came up most."],
+        ["search", "Your top ten, with fixes", "Your top ten caller questions, each with a fix to answer it."],
+        ["globe", "Answers on your site and profile", "We change your site and Google profile so they answer those questions."],
+        ["chat", "Scripts that answer them", "Your phone and chat scripts get the new answers too, once you approve them."],
+        ["shield", "Summaries, not surveillance", "You see summaries by topic. Recordings stay private to your team."],
+      ],
+      steps: [
+        ["Calls and chats are summarized by topic", "AI groups each conversation by what it was about."],
+        ["You see the top questions", "Each month, the questions that came up most."],
+        ["We fix your site, profile and scripts", "With you, so they answer those questions."],
+      ],
+      wont: ["Watch your staff or callers. It's summaries, not surveillance", "Share recordings outside your team", "Change your site or scripts without your OK", "Record a call without telling the caller"],
+    },
+    needs: ["Access to your call and chat summaries, through official connections", "Time each month to decide with us what to change", "Your OK on every change to your site, profile or scripts"],
+    faq: [
+      ["Is this monitoring my staff?", "No. It's summaries, not surveillance. Calls and chats are grouped by topic, and recordings stay private to your team."],
+      ["What do I get each month?", "The questions callers asked most, and fixes for your site, profile and scripts. You start with your top ten caller questions."],
+      ["Who decides what to change?", "You do, with us. AI groups conversations by topic. People decide what to fix, and you approve every change."],
+    ],
+  },
+  "automations": {
+    deep: {
+      title: "What automations do",
+      lead: "The hand-offs your team does by hand, like form to CRM, call to ticket and ticket to alert, done by rules you can read and logged every time.",
+      gets: [
+        ["search", "Your hand-offs, listed", "We list the copying and pasting your team does by hand today."],
+        ["check", "Only the safe ones", "We automate only the hand-offs that are safe to automate."],
+        ["layers", "Form to CRM, call to ticket", "Forms land in your CRM, calls open tickets, and tickets send alerts."],
+        ["chat", "Rules you can read", "Every rule is written in plain words, and you approve it before it runs."],
+        ["spark", "Details filled in", "AI reads incoming messages and fills in the details, so nobody retypes them."],
+        ["chart", "Every run logged", "Each time an automation runs, it's logged, so you can see what it did."],
+      ],
+      steps: [
+        ["We list the hand-offs", "The ones your team does by hand today."],
+        ["We automate the safe ones", "With rules you can read and approve before they run."],
+        ["Every run is logged", "So you can see what ran, and when."],
+      ],
+      wont: ["Send or move money", "Message a customer without a person's OK", "Run a rule you haven't approved", "Run without leaving a log"],
+    },
+    needs: ["A walk-through of the hand-offs your team does by hand", "Access to the tools involved, through official connections", "Your yes on every rule before it runs"],
+    faq: [
+      ["What can be automated?", "The boring hand-offs: form to CRM, call to ticket, ticket to alert. We list yours first, and automate only the safe ones."],
+      ["Can it send money or messages?", "It never sends money. Anything a customer would see waits for a person, and nothing runs without a rule you approved."],
+      ["How do I know what it did?", "Every run is logged, and every rule is written in words you can read."],
+    ],
+  },
+  "integrations": {
+    deep: {
+      title: "What integrations do",
+      lead: "The tools you already use, connected through their official connections, with a plain answer when a connection doesn't exist.",
+      gets: [
+        ["layers", "A map of your tools", "Every tool you use today, and how each one will connect."],
+        ["cube", "Official connections only", "We connect through each tool's own official connection."],
+        ["calendar", "Calendars, email and CRMs", "The everyday tools that hold your customers, jobs and appointments."],
+        ["check", "Every connection tested", "We set up and test each connection before you rely on it."],
+        ["chat", "A plain answer", "If a connection doesn't exist, we tell you plainly."],
+        ["shield", "Access you control", "No password sharing. We ask for the least access we need, and you can remove it anytime."],
+      ],
+      steps: [
+        ["We list the tools you use", "And map how each one should connect."],
+        ["We connect them through official connections", "Set up and tested by a person. AI moves details between tools inside the rules."],
+        ["We tell you when a connection doesn't exist", "Plainly, instead of forcing one."],
+      ],
+      wont: ["Ask for or share a password", "Use anything but an official connection", "Ask for more access than we need", "Make you switch tools that already work"],
+    },
+    needs: ["A list of the tools you use today", "Access through each tool's own invite, never a password", "Your OK on the connection map before we connect anything"],
+    faq: [
+      ["Do I have to switch software?", "Usually not. We start with what you use and connect it through official connections where they exist."],
+      ["What if two tools can't connect?", "We tell you plainly. If an official connection doesn't exist, we say so instead of sharing passwords or forcing a workaround."],
+      ["Who can see my data?", "Only the people you approve. We ask for the least access we need, and you can remove it anytime."],
+    ],
+  },
+  "email-sequences": {
+    deep: {
+      title: "What email follow-up sequences do",
+      lead: "A short series of welcome and follow-up emails, written with you, approved before it starts, and sent only to people who signed up.",
+      gets: [
+        ["mail", "A short series", "A welcome, tips and a seasonal check-in, written with you."],
+        ["check", "Approved before it starts", "You read and approve every email before the series begins."],
+        ["users", "Only people who signed up", "It goes only to people who asked to hear from you. No bought or rented lists."],
+        ["x", "One-click unsubscribe", "Every email has an unsubscribe that always works."],
+        ["shield", "Spam check", "AI drafts versions and flags anything that reads like spam."],
+        ["chart", "Reviewed monthly", "We look at the results with you every month."],
+      ],
+      steps: [
+        ["We write a short series with you", "A welcome, tips and a seasonal check-in."],
+        ["You approve every email", "Before the series starts. Nothing goes out unread."],
+        ["It goes only to people who signed up", "With one-click unsubscribe in every email."],
+      ],
+      wont: ["Email anyone who didn't sign up", "Use a bought or rented list", "Send an email you haven't approved", "Hide or break the unsubscribe"],
+    },
+    needs: ["Your list of people who signed up to hear from you", "Your tips, and what's coming up each season", "Your OK on every email before the series starts"],
+    faq: [
+      ["Can you email my whole customer list?", "Only people who signed up to hear from you, with a clear unsubscribe. That's the law and our rule."],
+      ["What goes in the series?", "A welcome, tips and a seasonal check-in. You start with a three-email welcome series, drafted for your OK."],
+      ["What if someone unsubscribes?", "Unsubscribe always works, in one click, and they don't get the series again."],
+    ],
+  },
+  "care-plan": {
+    deep: {
+      title: "What you get with a monthly care plan",
+      lead: "A real person checks in every month, makes the changes you ask for, and fixes anything we built that breaks. What that covers is written down first.",
+      gets: [
+        ["user", "A monthly check-in", "A short call or message with a real person: what's working, what's not, what's next."],
+        ["hammer", "We fix what we built", "If something we built breaks, like the site, a form or an AI helper, we fix it."],
+        ["send", "Small changes", "New hours, new photos, a new service: text or email us, and a person handles it."],
+        ["check", "Shown to you first", "Every change is shown to you before it's live."],
+        ["spark", "AI tuning", "We read what your AI helpers said, fix wrong answers and add new questions, with you."],
+        ["shield", "Updates and backups", "Software updates tested first, backups kept, and an alert if something looks off."],
+      ],
+      steps: [
+        ["A person checks in every month", "A short call or message, with a plain-language report and your questions answered."],
+        ["We make the changes you ask for", "Text or email us. A person makes the change and shows you before it's live."],
+        ["If something we built breaks, we fix it", "What that covers is written down before we start."],
+      ],
+      wont: ["Disappear after launch day", "Hand you a ticket queue instead of a person", "Put a change live before you've seen it", "Start without writing down what \"we fix it\" covers"],
+    },
+    needs: ["A way to reach you each month, by call or message", "Your changes, by text or email, when you need them", "Your OK on what \"we fix it\" covers, in writing"],
+    faq: [
+      ["How long do you support a build?", "As long as you want us. Care runs month to month after launch."],
+      ["What does \"we fix it\" cover?", "Anything we built that stops working the way we agreed. We put the details in writing before we start."],
+      ["How do I ask for a change?", "Text or email us. A person makes the change and shows you before it goes live. You'll have a person to reach, not a ticket queue."],
+    ],
+  },
+};
+for (const [slug, m] of Object.entries(PRODUCT_MORE)) if (m.deep && !PRODUCT_DEEP[slug]) PRODUCT_DEEP[slug] = m.deep;

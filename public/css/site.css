@@ -2434,5 +2434,11 @@ html:not([data-motion="reduce"]) .ph-art > img { animation: ph-drift 26s ease-in
   .pv-table td::before { content: attr(data-label); display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute); }
 }
 
+/* ---------- v21e: what we need from you ---------- */
+.nd-list { list-style: none; margin: clamp(22px, 3vw, 34px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.nd-list li { display: grid; gap: 14px; align-content: start; padding: 24px; border-radius: var(--r-l); background: #fff; box-shadow: 0 0 0 1px var(--line); font-size: 1.05rem; font-weight: 600; }
+.nd-list .n { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--neon); color: var(--ink); font-weight: 700; }
+@media (max-width: 760px) { .nd-list { grid-template-columns: minmax(0, 1fr); } }
+
 /* Form honeypot: off-screen for people, still in the form for bots. */
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
