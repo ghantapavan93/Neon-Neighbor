@@ -1640,11 +1640,14 @@ function renderSearch() {
     window.__closeMenus?.();
     opener = from instanceof HTMLElement ? from : null;
     el.hidden = false; document.body.style.overflow = "hidden";
+    // Everything behind the search is out of reach for keyboards and screen readers until it closes.
+    [...document.body.children].forEach((n) => { if (n !== el && !n.inert) { n.inert = true; n.dataset.srchInert = ""; } });
     input.value = ""; draw();
     requestAnimationFrame(() => { el.classList.add("show"); input.focus(); });
   };
   function close(restore = true) {
     el.classList.remove("show"); el.hidden = true; document.body.style.overflow = "";
+    $$("[data-srch-inert]").forEach((n) => { n.inert = false; delete n.dataset.srchInert; });
     if (restore) opener?.focus?.();
   }
   window.__openSearch = open;
@@ -2762,21 +2765,21 @@ function renderShell() {
     <div class="f-top"><div><a class="logo" href="#/"><span class="logo-mark" aria-hidden="true"><i></i></span>${esc(BRAND.name)}</a><p>${esc(BRAND.line)} An Austin crew for local businesses and artists.</p><span class="pill pill-glass">${icon("shield")} Every AI we build says it's an AI</span></div>
       <div class="row">${btn("Get my plan", "#/start", { v: "neon" })}${btn("Ask our AI", null, { v: "ghost", attrs: "data-open-chat", tile: false })}</div></div>
     <div class="f-cols f-cols-5" aria-label="Everything we build">
-      ${PILLARS.map((pl) => `<div class="f-col"><h4><a href="#/products/${pl.slug}">${esc(pl.name)}</a></h4>${list(productsOf(pl.slug).map((p) => [p.name, `#/products/${p.slug}`]))}</div>`).join("")}
+      ${PILLARS.map((pl) => `<div class="f-col"><h2><a href="#/products/${pl.slug}">${esc(pl.name)}</a></h2>${list(productsOf(pl.slug).map((p) => [p.name, `#/products/${p.slug}`]))}</div>`).join("")}
     </div>
     <div class="f-cols f-cols-6 f-row2">
-      <div class="f-col"><h4>Services</h4>${svcCol}${toggle(SERVICES.reduce((n, s) => n + s.features.length, 0))}</div>
-      <div class="f-col"><h4>Who we help</h4>${list(INDUSTRIES.map((i) => [i.name, `#/industries/${i.slug}`]), 8)}${toggle(INDUSTRIES.length)}</div>
-      <div class="f-col"><h4>Free tools</h4>${list([...TOOLS.map((t) => [t.name, `#/tools/${t.slug}`]), ["Build my plan", "#/start"], ["See it work", "#/see-it-work"]])}</div>
-      <div class="f-col"><h4>Our work</h4>${list(WORK.map((w) => [w.title, `#/work/${w.slug}`]), 5)}${toggle(WORK.length)}</div>
-      <div class="f-col"><h4>Resources</h4>${list([["Questions and answers", "#/faq"], ["Guides", "#/guides"], ["Use cases", "#/use-cases"], ["Plain-words glossary", "#/glossary"], ["Lead-leak check", "#/tools/lead-leak-check"], ["Mystery shop", "#/mystery-shop"], ["See it work", "#/see-it-work"], ["Our AI promise", "#/ai-promise"], ["Sitemap", "#/sitemap"]])}</div>
-      <div class="f-col"><h4>Company</h4>${list([["About us", "#/about"], ["How we work", "#/how-we-work"], ["Words we work by", "#/credo"], ["Your first year", "#/journey"], ["Pricing", "#/pricing"], ["Contact", "#/contact"], ["Trust center", "#/trust"], ["Our AI promise", "#/ai-promise"], ["Privacy", "#/privacy"], ["Terms", "#/terms"], ["Accessibility", "#/accessibility"], ...(FILM_URL ? [["Austin at 9 p.m. in 3D", FILM_URL, true]] : [])])}</div>
+      <div class="f-col"><h2>Services</h2>${svcCol}${toggle(SERVICES.reduce((n, s) => n + s.features.length, 0))}</div>
+      <div class="f-col"><h2>Who we help</h2>${list(INDUSTRIES.map((i) => [i.name, `#/industries/${i.slug}`]), 8)}${toggle(INDUSTRIES.length)}</div>
+      <div class="f-col"><h2>Free tools</h2>${list([...TOOLS.map((t) => [t.name, `#/tools/${t.slug}`]), ["Build my plan", "#/start"], ["See it work", "#/see-it-work"]])}</div>
+      <div class="f-col"><h2>Our work</h2>${list(WORK.map((w) => [w.title, `#/work/${w.slug}`]), 5)}${toggle(WORK.length)}</div>
+      <div class="f-col"><h2>Resources</h2>${list([["Questions and answers", "#/faq"], ["Guides", "#/guides"], ["Use cases", "#/use-cases"], ["Plain-words glossary", "#/glossary"], ["Lead-leak check", "#/tools/lead-leak-check"], ["Mystery shop", "#/mystery-shop"], ["See it work", "#/see-it-work"], ["Our AI promise", "#/ai-promise"], ["Sitemap", "#/sitemap"]])}</div>
+      <div class="f-col"><h2>Company</h2>${list([["About us", "#/about"], ["How we work", "#/how-we-work"], ["Words we work by", "#/credo"], ["Your first year", "#/journey"], ["Pricing", "#/pricing"], ["Contact", "#/contact"], ["Trust center", "#/trust"], ["Our AI promise", "#/ai-promise"], ["Privacy", "#/privacy"], ["Terms", "#/terms"], ["Accessibility", "#/accessibility"], ...(FILM_URL ? [["Austin at 9 p.m. in 3D", FILM_URL, true]] : [])])}</div>
     </div>
     <div class="f-base"><span>© 2026 ${esc(BRAND.name)} · ${esc(BRAND.city)}</span><span>${esc(BRAND.note)}</span><button type="button" class="f-srch" data-open-search>${icon("search")}Search the site<kbd aria-hidden="true">/</kbd></button><button type="button" id="motionToggle" aria-pressed="${motionOff()}">${motionOff() ? "Allow motion" : "Reduce motion"}</button></div>
   </div>`;
   // Phones: each footer column folds behind its heading, so the footer doesn't bury the page.
   $$(".f-col", $("#footer")).forEach((col) => {
-    const h = col.querySelector("h4"); if (!h) return;
+    const h = col.querySelector("h2"); if (!h) return;
     const b = document.createElement("button");
     b.type = "button"; b.className = "f-acc"; b.setAttribute("aria-expanded", "false");
     b.innerHTML = `<span class="sr">${esc(h.textContent)}: show or hide links</span>${icon("chevron")}`;
@@ -2838,7 +2841,7 @@ function wireHeader() {
 
 // ---------------------------------------------------------------- chat assistant
 function renderChat() {
-  const fab = document.createElement("div"); fab.className = "chat-fab"; fab.id = "chatFab";
+  const fab = document.createElement("aside"); fab.className = "chat-fab"; fab.id = "chatFab"; fab.setAttribute("aria-label", "Chat");
   fab.innerHTML = `<div class="chat-toast" data-toast><span>Have a question? Chat with our AI</span><button type="button" aria-label="Dismiss" data-toast-x>${icon("x")}</button></div><button type="button" class="chat-open" data-open-chat aria-label="Open chat with our AI assistant">${icon("chat")}</button>`;
   const box = document.createElement("section"); box.className = "chat"; box.id = "chat"; box.setAttribute("aria-label", "Chat with our AI assistant"); box.setAttribute("role", "dialog");
   box.innerHTML = `<div class="chat-h"><span class="av" aria-hidden="true"><i></i></span><div><b>${esc(BRAND.name)} AI</b><small>An AI assistant, not a person</small></div><button type="button" data-chat-x aria-label="Close chat">${icon("x")}</button></div>
@@ -2949,6 +2952,8 @@ function render(opts = {}) {
   main.innerHTML = page.html;
   main.classList.remove("pg-enter"); void main.offsetWidth; if (!first && !opts.vt) main.classList.add("pg-enter");
   document.title = p[0] === "home" ? page.title : `${page.title} · ${BRAND.name}`;
+  const desc = document.querySelector('meta[name="description"]');
+  if (desc) desc.content = ($(".lead", main)?.textContent.trim() || BRAND.line).slice(0, 160);
   pageDark = !!page.dark; $("#header").classList.toggle("dark", pageDark); window.__solid?.();
   const top = { industries: "who", services: "services", products: "services", tools: "tools", guides: "tools", work: "work" }[p[0]] || null;
   $$("[data-menu]").forEach((b) => b.toggleAttribute("data-here", b.dataset.menu === top));
