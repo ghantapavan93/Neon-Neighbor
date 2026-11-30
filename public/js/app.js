@@ -1011,7 +1011,7 @@ function toolBody(slug) {
   if (slug === "story-finder") return `<div class="tool-box"><label style="display:grid;gap:6px;font-weight:600">What does your business do?<input class="field" data-t-biz placeholder="Family-run holiday lighting company in Austin"></label><label style="display:grid;gap:6px;font-weight:600">Anything new or unusual lately?<textarea class="field" data-t-in placeholder="We lit up a children's hospital wing for free. Our oldest customer has been with us 15 years."></textarea></label>${btn("Find story ideas", null, { v: "neon", attrs: "data-t-go" })}<div class="tool-out" data-t-out aria-live="polite">Three story ideas show up here.</div><p class="fine" data-t-note data-ai-off="${RULES_NOTE}" style="margin:0">AI ideas only. Every fact has to be true, and editors decide what runs.</p></div>`;
   if (slug === "profile-checkup") return `<div class="tool-box"><div>${PROFILE_CHECKS.map(([q], i) => `<label class="check-row"><input type="checkbox" data-pc="${i}"><span>${esc(q)}</span></label>`).join("")}</div><div style="display:flex;gap:18px;align-items:center"><span class="score" data-score>0</span><span class="fine">out of 100</span></div><div data-fixes></div><p class="fine" style="margin:0">A self-check based only on your answers. It doesn't look at your real profile, and the number isn't a rating of your business.</p></div>`;
   if (slug !== "missed-call-math") return `<div class="tool-box"><p class="note" style="margin:0">This tool isn't built yet.</p>${btn("See every free tool", "#/tools", { v: "ink", size: "s" })}</div>`;
-  return `<div class="tool-box"><div class="num-grid"><label>Calls you miss in a typical week<input class="field" type="number" min="0" inputmode="numeric" placeholder="For example, 5" data-n="calls"></label><label>Out of 10 missed callers, how many would have booked?<input class="field" type="number" min="0" max="10" inputmode="numeric" placeholder="For example, 3" data-n="rate"></label><label>Average job value ($)<input class="field" type="number" min="0" inputmode="numeric" placeholder="For example, 300" data-n="value"></label></div><div class="tool-out" data-mc aria-live="polite"></div><p class="fine" style="margin:0">Your numbers, your estimate. This isn't a promise of what any service will do.</p></div>`;
+  return `<div class="tool-box"><div class="num-grid"><label>Calls you miss in a typical week<input class="field" type="number" min="0" max="500" step="1" inputmode="numeric" placeholder="For example, 5" data-n="calls"></label><label>Out of 10 missed callers, how many would have booked?<input class="field" type="number" min="0" max="10" step="1" inputmode="numeric" placeholder="For example, 3" data-n="rate"></label><label>Average job value ($)<input class="field" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="For example, 300" data-n="value"></label></div><div class="tool-out" data-mc aria-live="polite"></div><p class="fine" style="margin:0">Your numbers, your estimate. This isn't a promise of what any service will do.</p></div>`;
 }
 
 // ---------------------------------------------------------------- rule-based drafts (when no AI is available)
@@ -1048,10 +1048,11 @@ function ruleBlogIdeas(text) {
     if (/^(can|do) you/.test(l)) return "Say what you do, what you don't, and how to ask.";
     return "Answer it the way you would on the phone, with a photo from a real job.";
   };
-  const ideas = qs.map((q) => [`${q.charAt(0).toUpperCase()}${q.slice(1)}?`, what(q)]);
-  [["What to expect on a first visit", "Walk through a first visit, step by step."], ["Questions to ask before you hire anyone", "Help readers choose well, even if they don't choose you."], ["What we see most this season", "Share what's coming up now, from your own recent jobs."]]
-    .forEach((x) => { if (ideas.length < 5) ideas.push(x); });
-  return ideas.map(([t, w], i) => `${i + 1}. ${t}\n   What to answer: ${w}`).join("\n\n");
+  // The owner's own questions come first. Starter ideas fill the list to five and say they're starters.
+  const ideas = qs.map((q) => [`${q.charAt(0).toUpperCase()}${q.slice(1)}?`, `What to answer: ${what(q)}`]);
+  [["What to expect on a first visit", "Walk through a first visit, step by step."], ["Questions to ask before you hire anyone", "Help readers choose well, even if they don't choose you."], ["What we see most this season", "Share what's coming up now, from your own recent jobs."], ["Small checks you can do yourself", "Safe, simple things an owner can look at before calling anyone."], ["When to call a pro, and when it can wait", "Be straight about what can wait and what can't."]]
+    .forEach(([t, w]) => { if (ideas.length < 5) ideas.push([t, `A starter idea, not one of your questions: ${w}`]); });
+  return ideas.map(([t, w], i) => `${i + 1}. ${t}\n   ${w}`).join("\n\n");
 }
 function ruleStoryAngles(text, biz) {
   const lines = text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length > 8);
@@ -1065,8 +1066,11 @@ function ruleStoryAngles(text, biz) {
   const used = new Set();
   const angles = kinds.map(([re, label, outlet]) => { const s = pick(re); if (!s || used.has(s)) return null; used.add(s); return [label, s, outlet]; }).filter(Boolean);
   lines.filter((s) => !used.has(s)).forEach((s) => { if (angles.length < 3) angles.push(["Something new at " + biz, s, "Local paper, neighborhood newsletter"]); });
-  [["A timely tip", `What ${biz} wants neighbors to know this season.`, "Local TV morning show, newsletters"]].forEach((x) => { if (angles.length < 3) angles.push(x); });
-  return angles.slice(0, 3).map(([label, s, outlet], i) => `${i + 1}. ${label}\n   From what you wrote: "${s.replace(/\.$/, "")}."\n   Who might care: ${outlet}.`).join("\n\n") + "\n\nEvery fact has to be true and checked. Editors decide what runs.";
+  // Fill to three with ideas to check. They're marked, so nothing reads as a quote of what the owner wrote.
+  const told = angles.slice(0, 3).map((x) => [...x, true]);
+  [["A timely tip", `What ${biz} wants neighbors to know this season.`, "Local TV morning show, newsletters"], ["A people story", `The person behind ${biz}, and why they started.`, "Newspaper feature, local podcast"], ["A good-neighbor story", `Something ${biz} does for the neighborhood, if it's true.`, "Neighborhood news, local TV"]]
+    .filter(([label]) => !told.some(([l]) => l === label)).forEach((x) => { if (told.length < 3) told.push([...x, false]); });
+  return told.map(([label, s, outlet, own], i) => `${i + 1}. ${label}\n   ${own ? `From what you wrote: "${s.replace(/\.$/, "")}."` : `An idea to check, not from what you wrote: ${s}`}\n   Who might care: ${outlet}.`).join("\n\n") + "\n\nEvery fact has to be true and checked. Editors decide what runs.";
 }
 
 // Tools whose box is the shared "AI draft" layout (input, button, output, note).
@@ -1102,11 +1106,22 @@ function wireTool(slug, root) {
     $$("[data-pc]", root).forEach((b) => b.addEventListener("change", () => { touched = true; draw(); })); touched = $$("[data-pc]", root).some((b) => b.checked); draw(); return;
   }
   if (slug === "missed-call-math") {
+    // Whole numbers inside these bounds only. A number outside them is explained, never quietly changed.
+    const BOUNDS = { calls: [500, "missed calls a week, 0 to 500"], rate: [10, "callers who'd book, 0 to 10"], value: [100000, "job value, $0 to $100,000"] };
+    const usd = (x, cents) => x.toLocaleString("en-US", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
     const draw = () => {
-      const n = (k) => Math.max(0, Number($(`[data-n="${k}"]`, root).value) || 0);
-      if ($$("[data-n]", root).some((i) => i.value === "")) { $("[data-mc]", root).innerHTML = `<span class="fine">Type your own three numbers to see your estimate.</span>`; return; }
-      const month = Math.round(n("calls") * 4.33 * Math.min(10, n("rate")) / 10 * n("value"));
-      $("[data-mc]", root).innerHTML = `By your numbers, missed calls could be costing about <b>$${month.toLocaleString()}</b> a month in jobs that went elsewhere.<br><small class="fine">How we got it: ${n("calls")} missed calls a week × 4.33 weeks × ${Math.min(10, n("rate"))} in 10 who'd book × $${n("value").toLocaleString()} a job.</small>`;
+      const inputs = $$("[data-n]", root); const out = $("[data-mc]", root);
+      if (inputs.some((i) => i.value === "" && !i.validity.badInput)) { inputs.forEach((i) => i.removeAttribute("aria-invalid")); out.innerHTML = `<span class="fine">Type your own three numbers to see your estimate.</span>`; return; }
+      const v = {}; const bad = [];
+      inputs.forEach((i) => {
+        const k = i.dataset.n; const x = Number(i.value); const good = i.value !== "" && Number.isInteger(x) && x >= 0 && x <= BOUNDS[k][0];
+        i.setAttribute("aria-invalid", String(!good)); if (good) v[k] = x; else bad.push(BOUNDS[k][1]);
+      });
+      if (bad.length) { out.innerHTML = `<span class="fine">Please check ${bad.length > 1 ? "these numbers" : "this number"}. Whole numbers only: ${esc(bad.join("; "))}.</span>`; return; }
+      // 4.33 weeks a month, kept in whole numbers (x 433, / 1000) so nothing drifts. The estimate rounds to the nearest $10, halves up.
+      const units = v.calls * 433 * v.rate * v.value; // dollars x 1,000
+      const month = Math.round(units / 10000) * 10;
+      out.innerHTML = `By your numbers, missed calls could be costing about <b>$${usd(month)}</b> a month in jobs that went elsewhere.<br><small class="fine">How we got it: ${v.calls} missed calls a week × 4.33 weeks × ${v.rate} in 10 who'd book × $${usd(v.value)} a job comes to $${usd(units / 1000, true)}, rounded to the nearest $10.</small>`;
     };
     $$("[data-n]", root).forEach((i) => i.addEventListener("input", draw)); draw(); return;
   }
