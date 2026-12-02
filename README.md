@@ -18,6 +18,7 @@ Website for a small Austin agency that helps local service businesses get found 
 │   ├── js/app.js        Hash router, page renderers and interactions
 │   ├── js/data.js       All site content as plain data
 │   ├── js/fx.js         Motion effects
+│   ├── film/            The 3D film at /film/: film.js drives the scene in world.js (three.js) by scroll
 │   └── img/             WebP photos at 800 and 1600 px, plus phone screenshots
 ├── vercel.json          Output directory and response headers
 └── .env.example         Settings the backend reads

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1430">
+<meta name="description" content="Austin at 9 p.m., in 3D: one night, one leak, one phone call, followed from dusk to the next morning. A short scroll film from Neon Neighbor.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Austin at 9 p.m., in 3D · Neon Neighbor">
+<meta property="og:description" content="One night, one leak, one phone call. A short scroll film in 3D.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%230e1430%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%23ffd23f%22/%3E%3C/svg%3E">
+<title>Austin at 9 p.m., in 3D · Neon Neighbor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&display=swap">
+<link rel="stylesheet" href="film.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#film">Skip to the story</a>
+
+<div class="stage" aria-hidden="true">
+  <img class="still" src="/img/austin-night-1600.webp" srcset="/img/austin-night-800.webp 800w, /img/austin-night-1600.webp 1600w" sizes="100vw" alt="">
+  <canvas class="scene"></canvas>
+  <div class="veil"></div>
+</div>
+
+<header class="bar">
+  <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"><i></i></span>Neon Neighbor</a>
+  <span class="clock" aria-hidden="true"><i></i><span data-clock>8:43 P.M.</span></span>
+  <a class="back" href="/#/nine-pm">Back to the site</a>
+</header>
+
+<nav class="rail" aria-label="Chapters">
+  <ol>
+    <li><button type="button" data-goto="0" aria-current="true"><span>Dusk</span></button></li>
+    <li><button type="button" data-goto="1"><span>The leak</span></button></li>
+    <li><button type="button" data-goto="2"><span>The call</span></button></li>
+    <li><button type="button" data-goto="3"><span>Found</span></button></li>
+    <li><button type="button" data-goto="4"><span>Morning</span></button></li>
+    <li><button type="button" data-goto="5"><span>A new day</span></button></li>
+  </ol>
+</nav>
+
+<main id="film" class="film" tabindex="-1">
+  <section class="ch" data-ch="0" aria-labelledby="ch0">
+    <div class="card">
+      <p class="when"><b>01</b> 8:43 p.m. · Dusk</p>
+      <h1 id="ch0">Austin, <span class="lit">after closing</span></h1>
+      <p>The bats leave the bridge. Most shops have locked up for the night. Their phones haven't.</p>
+      <p class="hint" data-hint>Scroll to move through one night <span aria-hidden="true">↓</span></p>
+    </div>
+  </section>
+  <section class="ch" data-ch="1" aria-labelledby="ch1">
+    <div class="card">
+      <p class="when"><b>02</b> 9:03 p.m. · The leak</p>
+      <h2 id="ch1">Water through the <span class="lit">kitchen ceiling</span></h2>
+      <p>Across town, a pipe gives way. The homeowner grabs a phone and looks for someone who will pick up tonight.</p>
+    </div>
+  </section>
+  <section class="ch" data-ch="2" aria-labelledby="ch2">
+    <div class="card">
+      <p class="when"><b>03</b> 9:04 p.m. · The call</p>
+      <h2 id="ch2">The line answers, and <span class="lit">says what it is</span></h2>
+      <p>The plumber's after-hours line answers in the shop's name. It says it's an AI and that the call is recorded, takes the details, and promises a callback, not a price. The lamp in the shop comes on.</p>
+      <ol class="talk" aria-label="The call, as it happens">
+        <li class="ai"><b>AI assistant</b>Thanks for calling Example Plumbing Co. I'm an AI assistant, and this call is recorded.</li>
+        <li class="caller"><b>Caller</b>Water's coming through my kitchen ceiling.</li>
+        <li class="ai"><b>AI assistant</b>I'll take the details so a person can call you back first thing.</li>
+      </ol>
+    </div>
+  </section>
+  <section class="ch" data-ch="3" aria-labelledby="ch3">
+    <div class="card">
+      <p class="when"><b>04</b> 9:36 p.m. · Seen from above</p>
+      <h2 id="ch3">Out of a whole city, <span class="lit">one clear name</span></h2>
+      <p>People find the businesses that are easy to understand: a clear profile, a fast site, real reviews. Nobody can promise the top spot. We work on making you easy to find, and easy to trust.</p>
+    </div>
+  </section>
+  <section class="ch" data-ch="4" aria-labelledby="ch4">
+    <div class="card">
+      <p class="when"><b>05</b> 6:37 a.m. · Next morning</p>
+      <h2 id="ch4">A person <span class="lit">calls back</span></h2>
+      <p>The request is waiting, with the details already written down. First thing, a person from the shop calls back. Nobody stayed up, and nobody had to guess what happened.</p>
+    </div>
+  </section>
+  <section class="ch" data-ch="5" aria-labelledby="ch5">
+    <div class="card card-end">
+      <p class="when"><b>06</b> 6:51 a.m. · A new day</p>
+      <h2 id="ch5">Your business, <span class="lit">lit up.</span></h2>
+      <p>Real humans. Smart AI. One Austin crew that builds it with you, and is still here a year later.</p>
+      <div class="cta">
+        <a class="btn btn-neon" href="/#/start"><span>Build my plan</span><span class="tile" aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="/#/nine-pm/sandbox"><span>Run the call yourself</span></a>
+      </div>
+      <p class="fine">A fictional night, made in 3D for this site. Times and events are illustrative, not results from a client.</p>
+    </div>
+  </section>
+</main>
+
+<p class="status" data-status role="status">Loading the city…</p>
+<script type="module" src="film.js"></script>
+</body>
+</html>

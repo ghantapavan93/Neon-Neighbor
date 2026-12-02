@@ -30,6 +30,8 @@ function loadMotionPref() {
   try { const v = localStorage.getItem(MOTION_KEY); if (v === "reduce" || v === "allow") document.documentElement.dataset.motion = v; } catch { /* storage blocked */ }
 }
 const EXT = 'target="_blank" rel="noopener"';
+// The 3D film opens in a new tab only when it lives on another site; on the same site it opens in place.
+const FILM_EXT = /^https?:/.test(FILM_URL) ? EXT : "";
 // Slug maps have no prototype, so #/services/constructor can't resolve to a built-in.
 const bySlug = (list) => Object.assign(Object.create(null), Object.fromEntries(list.map((x) => [x.slug, x])));
 const SVC = bySlug(SERVICES);
@@ -750,7 +752,7 @@ function casePage(w) {
     <section class="sec"><div class="wrap case">
       <div class="rv"><h2>The problem</h2><p>${esc(w.problem)}</p><h2>What we built</h2><ul class="ticks">${w.built.map((b) => `<li>${icon("check")}<span>${esc(b)}</span></li>`).join("")}</ul><h2>What's next</h2><p>${esc(w.next)}</p></div>
       <aside class="case-box rv"><p class="label">Status</p><div>${statusTag(w.status)}</div>${w.permission ? `<p class="label" style="margin-top:8px">Permission</p><div><span class="tag tag-concept">${esc(w.permission)}</span></div>` : ""}<p class="label" style="margin-top:8px">Services</p><div class="row">${w.tags.map((t) => `<a class="tag" href="#/services/${t}" style="text-decoration:none">${esc(SVC[t].name)}</a>`).join("")}</div>
-        ${w.tel ? btn("Call and test it yourself", `tel:${w.tel}`, { v: "neon" }) : ""}${w.link ? btn(w.linkLabel || "See the live site", w.link, { v: "ink", attrs: EXT }) : ""}${w.film && FILM_URL ? btn("Open the 3D film", FILM_URL, { v: "ink", attrs: EXT }) : ""}
+        ${w.tel ? btn("Call and test it yourself", `tel:${w.tel}`, { v: "neon" }) : ""}${w.link ? btn(w.linkLabel || "See the live site", w.link, { v: "ink", attrs: EXT }) : ""}${w.film && FILM_URL ? btn("Open the 3D film", FILM_URL, { v: "ink", attrs: FILM_EXT }) : ""}
         ${w.permission ? '<p class="fine" style="margin:6px 0 0">Shown while the client\'s OK is pending. Details may change.</p>' : ""}</aside>
     </div></section>
     ${ledgerBlock(w)}
@@ -1292,7 +1294,7 @@ PAGES["see-it-work"] = () => {
     { tag: "On request", title: "Mystery shop", body: "With your OK, a person on our team contacts your business like a customer would, then reports what happened.", mock: mocks.calls(), action: btn("How it works", "#/mystery-shop", { v: "ink" }) },
     { tag: "Staged sample", title: "Austin at 9 p.m., step by step", body: "One customer from search to review, from three points of view, plus a call lab of ten hard moments.", mock: mocks.notify(), action: btn("Follow the night", "#/nine-pm", { v: "ink" }) },
     FILM_URL
-      ? { tag: "Built", title: "Austin at 9 p.m., in 3D", body: "A scroll-driven film we built to show what a website can feel like.", mock: mocks.video(), action: btn("Open the 3D film", FILM_URL, { v: "ink", attrs: EXT }) }
+      ? { tag: "Built", title: "Austin at 9 p.m., in 3D", body: "A scroll-driven film we built to show what a website can feel like.", mock: mocks.video(), action: btn("Open the 3D film", FILM_URL, { v: "ink", attrs: FILM_EXT }) }
       : { tag: "Interactive example", title: "Which sign made the phone ring?", body: "Filter a sample week of calls by source and see which ones got answered.", mock: mocks.dash(), action: btn("Try call capture", "#/products/call-capture", { v: "ink" }) },
   ];
   return {
@@ -2559,7 +2561,7 @@ lit.goal ??= "calls";
 // "Austin at 9 p.m.": one fictional customer, three points of view. #/nine-pm/lab jumps to the call lab.
 PAGES["nine-pm"] = (parts) => ({
   title: "Austin at 9 p.m.", dark: true, anchor: ({ lab: "call-lab", sandbox: "sandbox" })[parts[1]] || null,
-  html: `<section class="panel p-photo page-hero np-hero"><div class="bg">${photo("night-storefront", { decor: true, eager: true })}</div><div class="wrap"><a class="crumb" href="#/see-it-work">${icon("back")}See it work</a><span class="pill" style="justify-self:start">${icon("play")} Fictional scenario</span><h1 class="d-xl" style="color:#fff">Austin at <span class="neon">9 p.m.</span></h1><p class="lead">One customer. One problem. One connected business. Follow the same night from three points of view.</p><div class="row">${btn("Hear the sample call", null, { v: "neon", attrs: 'data-open-call="plumbing"' })}${FILM_URL ? btn("Watch the 3D film", FILM_URL, { v: "ink", attrs: EXT }) : ""}</div></div></section>
+  html: `<section class="panel p-photo page-hero np-hero"><div class="bg">${photo("night-storefront", { decor: true, eager: true })}</div><div class="wrap"><a class="crumb" href="#/see-it-work">${icon("back")}See it work</a><span class="pill" style="justify-self:start">${icon("play")} Fictional scenario</span><h1 class="d-xl" style="color:#fff">Austin at <span class="neon">9 p.m.</span></h1><p class="lead">One customer. One problem. One connected business. Follow the same night from three points of view.</p><div class="row">${btn("Hear the sample call", null, { v: "neon", attrs: 'data-open-call="plumbing"' })}${FILM_URL ? btn("Watch the 3D film", FILM_URL, { v: "ink", attrs: FILM_EXT }) : ""}</div></div></section>
   <section class="sec np"><div class="wrap">
     <div class="head rv"><span class="pill" style="justify-self:start">Choose a point of view</span><h2 class="d-m">Same night, <span class="hl">three stories</span></h2><p class="lead">Switch views to see what the homeowner feels, what the owner sees, and what we built to make each step work.</p></div>
     <div class="np-views" role="group" aria-label="Point of view">${NINE_PM.views.map(([k, l, ic], i) => `<button type="button" data-np-view="${k}" aria-pressed="${i === 0}">${icon(ic)}${esc(l)}</button>`).join("")}</div>
@@ -2954,7 +2956,7 @@ function renderShell() {
     return `<details><summary>${esc(m.title)}${icon("chevron")}</summary><div class="d-links">${body}<a href="${m.all[1]}"><span class="ic">${icon("arrow")}</span><b>${esc(m.all[0])}</b></a></div></details>`;
   };
   $("#drawer").innerHTML = `<button type="button" class="d-srch" data-open-search>${icon("search")}<span>Search the site</span></button>${["services", "who", "work", "tools"].map(dl).join("")}${NAV_LINKS.map(([l, h]) => `<a class="d-row" href="${h}">${l}</a>`).join("")}<a class="d-row" href="#/pricing">Pricing</a><a class="d-row" href="#/contact">Contact</a>
-    <div class="d-cta">${btn("Build my plan", "#/start", { v: "neon", size: "l", cls: "btn-block" })}${btn("Ask our AI", null, { v: "ink", size: "l", cls: "btn-block", attrs: "data-open-chat" })}${FILM_URL ? btn("Watch Austin at 9 p.m. in 3D", FILM_URL, { v: "soft", size: "l", cls: "btn-block", attrs: EXT }) : ""}</div>`;
+    <div class="d-cta">${btn("Build my plan", "#/start", { v: "neon", size: "l", cls: "btn-block" })}${btn("Ask our AI", null, { v: "ink", size: "l", cls: "btn-block", attrs: "data-open-chat" })}${FILM_URL ? btn("Watch Austin at 9 p.m. in 3D", FILM_URL, { v: "soft", size: "l", cls: "btn-block", attrs: FILM_EXT }) : ""}</div>`;
 
   // Service names always show; each service's feature links open with the column's Show all toggle.
   const svcCol = SERVICES.map((s) => `<div><h5><a href="#/services/${s.slug}">${esc(s.name)}</a></h5><ul class="f-more" hidden>${s.features.map((f) => `<li><a href="#/services/${s.slug}/${f.id}">${esc(f.title)}</a></li>`).join("")}</ul></div>`).join("");
@@ -2972,7 +2974,7 @@ function renderShell() {
       <div class="f-col"><h2>Free tools</h2>${list([...TOOLS.map((t) => [t.name, `#/tools/${t.slug}`]), ["Build my plan", "#/start"], ["See it work", "#/see-it-work"]])}</div>
       <div class="f-col"><h2>Our work</h2>${list(WORK.map((w) => [w.title, `#/work/${w.slug}`]), 5)}${toggle(WORK.length)}</div>
       <div class="f-col"><h2>Resources</h2>${list([["Questions and answers", "#/faq"], ["Guides", "#/guides"], ["Use cases", "#/use-cases"], ["Plain-words glossary", "#/glossary"], ["Lead-leak check", "#/tools/lead-leak-check"], ["Mystery shop", "#/mystery-shop"], ["See it work", "#/see-it-work"], ["Our AI promise", "#/ai-promise"], ["Sitemap", "#/sitemap"]])}</div>
-      <div class="f-col"><h2>Company</h2>${list([["About us", "#/about"], ["How we work", "#/how-we-work"], ["Words we work by", "#/credo"], ["Your first year", "#/journey"], ["Pricing", "#/pricing"], ["Contact", "#/contact"], ["Trust center", "#/trust"], ["Our AI promise", "#/ai-promise"], ["Privacy", "#/privacy"], ["Terms", "#/terms"], ["Accessibility", "#/accessibility"], ...(FILM_URL ? [["Austin at 9 p.m. in 3D", FILM_URL, true]] : [])])}</div>
+      <div class="f-col"><h2>Company</h2>${list([["About us", "#/about"], ["How we work", "#/how-we-work"], ["Words we work by", "#/credo"], ["Your first year", "#/journey"], ["Pricing", "#/pricing"], ["Contact", "#/contact"], ["Trust center", "#/trust"], ["Our AI promise", "#/ai-promise"], ["Privacy", "#/privacy"], ["Terms", "#/terms"], ["Accessibility", "#/accessibility"], ...(FILM_URL ? [["Austin at 9 p.m. in 3D", FILM_URL, !!FILM_EXT]] : [])])}</div>
     </div>
     <div class="f-base"><span>© 2026 ${esc(BRAND.name)} · ${esc(BRAND.city)}</span><span>${esc(BRAND.note)}</span><button type="button" class="f-srch" data-open-search>${icon("search")}Search the site<kbd aria-hidden="true">/</kbd></button><button type="button" id="motionToggle" aria-pressed="${motionOff()}">${motionOff() ? "Allow motion" : "Reduce motion"}</button></div>
   </div>`;
