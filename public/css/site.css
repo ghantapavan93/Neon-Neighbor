@@ -1720,7 +1720,7 @@ a.fchip:hover { box-shadow: 0 0 0 1px var(--ink); background: var(--neon-2); }
 .bs-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 18px; align-items: center; }
 .bs-copy { display: grid; gap: 10px; justify-items: start; }
 .bs-copy small { color: var(--s-acc); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
-.bs-copy h4 { margin: 0; font-family: var(--s-font); font-size: clamp(1.3rem, 4.8cqi, 2.5rem); font-weight: var(--s-weight); font-stretch: var(--s-stretch); text-transform: var(--s-case); line-height: 1.02; letter-spacing: -0.02em; text-wrap: balance; }
+.bs-copy .bs-tag { display: block; margin: 0; font-family: var(--s-font); font-size: clamp(1.3rem, 4.8cqi, 2.5rem); font-weight: var(--s-weight); font-stretch: var(--s-stretch); text-transform: var(--s-case); line-height: 1.02; letter-spacing: -0.02em; text-wrap: balance; }
 .bs-copy p { margin: 0; color: var(--s-mute); font-size: clamp(0.74rem, 1.7cqi, 0.92rem); }
 .bs-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .bs-btns span { padding: 8px 14px; border-radius: var(--s-rad); background: var(--s-acc); color: var(--s-acc-ink); font-size: 0.74rem; font-weight: 700; }
@@ -1837,7 +1837,7 @@ a.fchip:hover { box-shadow: 0 0 0 1px var(--ink); background: var(--neon-2); }
   .bs-img { order: -1; aspect-ratio: 16 / 10; }
   .bs-links { display: none; }
   .bs-logo { margin-right: auto; }
-  .bs-copy h4 { font-size: 1.7rem; }
+  .bs-copy .bs-tag { font-size: 1.7rem; }
   .bs-tiles { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .bs-tiles span { grid-template-columns: auto 1fr; align-items: center; gap: 10px; padding: 10px 12px; }
   .bs-chat { left: 12px; right: 12px; bottom: 12px; max-width: none; }

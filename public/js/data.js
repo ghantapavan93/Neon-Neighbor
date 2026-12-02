@@ -17,7 +17,7 @@ export const BRAND = {
 };
 
 // The 3D film is its own page on this site (public/film/). Leave this empty to hide every link to it.
-export const FILM_URL = "/film/";
+export const FILM_URL = "/film";
 
 export const PHOTOS = {
   "plumber-under-sink": "Plumber smiling while fixing pipes under a sink",

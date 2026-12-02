@@ -1,0 +1,6 @@
+# Every page is open to search engines and AI search crawlers. The form endpoint is not a page.
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://neon-neighbor.vercel.app/sitemap.xml

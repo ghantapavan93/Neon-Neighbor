@@ -89,7 +89,7 @@ const ICONS = {
 const endName = (n) => String(n).replace(/\.$/, "");
 const icon = (name, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name] || ICONS.spark}"/></svg>`;
 const photo = (name, { sizes = "100vw", decor = false, eager = false } = {}) =>
-  `<img src="img/${name}-1600.webp" srcset="img/${name}-800.webp 800w, img/${name}-1600.webp 1600w" sizes="${sizes}" alt="${decor ? "" : esc(PHOTOS[name] || "")}" loading="${eager ? "eager" : "lazy"}" decoding="async">${AI_PHOTOS.includes(name) ? '<span class="ai-img">AI image</span>' : ""}`;
+  `<img src="/img/${name}-1600.webp" srcset="/img/${name}-800.webp 800w, /img/${name}-1600.webp 1600w" sizes="${sizes}" alt="${decor ? "" : esc(PHOTOS[name] || "")}" loading="${eager ? "eager" : "lazy"}"${eager ? ' fetchpriority="high"' : ""} decoding="async">${AI_PHOTOS.includes(name) ? '<span class="ai-img">AI image</span>' : ""}`;
 function btn(label, href, { v = "ink", size = "", attrs = "", tile = true, cls = "" } = {}) {
   const c = `btn btn-${v} ${size ? "btn-" + size : ""} ${tile ? "" : "no-tile"} ${cls}`;
   // K11: labels are text, escaped here, so no caller can inject markup through a label.
@@ -163,7 +163,7 @@ const NOTIFY_DEFAULT = [["hot", "Urgent · now", "No AC, elderly caller. Sent to
 let tradeKey = null;
 const tx = () => TRADE_SAMPLES[tradeKey] || TRADE_SAMPLES.plumbing;
 // On an industry page, sample photos show that trade instead of the default plumbing shot.
-const tradePhoto = () => (tradeKey && IND[tradeKey]?.photo ? ` style="background-image:url(img/${IND[tradeKey].photo}-800.webp)"` : "");
+const tradePhoto = () => (tradeKey && IND[tradeKey]?.photo ? ` style="background-image:url(/img/${IND[tradeKey].photo}-800.webp)"` : "");
 
 const mocks = {
   site: (name = tx().name) => `<div class="mock m-browser" aria-hidden="true"><div class="m-top"><i></i><i></i><i></i><span class="m-url">${esc(name.toLowerCase().replace(/[^a-z]+/g, ""))}.com</span></div><div class="m-body"><div class="m-hero">${esc(name)}<br>Fast, friendly, local.</div><div class="m-lines"><i></i><i></i><i></i></div><span class="m-btn">Call now</span></div></div>`,
@@ -326,7 +326,7 @@ function liveCard(x) {
   return `<article class="lv lv-site rv"><a class="lv-frame" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(x.host)} in a new tab">
       <span class="lv-bar" aria-hidden="true"><i></i><i></i><i></i><span class="lv-url">${icon("shield")}${esc(x.host)}</span>${icon("external")}</span>
       <span class="lv-shot">${photo(x.shot, { sizes: "(max-width: 860px) 100vw, 34vw" })}</span>
-      <span class="lv-mobile" aria-hidden="true"><img src="img/${esc(x.shot)}-m-800.webp" srcset="img/${esc(x.shot)}-m-400.webp 400w, img/${esc(x.shot)}-m-800.webp 800w" sizes="130px" alt="" loading="lazy" decoding="async"></span></a>
+      <span class="lv-mobile" aria-hidden="true"><img src="/img/${esc(x.shot)}-m-800.webp" srcset="/img/${esc(x.shot)}-m-400.webp 400w, /img/${esc(x.shot)}-m-800.webp 800w" sizes="130px" alt="" loading="lazy" decoding="async"></span></a>
     ${head}<h3>${esc(x.title)}</h3><p class="lv-client">${esc(x.client)}</p><p>${esc(x.body)}</p>
     <div class="row">${btn(x.open || "Open the live site", x.url, { v: "ink", attrs: EXT })}${btn("Read the case", `#/work/${x.work}`, { v: "soft" })}</div>
     <p class="lv-note">${icon("external")}<span>${esc(x.note)}</span></p></article>`;
@@ -688,6 +688,7 @@ PAGES.work = (parts) => {
       <div class="wf-row"><span class="label">By problem</span><div class="work-filters" role="group" aria-label="Filter work by problem">${filters.slice(0, 1).map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="true">${esc(l)}</button>`).join("")}${PATHWAYS.map((p) => `<button type="button" data-f="path:${p.key}" aria-pressed="false">${esc(p.label)}</button>`).join("")}</div></div>
       <div class="wf-row"><span class="label">By service</span><div class="work-filters" role="group" aria-label="Filter work by service">${filters.slice(1).map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="false">${esc(l)}</button>`).join("")}</div></div></div>
     <p class="fine wf-count" data-wf-count aria-live="polite">Showing all ${WORK.length}.</p>
+    <h2 class="sr">All work</h2>
     <div class="work-grid" data-wgrid>${WORK.map((w) => `<div data-tags="${w.tags.join(" ")}" data-paths="${PATHWAYS.filter((p) => p.work.includes(w.slug)).map((p) => p.key).join(" ")}">${workCard(w, "(max-width: 640px) 100vw, 33vw")}</div>`).join("")}</div>${workDisclaimer}</div></section>
     ${ctaBlock()}`,
     mount: (root) => {
@@ -822,7 +823,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-path-plan]"); if (!b) return;
   const p = PATHWAYS.find((x) => x.key === b.dataset.pathPlan); if (!p) return;
   plan.pain = [...p.plan]; plan.skip = [];
-  if (location.hash === "#/start") render(); else location.hash = "#/start";
+  navTo("#/start");
 });
 PAGES.start = () => ({
   title: "Build my plan", dark: true,
@@ -832,6 +833,7 @@ PAGES.start = () => ({
     <div class="plan-left">
       <div class="plan-prog"><span data-plan-prog-t>0 of 4 answered</span><span class="pp-bar" aria-hidden="true"><i data-plan-prog></i></span></div>
       <label class="plan-name"><b>Your business name <small>(optional)</small></b><input class="field" data-pname placeholder="Example Plumbing Co." value="${esc(plan.name)}" autocomplete="organization"></label>
+      <h2 class="sr">Four questions</h2>
       <div class="qs">${PLAN_STEPS.map((s, i) => `<div class="q-block" data-q="${s.key}"><div class="q-h"><span class="q-n" aria-hidden="true">${i + 1}</span><h3>${esc(s.q)}${s.multi ? ' <span class="fine" style="font-style:normal">(pick any)</span>' : ""}</h3><span class="q-ok" aria-hidden="true">${icon("check")}</span></div><div class="opts">${s.options.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${s.multi ? plan[s.key].includes(v) : plan[s.key] === v}">${esc(l)}</button>`).join("")}</div></div>`).join("")}</div>
     </div>
     <aside class="plan-right" aria-label="Your draft plan"><div class="plan-paper"><div class="pp-head"><span class="label">Your draft plan</span><span class="pp-stamp">Not a quote</span></div><div class="plan-out" data-plan-out aria-live="polite"></div></div></aside>
@@ -1404,7 +1406,7 @@ PAGES["use-cases"] = () => ({
 PAGES["mystery-shop"] = () => ({
   title: "Mystery shop",
   html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/see-it-work">${icon("back")}See it work</a><span class="tag tag-progress">On request</span><h1 class="d-xl">A mystery shop, <span class="hl">done by a person</span></h1><p class="lead">With your OK, someone on our team contacts your business the way a customer would: a call, a form, a text you'd normally get. Then we tell you plainly what happened and what we'd fix first.</p><div class="row">${btn("Ask for a mystery shop", "#/contact", { v: "neon", size: "l" })}${btn("Run the lead-leak check", "#/tools/lead-leak-check", { v: "ink", size: "l" })}</div></div></section>
-  <section class="sec"><div class="wrap"><div class="steps steps-3">${[["You say yes first", "We only mystery-shop a business whose owner has asked us to."], ["A person reaches out", "Not an AI. We take notes and don't record anyone."], ["You get a one-page report", "How fast you answered, what the customer heard, and the first three fixes."]].map(([t, d], i) => `<div class="step rv"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join("")}</div>
+  <section class="sec"><div class="wrap"><h2 class="sr">How a mystery shop works</h2><div class="steps steps-3">${[["You say yes first", "We only mystery-shop a business whose owner has asked us to."], ["A person reaches out", "Not an AI. We take notes and don't record anyone."], ["You get a one-page report", "How fast you answered, what the customer heard, and the first three fixes."]].map(([t, d], i) => `<div class="step rv"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join("")}</div>
   <p class="fine" style="margin-top:14px">Amy sets the price, if any, after a first conversation.</p></div></section>
   <section class="sec panel p-mist"><div class="wrap ms-grid">
     <div><div class="head rv"><span class="pill" style="justify-self:start">What we test</span><h2 class="d-m">Four ways a customer <span class="hl">reaches you</span></h2></div>
@@ -1440,7 +1442,7 @@ PAGES.sitemap = () => {
 PAGES["ai-promise"] = () => ({
   title: "Our AI promise",
   html: `<section class="panel p-grain page-hero"><div class="wrap"><a class="crumb" href="#/trust">${icon("back")}Trust center</a><h1 class="d-xl">Our AI <span class="hl">promise</span></h1><p class="lead">The rules every AI we build follows, for every client. They're in your written plan, and you can hold us to every one.</p></div></section>
-  <section class="sec"><div class="wrap"><div class="ap-cards">${[["spark", "It says it's an AI", "At the start of every call and chat."], ["volume", "It says when a call is recorded", "Before anything else is said."], ["x", "It never calls or texts first", "It only answers people who reached out."], ["shield", "It writes drafts", "Anything for your customers waits for a person's OK."], ["check", "It doesn't make things up", "No invented prices, promises or facts. Not sure? It hands off to a person."], ["phone", "It points to 911", "In an emergency, it tells people to call 911."], ["calendar", "We check it every month", "We read what it says and fix what's wrong."], ["users", "Not for health offices", "We don't offer our AI phone line to medical, dental or therapy offices."]].map(([ic, t, dd], i) => `<article class="ap-card rv"><span class="ic">${icon(ic)}</span><small>${pad2(i + 1)}</small><h3>${esc(t)}</h3><p>${esc(dd)}</p></article>`).join("")}</div></div></section>
+  <section class="sec"><div class="wrap"><h2 class="sr">The rules</h2><div class="ap-cards">${[["spark", "It says it's an AI", "At the start of every call and chat."], ["volume", "It says when a call is recorded", "Before anything else is said."], ["x", "It never calls or texts first", "It only answers people who reached out."], ["shield", "It writes drafts", "Anything for your customers waits for a person's OK."], ["check", "It doesn't make things up", "No invented prices, promises or facts. Not sure? It hands off to a person."], ["phone", "It points to 911", "In an emergency, it tells people to call 911."], ["calendar", "We check it every month", "We read what it says and fix what's wrong."], ["users", "Not for health offices", "We don't offer our AI phone line to medical, dental or therapy offices."]].map(([ic, t, dd], i) => `<article class="ap-card rv"><span class="ic">${icon(ic)}</span><small>${pad2(i + 1)}</small><h3>${esc(t)}</h3><p>${esc(dd)}</p></article>`).join("")}</div></div></section>
   <section class="sec tr-hear-sec"><div class="wrap"><div class="tr-hear rv">
     <div><span class="pill" style="justify-self:start">Hear it for yourself</span><h2 class="d-m" style="color:#fff">The first thing every call hears</h2><p class="lead">Your business's name goes where the example is, and you approve the words.</p><div class="row">${btn("Play the sample call", null, { v: "neon", attrs: "data-open-call" })}${btn("See the Front Desk service", "#/services/front-desk", { v: "ghost", tile: false })}</div></div>
     <figure class="tr-line"><span class="tr-badge">${icon("phone")} Sample greeting</span><blockquote>“Thanks for calling Example Plumbing Co. I'm the after-hours AI assistant, and this call is recorded. How can I help?”</blockquote><figcaption>A sample. Not a real business or caller.</figcaption></figure>
@@ -1690,7 +1692,7 @@ function renderSearch() {
     count.textContent = q ? `${items.length} result${items.length === 1 ? "" : "s"}` : "Popular";
     setActive(0);
   };
-  const go = (href) => { close(false); if (location.hash === href) render(); else location.hash = href; };
+  const go = (href) => { close(false); navTo(href); };
   const open = (from) => {
     window.__closeMenus?.();
     opener = from instanceof HTMLElement ? from : null;
@@ -2098,7 +2100,7 @@ function bldSite(v) {
   return `<div class="bw-bar"><i></i><i></i><i></i><span class="bw-url"><span class="bw-lock"></span><span data-b-url>${esc(v.url)}</span></span><span class="bw-live"><i></i>Live</span></div>
     <div class="bld-site">
       <div class="bs-nav"><b class="bs-logo bx"><span class="bs-mono" data-b-mono>${esc(v.initial)}</span><span data-b-name>${esc(v.name)}</span></b><span class="bs-links bx">${BUILDER.nav.map((x) => `<span>${esc(x)}</span>`).join("")}</span><span class="bs-call bx">${icon("phone")}${esc(BUILDER.ctas[0])}</span></div>
-      <div class="bs-hero"><div class="bs-copy"><small class="bx" data-b-where>${esc(v.ind.name)} · ${esc(v.town)}</small><h4 class="bx" data-b-tag>${esc(v.d.tagline)}</h4><p class="bx">${esc(fill(BUILDER.askLine, { ask: v.t.ask }))}</p><div class="bs-btns bx"><span>${esc(BUILDER.ctas[0])}</span><span>${esc(BUILDER.ctas[1])}</span></div></div>
+      <div class="bs-hero"><div class="bs-copy"><small class="bx" data-b-where>${esc(v.ind.name)} · ${esc(v.town)}</small><span class="bx bs-tag" data-b-tag>${esc(v.d.tagline)}</span><p class="bx">${esc(fill(BUILDER.askLine, { ask: v.t.ask }))}</p><div class="bs-btns bx"><span>${esc(BUILDER.ctas[0])}</span><span>${esc(BUILDER.ctas[1])}</span></div></div>
         <div class="bs-img bx">${photo(v.ind.photo, { sizes: "(max-width: 860px) 60vw, 340px", decor: true })}</div></div>
       <div class="bs-tiles">${askItems(v.t.ask).map((x, i) => `<span class="bx" style="--d:${i}"><i>${String(i + 1).padStart(2, "0")}</i>${esc(x)}</span>`).join("")}</div>
       <div class="bs-rev bx">${icon("chat")}<span>${esc(BUILDER.reviews)}</span></div>
@@ -2366,6 +2368,7 @@ function litUpPage() {
         </form>
         <div class="lit-wall lu-wall" aria-hidden="true"><div class="sign" data-lu-sign></div><span class="wall-plug"></span></div>
       </div>
+      <h2 class="sr">What it drew for your business</h2>
       <div class="lu-cards" data-lu-cards></div>
       <div class="lu-plan" data-lu-plan></div>
       <div class="row" style="margin-top:22px">${btn("Save the sign", null, { v: "soft", size: "l", attrs: "data-lu-save hidden" })}${btn("Copy the words", null, { v: "soft", size: "l", attrs: "data-lu-copy" })}${btn("Make it real: build my plan", "#/start", { v: "neon", size: "l" })}</div>
@@ -3135,14 +3138,506 @@ function renderCallDialog() {
 
 // ---------------------------------------------------------------- router
 let cleanup = null; let first = true;
-// A malformed escape such as #/%E0 makes decodeURIComponent throw; treat it as an unknown page.
+// This build routes on the real path (/tools/missed-call-math); the trailing slash and /index.html are ignored.
+const routePath = () => location.pathname.replace(/\/index\.html$/, "/").replace(/\/+$/, "") || "/";
+// A malformed escape such as /%E0 makes decodeURIComponent throw; treat it as an unknown page.
 const parts = () => {
   let h;
-  try { h = decodeURIComponent(location.hash.replace(/^#\/?/, "")); } catch { return ["404"]; }
-  return !h || h === "main" ? ["home"] : h.split("/").filter(Boolean);
+  try { h = decodeURIComponent(routePath().slice(1)); } catch { return ["404"]; }
+  return !h ? ["home"] : h.split("/").filter(Boolean);
 };
+// The data still writes links as #/tools. Both "#/tools" and "/tools" mean the page at /tools.
+// Returns null for anything the browser should handle itself: other sites, mail and phone links,
+// in-page #fragments, files, the film page and the API.
+const NOT_ROUTES = /^\/(api|film|img|css|js)(\/|$)/;
+function toPath(href) {
+  if (typeof href !== "string") return null;
+  if (href.startsWith("#/")) href = "/" + href.slice(2);
+  if (!href.startsWith("/") || href.startsWith("//") || /[?#]/.test(href)) return null;
+  const path = href.replace(/\/+$/, "") || "/";
+  return NOT_ROUTES.test(path) || /\.[a-z0-9]+$/i.test(path) ? null : path;
+}
+let drawn = null;
+const SEO = {
+"/": {
+"description": "An Austin crew for local businesses: websites, Google profile help, press, and an after-hours AI line that says it's an AI. Built with you.",
+"title": "Neon Neighbor: websites, press and AI for Austin businesses"
+},
+"/about": {
+"description": "Two people: one with years of getting local businesses into the news, one who builds websites, AI tools and the systems behind them.",
+"title": "About us: a small Austin marketing crew · Neon Neighbor"
+},
+"/accessibility": {
+"description": "We aim for WCAG 2.2 AA, list what we've tested and what we haven't, and won't claim full conformance until an outside audit says so.",
+"title": "Accessibility statement · Neon Neighbor"
+},
+"/ai-promise": {
+"description": "Every AI we build says it's an AI, says when a call is recorded, answers from approved facts and hands off to a person. In your written plan.",
+"title": "Our AI promise: the rules every AI follows · Neon Neighbor"
+},
+"/contact": {
+"description": "Tell us the problem in your own words. A real person reads every message and sets up a sit-down to talk it through.",
+"title": "Contact a small Austin marketing crew · Neon Neighbor"
+},
+"/credo": {
+"description": "Twelve plain promises about how we work, each linked to the page where we put it into practice. If we ever break one, tell us.",
+"title": "Twelve lines we work by · Neon Neighbor"
+},
+"/faq": {
+"description": "What we do, how pricing works, who owns the site, and whether customers know they're talking to AI. Straight answers from a small Austin crew.",
+"title": "Questions owners ask before hiring us · Neon Neighbor"
+},
+"/glossary": {
+"description": "CRM, review gating, local SEO, AI disclosure and more, explained the way we'd explain them across a table, with links to where each shows up.",
+"title": "Marketing and AI terms in plain words · Neon Neighbor"
+},
+"/guides": {
+"description": "Short, plain guides on Google profiles, reviews, local press, AI phone lines and lead leaks. Each one ends with a checklist you can keep.",
+"title": "Free guides for local business owners · Neon Neighbor"
+},
+"/guides/ai-phone-questions": {
+"description": "An AI phone line can help a busy business or embarrass it. Ask these nine questions before you sign anything, with us or anyone else.",
+"title": "9 questions before you buy an AI phone line · Neon Neighbor"
+},
+"/guides/asking-for-reviews": {
+"description": "Ask every customer, not just the happy ones. How to get more honest reviews without review gating, rewards or anything review sites forbid.",
+"title": "How to ask customers for Google reviews · Neon Neighbor"
+},
+"/guides/google-profile-afternoon": {
+"description": "Most Google Business Profile fixes are free and take minutes: the right main category, real hours, services and photos. A checklist to keep.",
+"title": "Fix your Google profile in one afternoon · Neon Neighbor"
+},
+"/guides/pitch-local-news": {
+"description": "Reporters want real stories about their area. Find what's actually new, check every fact, and make your news easy to say yes to.",
+"title": "How to pitch your news to a local reporter · Neon Neighbor"
+},
+"/guides/plug-lead-leaks": {
+"description": "Most local businesses need fewer leaks, not more leads. Where calls, forms and quotes usually slip away, and a checklist to fix each one.",
+"title": "Where leads leak, and how to plug them · Neon Neighbor"
+},
+"/how-we-work": {
+"description": "A small crew that sits with you, builds it with you and keeps it running with you. AI makes us faster; it never makes the decisions.",
+"title": "How we work: people first, AI where it helps · Neon Neighbor"
+},
+"/industries": {
+"description": "Plumbers, HVAC, electricians, roofers, salons, restaurants, artists and more. Pick your trade to see what we'd build first, around your season.",
+"title": "Who we help: Austin trades, shops, venues · Neon Neighbor"
+},
+"/industries/auto-repair": {
+"description": "Your bays are full and your phone still rings. Status questions answered, real problems sent to a person, plus websites and reviews.",
+"title": "Marketing for auto repair shops, Austin · Neon Neighbor"
+},
+"/industries/cleaning": {
+"description": "Websites, quote forms that ask the right questions, Google profile help and follow-up, for house cleaning, pressure washing and lawn crews.",
+"title": "Marketing for cleaning crews, Austin · Neon Neighbor"
+},
+"/industries/electrical": {
+"description": "Clear service pages for every job you take, Google profile help, press and an AI line that says it's AI, for electricians around Austin.",
+"title": "Electrician marketing and websites, Austin · Neon Neighbor"
+},
+"/industries/home-builders": {
+"description": "Be the builder people can check out: a clear site, every inquiry logged with lot, timing and style, and follow-up through months of deciding.",
+"title": "Marketing for home builders, Austin · Neon Neighbor"
+},
+"/industries/hvac": {
+"description": "Websites, Google profile help, press and an AI line that sorts calls by urgency and says it's AI, for HVAC shops around Austin, before the rush.",
+"title": "HVAC marketing and call answering, Austin · Neon Neighbor"
+},
+"/industries/lighting": {
+"description": "Six busy weeks a year, and every call counts. Websites, an AI line that says it's AI, and press, for lighting pros around Austin.",
+"title": "Marketing for holiday and landscape lighting · Neon Neighbor"
+},
+"/industries/musicians": {
+"description": "A real artist site with music, shows and a press kit, plus press plans and pitching, for singers and bands. Great songs still need a story.",
+"title": "Press and websites for musicians · Neon Neighbor"
+},
+"/industries/outdoor-living": {
+"description": "Websites, project galleries, a chat that answers from your real FAQ, and press, for patio and outdoor living builders around Austin.",
+"title": "Marketing for patio and outdoor builders · Neon Neighbor"
+},
+"/industries/plumbing": {
+"description": "Websites, Google profile help, press and an after-hours AI line that says it's AI, for plumbers around Austin. Leaks don't wait for business hours.",
+"title": "Plumber marketing and call answering, Austin · Neon Neighbor"
+},
+"/industries/professional-offices": {
+"description": "Websites, press and plain follow-up for insurance agents, accountants, real estate and other offices where trust is the product.",
+"title": "Marketing for professional offices, Austin · Neon Neighbor"
+},
+"/industries/property-management": {
+"description": "Every call answered, logged as a ticket and sent to the on-call person, plus websites and owner updates, for property managers around Austin.",
+"title": "Call answering for property managers, Austin · Neon Neighbor"
+},
+"/industries/remodelers": {
+"description": "People hire the remodeler whose real before-and-after they can see. Project galleries, Google profile help, and follow-up on the day you set.",
+"title": "Marketing for remodelers, Austin · Neon Neighbor"
+},
+"/industries/restaurants-venues": {
+"description": "Websites, a chat that answers hours, menus and events, and press, for restaurants and venues around Austin. The questions never stop.",
+"title": "Marketing for restaurants and venues, Austin · Neon Neighbor"
+},
+"/industries/roofing": {
+"description": "After the storm, the first trusted name gets the call. Websites, Google profile help and an AI line that logs every address, for Austin roofers.",
+"title": "Roofer marketing and call answering, Austin · Neon Neighbor"
+},
+"/industries/salons": {
+"description": "Your chair is full and your phone still rings. A website, a chat for hours and services, Google profile help and posts, for Austin salons.",
+"title": "Marketing for salons, Austin · Neon Neighbor"
+},
+"/industries/tax-offices": {
+"description": "Four months of chaos, eight months of quiet. A website, a chat for documents, hours and fees you set, and follow-up, for tax offices.",
+"title": "Marketing for tax offices, Austin · Neon Neighbor"
+},
+"/industries/vending-retail": {
+"description": "A clear site that explains your idea in ten seconds, social posts, press and follow-up, for local shops and vending businesses around Austin.",
+"title": "Marketing for local shops, Austin · Neon Neighbor"
+},
+"/journey": {
+"description": "From the first hello to a year later, stage by stage: what you do, what we do and what the AI does. Your timing is agreed in writing first.",
+"title": "What working with us looks like · Neon Neighbor"
+},
+"/mystery-shop": {
+"description": "With your OK, a person contacts your business the way a customer would, then tells you plainly what happened and what to fix first.",
+"title": "Mystery shop of your calls and forms · Neon Neighbor"
+},
+"/nine-pm": {
+"description": "Follow one after-hours leak from three points of view: the homeowner, the business owner, and what we built to answer the call.",
+"title": "Austin at 9 p.m.: one night, three views · Neon Neighbor"
+},
+"/pricing": {
+"description": "We don't post package prices. After a first conversation, Amy sets the price for your problem and puts it in writing before any work starts.",
+"title": "Pricing, set in writing for your problem · Neon Neighbor"
+},
+"/privacy": {
+"description": "What this site does with what you type, where it goes and how long it stays. We don't sell your data or use ad trackers.",
+"title": "Privacy policy, in plain words · Neon Neighbor"
+},
+"/products/ads": {
+"description": "A plain answer on whether ads make sense yet. If they do: the ad, a landing page and tracking built together, with you setting the spend.",
+"title": "Google ads and campaigns, set up plainly · Neon Neighbor"
+},
+"/products/ai-avatar": {
+"description": "Short videos made from your own recorded likeness and approved scripts, only with your written OK, and every one labelled as AI.",
+"title": "AI avatar videos, made only with your OK · Neon Neighbor"
+},
+"/products/ai-crm": {
+"description": "Every customer, call, form and job in one list, with a short note after each conversation, so your team sees the history before every callback.",
+"title": "AI CRM with a note after every call · Neon Neighbor"
+},
+"/products/ai-phone": {
+"description": "An after-hours line in your business's name. It says it's an AI, answers the questions you approved, takes the details, and a person calls back.",
+"title": "AI receptionist that says it's an AI · Neon Neighbor"
+},
+"/products/ai-search": {
+"description": "Every month, a person asks the major AI tools about your trade and town, saves the answers word for word, and we fix the facts they read from.",
+"title": "How AI tools describe your business · Neon Neighbor"
+},
+"/products/automations": {
+"description": "Form to CRM, call to ticket, ticket to alert: the hand-offs your team does by hand, done by rules you can read and logged every time.",
+"title": "Business automations you can read · Neon Neighbor"
+},
+"/products/calendar": {
+"description": "Callback windows and visits in one calendar your team can see. The AI can suggest a time; a person confirms every booking.",
+"title": "Shared calendar for callbacks and visits · Neon Neighbor"
+},
+"/products/call-capture": {
+"description": "See which yard sign, truck, flyer, ad or page made your phone ring, and what happened to each call, on one plain page.",
+"title": "Call tracking for local businesses · Neon Neighbor"
+},
+"/products/call-insights": {
+"description": "Your calls and chats grouped by topic, so you see the questions people ask most, and we fix your site, profile and scripts to answer them.",
+"title": "Call insights: what customers ask most · Neon Neighbor"
+},
+"/products/care-plan": {
+"description": "A real person checks in every month, makes the changes you ask for, and fixes anything we built that breaks. What that covers is written down first.",
+"title": "Monthly website and AI care plan · Neon Neighbor"
+},
+"/products/commercials": {
+"description": "A short spot made from your real work and story, with a script you approve first and AI-made scenes labelled honestly.",
+"title": "Short commercials and AI-made video ads · Neon Neighbor"
+},
+"/products/custom-agents": {
+"description": "Tell us the job that eats your evenings. We test with you whether AI can honestly help, build it step by step, and say so if it can't.",
+"title": "Custom AI helpers for one tough job · Neon Neighbor"
+},
+"/products/dashboards": {
+"description": "The few numbers that matter to you, like calls, leads and callbacks, on one plain page, read together with you every month.",
+"title": "Simple dashboards: calls, leads, callbacks · Neon Neighbor"
+},
+"/products/email-assistant": {
+"description": "It sorts your new email by what each one needs and drafts replies in your voice. A person edits and sends every one.",
+"title": "AI email assistant that drafts replies · Neon Neighbor"
+},
+"/products/email-sequences": {
+"description": "A short series of welcome and follow-up emails, written with you, approved before it starts, and sent only to people who signed up.",
+"title": "Welcome and follow-up email sequences · Neon Neighbor"
+},
+"/products/google-profile": {
+"description": "Your categories, hours, services and photos on Google, fixed once and checked every month, with a record of every change.",
+"title": "Google Business Profile management · Neon Neighbor"
+},
+"/products/integrations": {
+"description": "The tools you already use, connected through their official connections, with a plain answer when a connection doesn't exist.",
+"title": "Integrations with the tools you use · Neon Neighbor"
+},
+"/products/landing-pages": {
+"description": "One fast page for one offer, like a season, an event or a new service, with one clear thing to do, switched off cleanly when it ends.",
+"title": "Landing pages for seasonal offers and ads · Neon Neighbor"
+},
+"/products/launch-publicity": {
+"description": "A dated plan for the weeks before your opening, launch or show, the day itself and the week after, with Amy pitching the people who cover it.",
+"title": "Launch and event publicity plan · Neon Neighbor"
+},
+"/products/local-seo": {
+"description": "A real page for each town and job you actually cover, written with you, plus the plain fixes search tools check on every page.",
+"title": "Local SEO and service-area pages · Neon Neighbor"
+},
+"/products/media-kit": {
+"description": "One page on your own site with the facts, photos and contacts a reporter needs, so they don't have to wait on you.",
+"title": "Media kit and online pressroom · Neon Neighbor"
+},
+"/products/meeting-notes": {
+"description": "A short summary and to-do list from site visits and calls, only when everyone agrees to be recorded, attached to the customer's record.",
+"title": "AI notes for site visits and calls · Neon Neighbor"
+},
+"/products/messaging": {
+"description": "One clear sentence about what you do, built from what your customers already say, plus the lines that back it up on your site, truck and profile.",
+"title": "Messaging and positioning for your business · Neon Neighbor"
+},
+"/products/notifications": {
+"description": "Urgent requests go to whoever is on call. Everything else waits for a morning summary. You decide what counts as urgent.",
+"title": "Smart notifications for urgent requests · Neon Neighbor"
+},
+"/products/press-releases": {
+"description": "Real news, checked with you, written the way editors read, and sent by Amy to the reporters who cover it. Editors decide what runs.",
+"title": "Press release writing for small business · Neon Neighbor"
+},
+"/products/redesign": {
+"description": "A page-by-page look at what broke and why, then a plain answer: fix what's worth keeping, and rebuild only where that costs you less.",
+"title": "Website redesign and rescue · Neon Neighbor"
+},
+"/products/review-requests": {
+"description": "A simple review ask that goes to every customer after the job, and a reply drafted for every review, which you approve and post. No gating.",
+"title": "Review requests and review reply drafts · Neon Neighbor"
+},
+"/products/seo-blog": {
+"description": "Posts that answer the questions your customers really ask, drafted from your real jobs, edited by a person and approved by you.",
+"title": "SEO blog posts from your real jobs · Neon Neighbor"
+},
+"/products/showcases": {
+"description": "A gallery, product tour or 3D view of your real projects, with the story behind each job, so customers can picture theirs.",
+"title": "Project galleries and interactive showcases · Neon Neighbor"
+},
+"/products/smart-forms": {
+"description": "A short website form that asks for what you need to quote, photos too, so the first call is about the job.",
+"title": "Quote forms that ask the right questions · Neon Neighbor"
+},
+"/products/smart-tickets": {
+"description": "Every call, form and text becomes a ticket with an owner and a due date, so no request depends on whoever remembers.",
+"title": "Smart tickets for every call and form · Neon Neighbor"
+},
+"/products/social-posts": {
+"description": "A month of posts planned around your season and your real jobs, drafted in your voice, and scheduled only after you say yes.",
+"title": "Social media posts written in your voice · Neon Neighbor"
+},
+"/products/text-replies": {
+"description": "When a customer texts your business number, it replies, says it's an AI and answers the questions you approved. It never texts anyone first.",
+"title": "AI text replies to customers who text you · Neon Neighbor"
+},
+"/products/virtual-receptionist": {
+"description": "One phone line for several businesses. It works out which one the caller wants, answers from its facts, and sends the summary to the right person.",
+"title": "AI receptionist for more than one business · Neon Neighbor"
+},
+"/products/voice-assistant": {
+"description": "Visitors tap the mic and talk. It says it's an AI first, answers from your approved facts, and turns the rest into a callback a person makes.",
+"title": "Website voice assistant that says it's AI · Neon Neighbor"
+},
+"/products/web-chat": {
+"description": "A chat on your site that answers from your own approved facts, says it's an AI, and hands anything it can't answer to a person.",
+"title": "Website chat that says it's an AI · Neon Neighbor"
+},
+"/products/website-builder": {
+"description": "A fast site you own, written in your words and built on your screen, so you see every change before anyone else does.",
+"title": "A custom website you own, built with you · Neon Neighbor"
+},
+"/see-it-work": {
+"description": "Call a live AI phone line, open live websites, follow a customer through everything we build, or draft a plan. Every demo says what it is.",
+"title": "See it work: live demos and samples · Neon Neighbor"
+},
+"/services": {
+"description": "Press, local search, websites, AI helpers and follow-up systems: 37 things we build across 8 services. Start with one problem, add the rest later.",
+"title": "Marketing, websites and AI services · Neon Neighbor"
+},
+"/services/ai-agents": {
+"description": "A website chat, quote drafts, an inbox helper and a staff assistant that knows your price sheet. Each one says it's AI and waits for your OK.",
+"title": "AI helpers for small business · Neon Neighbor"
+},
+"/services/care": {
+"description": "We check your site, profiles and AI helpers every month, make the changes you ask for, and fix anything we built that breaks.",
+"title": "Website care after launch, every month · Neon Neighbor"
+},
+"/services/content-video": {
+"description": "Posts, photos, short videos and AI-made commercials, planned with you, drafted for your OK, and labelled as AI-made where it matters.",
+"title": "Social posts, photos and AI-made video ads · Neon Neighbor"
+},
+"/services/front-desk": {
+"description": "When you're closed, an AI line answers in your name, says it's an AI and that the call is recorded, takes the details, and a person calls back.",
+"title": "After-hours AI answering for contractors · Neon Neighbor"
+},
+"/services/get-found": {
+"description": "Your Google profile, listings and site kept accurate, plus a monthly check of what AI tools say about you. Nobody can promise rankings.",
+"title": "Local SEO and Google profile help, Austin · Neon Neighbor"
+},
+"/services/spotlight": {
+"description": "We find the real story in your business, write it straight and pitch it to the Austin reporters who cover it. Editors decide what runs.",
+"title": "Local PR and press for small business · Neon Neighbor"
+},
+"/services/systems": {
+"description": "Calls, forms and messages land in one place with an owner and a due date, plus a plain monthly report of what came in and what happened.",
+"title": "Lead follow-up systems for local businesses · Neon Neighbor"
+},
+"/services/websites": {
+"description": "We build your site with you, screen by screen: fast on phones, in your words, and yours to own when it's done. Redesigns and rescues too.",
+"title": "Website design for Austin local businesses · Neon Neighbor"
+},
+"/sitemap": {
+"description": "Every page on this site in one place: services, the trades we help, free tools, guides, our work and how we work.",
+"title": "Site map: every page · Neon Neighbor"
+},
+"/start": {
+"description": "Answer four quick questions and a draft plan builds right on the page. Not a quote: prices are set in writing after a short conversation.",
+"title": "Build a draft marketing plan in four taps · Neon Neighbor"
+},
+"/terms": {
+"description": "The promises behind every project, in eight lines: prices in writing, you own what we build, and a written agreement before any work starts.",
+"title": "Terms, in plain words · Neon Neighbor"
+},
+"/tools": {
+"description": "Missed-call math, a Google profile checkup, a review reply drafter and more. No sign-up. The AI ones say they're AI and only write drafts.",
+"title": "Free tools for local businesses · Neon Neighbor"
+},
+"/tools/agency-scorecard": {
+"description": "Twelve questions to ask any marketing agency before you hire, us included, like who owns your website. Get the answers in writing.",
+"title": "Agency scorecard: 12 questions to ask · Neon Neighbor"
+},
+"/tools/blog-ideas": {
+"description": "Turn the questions your customers ask into five blog post ideas for your site. Free, with no sign-up; you write and approve every post.",
+"title": "Free blog post idea generator · Neon Neighbor"
+},
+"/tools/lead-leak-check": {
+"description": "Eight yes-or-no questions that show where calls, forms and quotes slip away, and what fixes each leak. A free checklist with no sign-up.",
+"title": "Lead-leak check: eight quick questions · Neon Neighbor"
+},
+"/tools/lit-up": {
+"description": "Type your business name and watch it light up as a neon sign, with a tagline, a local news angle, a first post and a sample phone greeting.",
+"title": "See your business name in neon lights · Neon Neighbor"
+},
+"/tools/missed-call-math": {
+"description": "Enter missed calls a week, how many would book and your average job. See your own estimate of what unanswered calls may cost. No sign-up.",
+"title": "Missed call calculator for contractors · Neon Neighbor"
+},
+"/tools/press-room": {
+"description": "Walk through how a press pitch gets built: facts, angles, a press kit and a pitch draft. An interactive example; nothing is sent to anyone.",
+"title": "PR campaign practice room · Neon Neighbor"
+},
+"/tools/profile-checkup": {
+"description": "A free 10-question self-check of your Google profile basics, like hours, categories, services and photos, with a to-do list. No sign-up.",
+"title": "Google Business Profile checklist · Neon Neighbor"
+},
+"/tools/quote-card": {
+"description": "Turn a real customer review into a card you can share, made right on the page. Real reviews only, with the customer's OK.",
+"title": "Review quote card maker · Neon Neighbor"
+},
+"/tools/review-reply": {
+"description": "Paste a customer review and get a polite reply draft in your voice, to edit and post yourself. Free, with no sign-up.",
+"title": "Free review response generator · Neon Neighbor"
+},
+"/tools/story-finder": {
+"description": "Say what your business does and what's new, and get three story ideas a local reporter might want. Editors decide what runs.",
+"title": "Free press story idea finder · Neon Neighbor"
+},
+"/trust": {
+"description": "Who owns what, how our AI behaves, how we handle messages and access, and what we won't do for anyone. The final terms go in writing first.",
+"title": "Trust center: what you can hold us to · Neon Neighbor"
+},
+"/use-cases": {
+"description": "Real problems local owners have, and what we'd build for each, from after-hours calls to slow follow-up. Patterns, not client stories.",
+"title": "Use cases by problem, across 17 trades · Neon Neighbor"
+},
+"/work": {
+"description": "Websites, AI phone lines, a receptionist for three businesses, commercials and press plans. Each case says if it's live, built, in progress or a plan.",
+"title": "Our work, honestly labelled · Neon Neighbor"
+},
+"/work/artist-press-plan": {
+"description": "An audit of streaming, social and press, a release-week plan and pitch list, and an artist site and press kit plan for a singer-songwriter.",
+"title": "A press plan for a Nashville singer · Neon Neighbor"
+},
+"/work/clg-quote-site": {
+"description": "A phone-first site for Christmas Light Guys in Austin, with a step-by-step estimate request that lands in the owner's inbox.",
+"title": "A holiday-lights site with a quick estimate · Neon Neighbor"
+},
+"/work/fridge-commercial": {
+"description": "A TV-style spot for The Fridge Vending, made with AI tools from real product photos, from a script and shot list the owner approved.",
+"title": "A 30-second AI-made commercial · Neon Neighbor"
+},
+"/work/fridge-vending-site": {
+"description": "A fast, animated site built from scratch for The Fridge Vending in Austin, so office managers get the idea of a no-cost cooler in seconds.",
+"title": "Website for a smart-vending company · Neon Neighbor"
+},
+"/work/holiday-lights-ai-line": {
+"description": "A live pilot for Christmas Light Guys in Austin: an after-hours line that says it's an AI, takes the details, and hands every call to the team.",
+"title": "AI phone line for a holiday-lights crew · Neon Neighbor"
+},
+"/work/press-record": {
+"description": "Stories Amy found, wrote and pitched that were picked up by the Associated Press, with what this case can show and what it can't.",
+"title": "Press record: stories on the AP wire · Neon Neighbor"
+},
+"/work/tax-office-rescue": {
+"description": "A failed plugin update took down a tax office's design, menu and phone numbers. We traced it and brought back tap-to-call for both offices.",
+"title": "A tax office website, back online · Neon Neighbor"
+},
+"/work/this-site": {
+"description": "How we built our own site: hand-built pages with no template, a chat assistant that says what it is, and a scroll-driven 3D film of Austin.",
+"title": "This website and its 3D film · Neon Neighbor"
+},
+"/work/three-business-receptionist": {
+"description": "One owner, three businesses, one phone line. The assistant works out which business the caller wants, says it's AI, and never calls first.",
+"title": "One AI receptionist for three businesses · Neon Neighbor"
+}
+};
+// Goes to a page: a new history entry and a page transition, or a fresh render if it's the page already shown.
+function navTo(href) {
+  const path = toPath(href);
+  if (!path) { location.href = href; return; }
+  if (path === routePath()) { render(); return; }
+  history.pushState(null, "", path);
+  withTransition((vt) => render({ vt }), { motionOff });
+}
+// Old links such as /#/tools (bookmarks, other sites, the artifact) are swapped for /tools without a reload.
+function legacyHash() {
+  const path = location.hash.startsWith("#/") && toPath(location.hash);
+  if (!path) return false;
+  history.replaceState(history.state, "", path + location.search);
+  return true;
+}
+// Links read as real paths, so a crawler, a copied link and "open in new tab" all get the page itself.
+function linkPaths(root) {
+  const fix = (a) => { const p = toPath(a.getAttribute("href")); if (p) a.setAttribute("href", p); };
+  if (root.matches?.('a[href^="#/"]')) fix(root);
+  root.querySelectorAll?.('a[href^="#/"]').forEach(fix);
+}
+// A plain left click on a link to one of our pages swaps the page in place instead of reloading.
+function followLink(e) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest?.("a[href]");
+  if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+  const path = toPath(a.getAttribute("href"));
+  if (!path) return;
+  e.preventDefault();
+  navTo(path);
+}
 function render(opts = {}) {
-  const keepPlace = opts.keepPlace === true; const y = scrollY;
+  const pre = first && $("#main").hasAttribute("data-prerendered");
+  const keepPlace = opts.keepPlace === true || pre; const y = scrollY;
   const p = parts();
   if (p[0] === "main") return;
   const fn = Object.hasOwn(PAGES, p[0]) ? PAGES[p[0]] : PAGES["404"];
@@ -3151,17 +3646,23 @@ function render(opts = {}) {
   cleanup?.(); cleanup = null;
   const main = $("#main");
   main.innerHTML = page.html;
+  if (pre) {
+    main.removeAttribute("data-prerendered");
+    $$(".rv", main).forEach((e) => { if (e.getBoundingClientRect().top < innerHeight) e.classList.add("in"); });
+  }
   main.classList.remove("pg-enter"); void main.offsetWidth; if (!first && !opts.vt) main.classList.add("pg-enter");
-  document.title = p[0] === "home" ? page.title : `${page.title} · ${BRAND.name}`;
+  // A search title and description written for this page, if seo.json has one; otherwise its own title and lead.
+  const seo = Object.hasOwn(SEO, routePath()) ? SEO[routePath()] : {};
+  document.title = seo.title || (p[0] === "home" ? page.title : `${page.title} · ${BRAND.name}`);
   const desc = document.querySelector('meta[name="description"]');
-  if (desc) desc.content = ($(".lead", main)?.textContent.trim() || BRAND.line).slice(0, 160);
+  if (desc) desc.content = seo.description || ($(".lead", main)?.textContent.trim() || BRAND.line).slice(0, 160);
   pageDark = !!page.dark; $("#header").classList.toggle("dark", pageDark); window.__solid?.();
   const top = { industries: "who", services: "services", products: "services", tools: "tools", guides: "tools", work: "work" }[p[0]] || null;
   $$("[data-menu]").forEach((b) => b.toggleAttribute("data-here", b.dataset.menu === top));
   $$("[data-nav]").forEach((a) => (a.dataset.nav === p[0] ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   cleanup = page.mount?.(main) || null;
   heroArt(main, p); fillRows(main); aiLabels(main);
-  $$("[data-cta-form]", main).forEach((f) => f.addEventListener("submit", (e) => { e.preventDefault(); plan.name = new FormData(f).get("b")?.toString().trim() || plan.name; location.hash = "#/start"; }));
+  $$("[data-cta-form]", main).forEach((f) => f.addEventListener("submit", (e) => { e.preventDefault(); plan.name = new FormData(f).get("b")?.toString().trim() || plan.name; navTo("#/start"); }));
   initReveals(main);
   const target = page.anchor && document.getElementById(page.anchor);
   // K7: hash routing never matches :target, so deep-linked items get a class (and open, if they are <details>).
@@ -3171,8 +3672,9 @@ function render(opts = {}) {
   else scrollTo(0, 0);
   if (!first && !keepPlace) main.focus({ preventScroll: true });
   first = false;
-  // The route this render drew. Page transitions swap a frame or two after the hash changes; tests wait on this.
-  main.dataset.route = location.hash || "#/";
+  // The route this render drew, written as #/path as in the source build. Tests wait on this.
+  drawn = routePath();
+  main.dataset.route = "#" + drawn;
   window.__chrome?.();
 }
 
@@ -3284,7 +3786,13 @@ function boot() {
   renderChrome();
   renderGlow();
   document.body.insertAdjacentHTML("beforeend", '<div class="beam" aria-hidden="true"></div>');
-  addEventListener("hashchange", () => withTransition((vt) => render({ vt }), { motionOff }));
+  legacyHash();
+  // Back and forward. A jump to an in-page #fragment fires popstate too, but leaves the page as it is.
+  addEventListener("popstate", () => { if (routePath() !== drawn) withTransition((vt) => render({ vt }), { motionOff }); });
+  addEventListener("hashchange", () => { if (legacyHash()) withTransition((vt) => render({ vt }), { motionOff }); });
+  document.addEventListener("click", followLink);
+  linkPaths(document.body);
+  new MutationObserver((muts) => muts.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && linkPaths(n)))).observe(document.body, { childList: true, subtree: true });
   initPointerFx({ motionOff });
   render();
   checkData();

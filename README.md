@@ -2,7 +2,7 @@
 
 Website for a small Austin agency that helps local service businesses get found and stop losing calls: websites, an AI phone line that says it's an AI, call tracking, and press.
 
-**Stack:** vanilla JavaScript (ES modules) and hand-written CSS, with no framework and no build step. One serverless function. Hosted on Vercel.
+**Stack:** vanilla JavaScript (ES modules) and hand-written CSS, with no framework and no build step on the host. One serverless function. Hosted on Vercel.
 
 ## Structure
 
@@ -13,21 +13,29 @@ Website for a small Austin agency that helps local service businesses get found 
 ├── test/
 │   └── inquiry.test.js  Backend tests (Node's built-in runner, email provider mocked)
 ├── public/              Frontend: served as-is
-│   ├── index.html       Document shell
+│   ├── index.html       Home page, prerendered (see below)
+│   ├── <route>/index.html  Every other page, prerendered: tools/missed-call-math/index.html and so on
+│   ├── 404.html         Served for unknown paths; the app still draws any page it knows
+│   ├── sitemap.xml      Every page search engines should index
+│   ├── robots.txt       Open to all crawlers; points at the sitemap
+│   ├── og/              Link-preview images, 1200 x 630, one per page
+│   ├── favicon.ico, favicon.svg, apple-touch-icon.png, icon-*.png, site.webmanifest   Icons
 │   ├── css/site.css     Design tokens, layout and components
-│   ├── js/app.js        Hash router, page renderers and interactions
+│   ├── js/app.js        Router, page renderers and interactions
 │   ├── js/data.js       All site content as plain data
 │   ├── js/fx.js         Motion effects
-│   ├── film/            The 3D film at /film/: film.js drives the scene in world.js (three.js) by scroll
+│   ├── film/            The 3D film at /film: film.js drives the scene in world.js (three.js) by scroll
 │   └── img/             WebP photos at 800 and 1600 px, plus phone screenshots
-├── vercel.json          Output directory and response headers
+├── vercel.json          Output directory, no trailing slashes, response headers
 └── .env.example         Settings the backend reads
 ```
 
 ## How it works
 
 - **Content is data.** Pages render from `data.js`, so copy changes never touch layout code. On load, `app.js` checks the data for broken references between records and lists any problems in a console warning and on `window.__dataProblems`.
-- **Hash routing.** URLs like `/#/services/websites` work on any static host with no rewrite rules. Each page returns `{ title, html, mount }`. `mount` wires up events and returns a cleanup function, so leaving a page removes its listeners and timers.
+- **Real paths.** Every page has its own address, such as `/tools/missed-call-math`. A click swaps the page in place with the History API, and Back works. Old `/#/...` links still land on the right page. Each route renders as `{ title, html, mount }`; `mount` wires up events and returns a cleanup function, so leaving a page removes its listeners and timers.
+- **Prerendered pages.** Search engines and AI crawlers mostly read raw HTML, so every page is saved as HTML at build time: a browser opens it, lets the app draw it, and keeps the header, content and footer with that page's own title, description and canonical link. The app takes over once its script loads. A route that only scrolls to part of a page (`/nine-pm/sandbox`) gets a small file whose canonical link points at its parent page. The generated files are marked at the top; don't edit them by hand.
+- **Search and link previews.** Each page carries one title and one description written for search results (kept under 60 and 160 characters, and run through the same banned-word filter as the copy), Open Graph and X card tags with its own preview image, and a `lastmod` in the sitemap that moves only when the page's text does. Structured data stays to what the page shows: Organization and WebSite on the home page, Article on the guides, and breadcrumbs where a page shows its way back. No ratings, FAQ or app markup: Google shows no result for them without real reviews.
 - **Motion respects the visitor.** Effects stop under `prefers-reduced-motion`, and the site has its own motion toggle.
 - **Honest by design.** Every demo is labelled: interactive example, staged sample, rule-based or working demo. AI labels follow the real state: this build has no live AI, so AI tools say "Rules demo" and the chat says its answers are set ones. The sample call plays in the browser's own speech voices, or says it's text only. Client work shows its real status: Live, Built, In progress or Concept. A form never says it sent something it didn't.
 
